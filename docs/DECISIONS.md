@@ -299,4 +299,5 @@ release-recovery.yml
   1. **不寄 GitHub Support 工單**：根因已確認為 GitHub 對公開 fork 節省算力的平台政策（11-21 Actions 頁 banner），無須再寄工單詢問門檻。
   2. **徹底移除 `ci.yml` 的 `schedule:` 觸發**：依 2026-11-21 條目「又被 GitHub 停用就再往下削（例如整段拿掉排程）」預定處置，移除 `cron: "23 3 * * 1"`，僅保留 `push`、`pull_request`、`workflow_dispatch`、`workflow_call`；有需要全量驗證時改由手動 `gh workflow run CI` 觸發。`tests/boundary/filesystem/ciRequiredLanes.test.ts` 同步改為斷言 `ci.on.schedule` 為 `undefined`（`ciChangeScope.test.ts` 與 `qualification` step 保留不動，維持最小上游差異）。
   3. **恢復 `CI` 啟用並結案 `ROADMAP.md`**：執行 `gh workflow enable 386364189 -R SanHsien/rea` 使 `push` / `PR` / 手動觸發恢復有效，並從 `ROADMAP.md` 移除該追蹤列。
+- 事後追蹤（2026-12-04 15:54+08:00）：推送 `99a704c1c` 並啟用 `CI` 後，15:42 Dependabot 連開兩個安全性 PR（`ws`、`cross-spawn`）同步觸發多平台 `CI` 與 `CodeQL`，執行期間於 `2026-12-04T15:54:01+08:00` 單獨 `CI`（`386364189`）再度被 GitHub 設回 `disabled_manually`。證實即使完全移除 `schedule:`，Dependabot PR 連發重型矩陣仍會觸發平台防護；暫不反覆強制 enable，待後續評估是否調整 Dependabot PR 觸發策略。
 - 還原條件：若未來 fork 決定恢復定期排程全量驗證，加回 `schedule:` 並還原 `ciRequiredLanes.test.ts` 對應斷言即可。
