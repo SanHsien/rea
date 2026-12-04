@@ -662,7 +662,7 @@ it("keeps fast feedback separate from complete qualification and release proof",
       on: z.object({
         push: z.unknown(),
         pull_request: z.unknown(),
-        schedule: z.array(z.object({ cron: z.string() })),
+        schedule: z.array(z.object({ cron: z.string() })).optional(),
         workflow_call: z.object({
           inputs: z.object({
             source_sha: z.object({
@@ -708,9 +708,9 @@ it("keeps fast feedback separate from complete qualification and release proof",
         ),
       ),
     );
-  // Fork divergence (FORK.md): one weekly forced full run, not upstream's
-  // hourly plus daily schedules.
-  expect(ci.on.schedule).toEqual([{ cron: "23 3 * * 1" }]);
+  // Fork divergence (FORK.md): drop scheduled CI runs completely after the
+  // 2026-12-04 observation window showed GitHub still disables CI on schedule.
+  expect(ci.on.schedule).toBeUndefined();
   expect(ci.concurrency.group).toContain("'qualification' || 'feedback'");
   expect(ci.concurrency.group).toContain("inputs.source_sha ||");
   expect(ci.concurrency.group).toContain("github.ref");
@@ -737,11 +737,11 @@ it("keeps fast feedback separate from complete qualification and release proof",
   expect(proof?.if).toContain("matrix.architecture == 'x64'");
 });
 
-it("forces full qualification on the only schedule and never consults the receipt on push", async () => {
+it("drops scheduled triggers on the fork and never consults the receipt on push", async () => {
   const ci = z
     .object({
       on: z.object({
-        schedule: z.array(z.object({ cron: z.string() })).length(1),
+        schedule: z.array(z.object({ cron: z.string() })).optional(),
       }),
       jobs: z.object({
         changes: z.object({
@@ -763,14 +763,9 @@ it("forces full qualification on the only schedule and never consults the receip
         ),
       ),
     );
-  const [{ cron }] = ci.on.schedule as [{ cron: string }];
+  expect(ci.on.schedule).toBeUndefined();
   const steps = ci.jobs.changes.steps;
   const qualification = steps.find((step) => step.id === "qualification");
-  // A cron string edit that misses this comparison would silently turn the
-  // scheduled run into a receipt lookup instead of a forced full run.
-  expect(qualification?.env?.CI_FORCE_FULL).toBe(
-    `\${{ github.event.schedule == '${cron}' }}`,
-  );
   // Push selection must not depend on a fresh full-qualification artifact:
   // only scheduled runs look it up; push runs use the successful push baseline.
   expect(qualification?.if).toBe(

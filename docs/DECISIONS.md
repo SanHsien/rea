@@ -288,3 +288,15 @@ release-recovery.yml
 - 機器層：`tests/conformance/dependencyAdvisories.test.ts` 新增一條例外（`acceptedExceptions`），只放行 `node_modules/minimatch` 這一份，且要求它的依賴者只有 `node_modules/frida`；例外不再需要（版本離開告警範圍或該份消失）時測試會轉紅，提醒刪除。用舊鎖檔與「多一個依賴者」兩種變形實測都會紅。
 - 連帶更新：`licenses/npm-dependencies.txt` 重產；`licenses/npm-runtime-notices.txt` 移除 `minimatch@11.0.1` 與 `@isaacs/nonrecursive-glob-match@1.0.3` 兩段 runtime 條目，換入 `minimatch@10.2.6`（archive 與鎖檔 integrity 相符，`LICENSE.md` 與上游 10.2.5 條目逐位元組相同），更新指紋；`licenses:check` 通過。
 - 重新評估條件：`frida` 改依賴 `minimatch >=11.0.1` 時移除例外（ROADMAP 中期表）。
+
+## 2026-12-04：`rea` CI 觀察到期（11-20～12-04），移除 `ci.yml` 週排程並恢復 `CI` 啟用
+
+- 觀察結果（`ReaCiWatch`、`gh api repos/SanHsien/rea/actions/workflows/386364189`）：
+  - 11-21 削減方案（`ci.yml` 改每週一 `23 3 * * 1`、`CI timings` 與 `Mutation sweep` 在 API 層停用）已落地。
+  - 11-24 同步 `rea-agents-6.10.1` 期間連續執行多次 `CI`（11-24T02:32Z 曾再度被設為 `disabled_manually`，手動恢復後 11-26 10:56Z 又跑一次 `workflow_dispatch`）；隨後 `updated_at` `2026-11-28T13:15:26+08:00` 顯示單獨 `CI`（`386364189`）再度被設為 `disabled_manually`，11-27～12-04 持續停用（共 9 天異常記錄）。
+  - 同期 `CodeQL`（11-30）、`Dependency freshness`（12-01）、`Dependabot Updates`（12-01～12-04）皆正常觸發，顯示本次非全 repo Actions 停用，而是針對 `CI` 重型多平台矩陣的平台防護。
+- 決定：
+  1. **不寄 GitHub Support 工單**：根因已確認為 GitHub 對公開 fork 節省算力的平台政策（11-21 Actions 頁 banner），無須再寄工單詢問門檻。
+  2. **徹底移除 `ci.yml` 的 `schedule:` 觸發**：依 2026-11-21 條目「又被 GitHub 停用就再往下削（例如整段拿掉排程）」預定處置，移除 `cron: "23 3 * * 1"`，僅保留 `push`、`pull_request`、`workflow_dispatch`、`workflow_call`；有需要全量驗證時改由手動 `gh workflow run CI` 觸發。`tests/boundary/filesystem/ciRequiredLanes.test.ts` 同步改為斷言 `ci.on.schedule` 為 `undefined`（`ciChangeScope.test.ts` 與 `qualification` step 保留不動，維持最小上游差異）。
+  3. **恢復 `CI` 啟用並結案 `ROADMAP.md`**：執行 `gh workflow enable 386364189 -R SanHsien/rea` 使 `push` / `PR` / 手動觸發恢復有效，並從 `ROADMAP.md` 移除該追蹤列。
+- 還原條件：若未來 fork 決定恢復定期排程全量驗證，加回 `schedule:` 並還原 `ciRequiredLanes.test.ts` 對應斷言即可。
