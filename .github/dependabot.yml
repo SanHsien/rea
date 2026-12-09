@@ -33,6 +33,13 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    # One PR for all npm security updates. On 2026-12-04 two separate security
+    # PRs started the multi-platform CI matrix at the same time and GitHub
+    # disabled CI again (docs/DECISIONS.md). A single grouped PR runs CI once.
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: "pip"
     directory: "/website"
@@ -43,6 +50,10 @@ updates:
       timezone: "Asia/Taipei"
     open-pull-requests-limit: 0
     labels: ["dependencies"]
+    groups:
+      pip-security:
+        applies-to: security-updates
+        patterns: ["*"]
     commit-message:
       prefix: "build"
       include: "scope"

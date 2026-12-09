@@ -301,3 +301,10 @@ release-recovery.yml
   3. **恢復 `CI` 啟用並結案 `ROADMAP.md`**：執行 `gh workflow enable 386364189 -R SanHsien/rea` 使 `push` / `PR` / 手動觸發恢復有效，並從 `ROADMAP.md` 移除該追蹤列。
 - 事後追蹤（2026-12-04 15:54+08:00）：推送 `99a704c1c` 並啟用 `CI` 後，15:42 Dependabot 連開兩個安全性 PR（`ws`、`cross-spawn`）同步觸發多平台 `CI` 與 `CodeQL`，執行期間於 `2026-12-04T15:54:01+08:00` 單獨 `CI`（`386364189`）再度被 GitHub 設回 `disabled_manually`。證實即使完全移除 `schedule:`，Dependabot PR 連發重型矩陣仍會觸發平台防護；暫不反覆強制 enable，待後續評估是否調整 Dependabot PR 觸發策略。
 - 還原條件：若未來 fork 決定恢復定期排程全量驗證，加回 `schedule:` 並還原 `ciRequiredLanes.test.ts` 對應斷言即可。
+
+## 2026-12-10：重新啟用 `CI`，Dependabot 安全更新改為合併成一包
+
+- 背景：12-04 啟用後，Dependabot 連開兩個安全性 PR 同時觸發多平台 `CI` 與 `CodeQL`，`CI` 又被 GitHub 設回 `disabled_manually`。維護者 12-10 指示 rea 要啟用 CI。
+- 決定：`.github/dependabot.yml` 的 npm 與 pip 各加一個 `applies-to: security-updates` 群組（`npm-security`、`pip-security`），安全更新每個生態系只開一個 PR、只跑一次 CI；版本更新仍維持 `open-pull-requests-limit: 0`。關閉既有的零散安全 PR，由 Dependabot 重開成合併版。之後執行 `gh workflow enable` 啟用 `CI`。
+- 驗收：啟用後兩週內 `gh api repos/SanHsien/rea/actions/workflows/ci.yml --jq .state` 維持 `active`。
+- 又被停用時：改讓 Dependabot PR 只跑輕量 job（例如以 `github.actor` 判斷跳過多平台矩陣），再啟用；仍不寄 GitHub Support。
