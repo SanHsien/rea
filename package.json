@@ -429,11 +429,17 @@
     "@stryker-mutator/core": {
       "minimatch": "11.0.1"
     },
+    "node-html-parser": {
+      "css-what": "8.1.0"
+    },
     "typed-rest-client": {
       "qs": "6.16.1"
     },
     "vitepress": {
       "vite": "6.4.5"
+    },
+    "vitest": {
+      "vite": "8.3.7"
     }
   },
   "devDependencies": {
@@ -456,7 +462,7 @@
     "oxfmt": "0.72.0",
     "oxlint": "1.87.0",
     "oxlint-tsgolint": "7.0.2005",
-    "release-please": "17.12.1",
+    "release-please": "17.3.0",
     "rolldown": "1.2.12",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
     "tsx": "4.23.15",
