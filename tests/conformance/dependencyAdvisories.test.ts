@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 
+import { satisfies } from "semver";
 import { describe, expect, it } from "vitest";
 
 interface LockPackage {
@@ -11,26 +12,6 @@ interface LockPackage {
 interface Lockfile {
   readonly packages: Readonly<Record<string, LockPackage>>;
 }
-
-const parseVersion = (version: string): readonly [number, number, number] => {
-  const [major = 0, minor = 0, patch = 0] = version
-    .split("-")[0]!
-    .split(".")
-    .map((part) => Number.parseInt(part, 10));
-  return [major, minor, patch];
-};
-
-const compareVersions = (left: string, right: string): number => {
-  const a = parseVersion(left);
-  const b = parseVersion(right);
-  for (const index of [0, 1, 2] as const) {
-    const difference = a[index] - b[index];
-    if (difference !== 0) {
-      return difference;
-    }
-  }
-  return 0;
-};
 
 const installedEntries = (
   lock: Lockfile,
@@ -70,21 +51,18 @@ const dependentsOf = (lock: Lockfile, name: string, target: string): string[] =>
     })
     .sort();
 
-/**
- * Advisory ranges that npm audit reported on 2026-11-06 (GHSA-g3hv-75wg-m249
- * for minimatch 7.0.0 through 11.0.0, GHSA-3g3m-2fjr-6pw4 for glob 9.0.0
- * through 14.0.1). The fork pins development copies with package.json
- * overrides.
- */
+// Combined ranges from Dependabot #9, #12, #13, #25, #26, #39 and #48.
 const vulnerableRanges = [
-  { name: "minimatch", from: "7.0.0", through: "11.0.0" },
-  { name: "glob", from: "9.0.0", through: "14.0.1" },
+  { name: "minimatch", range: ">=7.0.0 <=11.0.7" },
+  { name: "glob", range: "<=14.0.5" },
+  { name: "ws", range: ">=8.0.0 <8.23.0" },
+  { name: "semver", range: "<5.7.3 || >=7.0.0 <7.8.6" },
 ] as const;
 
 /**
- * Accepted exception (docs/DECISIONS.md 2026-11-24): GHSA-g3hv-75wg-m249 in the
+ * Accepted exception (docs/DECISIONS.md 2026-11-24): #9 and #25 in the
  * minimatch copy that only frida uses. frida (optional runtime dependency, still
- * `minimatch ^10.0.1` in 17.27.5) calls minimatch only in Device.getProcess(name),
+ * `minimatch ^10.0.1` in 17.32.1) calls minimatch only in Device.getProcess(name),
  * and src never calls getProcess. A runtime override cannot fix it because
  * scripts/lib/plugin-package.mjs rejects runtime overrides. The exception holds
  * only while frida is the sole dependent of that copy, and must be removed once
@@ -105,8 +83,8 @@ const isAccepted = (name: string, path: string): boolean =>
 
 describe("dependency advisories", () => {
   it.each(vulnerableRanges)(
-    "keeps every locked $name outside the advisory range $from to $through",
-    async ({ name, from, through }) => {
+    "keeps every locked $name outside the advisory range $range",
+    async ({ name, range }) => {
       const lock = JSON.parse(
         await readFile("package-lock.json", "utf8"),
       ) as Lockfile;
@@ -115,9 +93,7 @@ describe("dependency advisories", () => {
       expect(entries.length).toBeGreaterThan(0);
       const vulnerable = entries.filter(
         ([path, version]) =>
-          compareVersions(version, from) >= 0 &&
-          compareVersions(version, through) <= 0 &&
-          !isAccepted(name, path),
+          satisfies(version, range) && !isAccepted(name, path),
       );
       expect(vulnerable).toEqual([]);
     },
@@ -134,16 +110,13 @@ describe("dependency advisories", () => {
 
       // Still needed: the copy exists and is inside the advisory range.
       expect(version).toBeDefined();
-      expect(
-        compareVersions(version!, range.from) >= 0 &&
-          compareVersions(version!, range.through) <= 0,
-      ).toBe(true);
+      expect(satisfies(version!, range.range)).toBe(true);
       // Still contained: nothing besides the recorded dependents reaches it.
       expect(dependentsOf(lock, name, path)).toEqual([...dependents]);
     },
   );
 
-  it("keeps every locked @isaacs/nonrecursive-glob-match within what minimatch 11.0.1 accepts (^1.0.1)", async () => {
+  it("keeps every locked @isaacs/nonrecursive-glob-match within what minimatch 11.0.19 accepts (^1.1.8)", async () => {
     const lock = JSON.parse(
       await readFile("package-lock.json", "utf8"),
     ) as Lockfile;
@@ -151,9 +124,7 @@ describe("dependency advisories", () => {
 
     expect(versions.length).toBeGreaterThan(0);
     const outOfRange = versions.filter(
-      (version) =>
-        compareVersions(version, "1.0.1") < 0 ||
-        compareVersions(version, "2.0.0") >= 0,
+      (version) => !satisfies(version, "^1.1.8"),
     );
     expect(outOfRange).toEqual([]);
   });

@@ -1,7 +1,7 @@
 REA third-party npm runtime copyright, license and NOTICE texts
 Collected from integrity-verified locked npm archives. Release-specific supplements and upstream notice gaps are identified in their entries.
 External engines are separately obtained; see THIRD_PARTY_NOTICES.md.
-Runtime dependency fingerprint (SHA-256): 25bbdf9610f51815b022740ebba3bdd8d971964a4778dec97071b0cbe00003ef
+Runtime dependency fingerprint (SHA-256): c1104a33eae4ed13fbcfc5fcc782f4f09e0c5babcfbccee87f8b5b8e193853f3
 
 ===== @babel/helper-string-parser@8.0.6 =====
 Declared license: MIT
@@ -3201,10 +3201,10 @@ Scope: npm runtime dependency, including optional platform packages.
    limitations under the License.
 
 
-===== cross-spawn@7.0.6 =====
+===== cross-spawn@7.1.2 =====
 Declared license: MIT
-Archive: https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz
-Integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==
+Archive: https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz
+Integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==
 Scope: npm runtime dependency, including optional platform packages.
 
 --- package/LICENSE ---
@@ -4415,10 +4415,10 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-===== isomorphic-git@1.38.7 =====
+===== isomorphic-git@1.38.8 =====
 Declared license: MIT
-Archive: https://registry.npmjs.org/isomorphic-git/-/isomorphic-git-1.38.7.tgz
-Integrity: sha512-2J2rCV7gTgcpscEDT7PjU5shbsKKI10E4RqBlPDI3LmMXDjSKsN2w1jTIKiay14v87sPDfXjJkgp/Rrxc0zlSg==
+Archive: https://registry.npmjs.org/isomorphic-git/-/isomorphic-git-1.38.8.tgz
+Integrity: sha512-bASJmyYijFVKfR0t25G8kqdP9j19IiGB944E1L1yDDIt16aJBd2UjoyeD1/u3pFvxT8KAekE3pxHbDRekrxK7w==
 Scope: npm runtime dependency, including optional platform packages.
 
 --- package/LICENSE.md ---
@@ -8012,10 +8012,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-===== semver@7.8.5 =====
+===== semver@7.8.6 =====
 Declared license: ISC
-Archive: https://registry.npmjs.org/semver/-/semver-7.8.5.tgz
-Integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==
+Archive: https://registry.npmjs.org/semver/-/semver-7.8.6.tgz
+Integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
 Scope: npm runtime dependency, including optional platform packages.
 
 --- package/LICENSE ---
@@ -8692,10 +8692,10 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 
 
-===== ws@8.21.0 =====
+===== ws@8.23.0 =====
 Declared license: MIT
-Archive: https://registry.npmjs.org/ws/-/ws-8.21.0.tgz
-Integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==
+Archive: https://registry.npmjs.org/ws/-/ws-8.23.0.tgz
+Integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==
 Scope: npm runtime dependency, including optional platform packages.
 
 --- package/LICENSE ---

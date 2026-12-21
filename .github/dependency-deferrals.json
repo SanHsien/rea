@@ -76,8 +76,8 @@
     "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 0.9.3）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
   },
   "frida": {
-    "deferredLatest": "17.27.5",
-    "reason": "2026-11-24 重新延後（registry 在 2026-11-22 評估後又發佈 17.27.5；reviewed 2026-11-24，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 17.23.2；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "17.32.1",
+    "reason": "2026-12-19：Dependabot #9、#25 仍限於 frida 使用的 minimatch 10.2.6。17.32.1 仍要求 ^10.0.1，升級無法修補。外掛打包拒絕執行期 override。待 frida 移除依賴或支援修補版後重評，見 ROADMAP.md。"
   },
   "ignore": {
     "deferredLatest": "7.0.16",
@@ -139,10 +139,6 @@
     "deferredLatest": "1.3.3",
     "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 1.2.12）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
   },
-  "semver": {
-    "deferredLatest": "7.8.6",
-    "reason": "2026-11-06 評估：依 fork 隨上游正式版本同步的既有政策保留精確釘版；版本判讀影響安裝與更新選擇，待安裝回歸驗證。僅延後 7.8.6，registry 超過此版即重新評估；本次未驗證新版相容性。"
-  },
   "smol-toml": {
     "deferredLatest": "1.9.1",
     "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
@@ -178,10 +174,6 @@
   "write-file-atomic": {
     "deferredLatest": "8.0.0",
     "reason": "跨 major（7→8）；檔案寫入語意變動，需上游先評估。 本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
-  },
-  "ws": {
-    "deferredLatest": "8.23.0",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 8.21.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
   },
   "yaml": {
     "deferredLatest": "2.9.1",
