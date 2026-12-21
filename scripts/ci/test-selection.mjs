@@ -364,11 +364,29 @@ const full = (reason) => ({ version: 3, mode: "full", reason });
  * `snapshot` lists the tracked paths of the revision under test and reads
  * them; it is consulted only when a subset is possible.
  */
-export function planTestSelection({ files, event, tier, code, snapshot }) {
+export function planTestSelection({
+  files,
+  event,
+  tier,
+  code,
+  snapshot,
+  light = false,
+}) {
   // `ci:full` selects the full tier, so it also lands here.
   if (event !== "pull_request" || tier !== "fast")
     return full("Main, ci:full and qualification runs execute every test");
   if (!code) return full("No portable tests run for this change");
+  if (light)
+    return {
+      version: 3,
+      mode: "selected",
+      reason: "Dependabot PR: workflow and dependency policy smoke tests",
+      files: [
+        "tests/boundary/filesystem/ciPrEvents.test.ts",
+        "tests/boundary/filesystem/workflowActionPinning.test.ts",
+      ],
+      shards: 1,
+    };
   if (!files.length) return full("No changed paths available");
   // Decide from the paths alone before reading the snapshot.
   const untracedPath = files.map(untracedInput).find(Boolean);

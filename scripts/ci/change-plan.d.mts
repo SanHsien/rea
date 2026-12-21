@@ -2,6 +2,7 @@ import type { TestSelectionPlan } from "./test-selection.d.mts";
 
 export interface ChangePlanRequest {
   readonly event: string | undefined;
+  readonly light?: boolean;
   readonly full: boolean;
   readonly skipFull: boolean;
   readonly base: string | undefined;

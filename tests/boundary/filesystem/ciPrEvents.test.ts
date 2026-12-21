@@ -82,6 +82,34 @@ it("refreshes title validation on edits without checking out PR code or cancelli
   expect((await workflow("ci.yml")).jobs["pr-title"]).toBeUndefined();
 });
 
+it("routes Dependabot PRs to the light planner", async () => {
+  const ci = await workflow("ci.yml");
+  const plan = ci.jobs.changes?.steps?.find((step) =>
+    step.run?.includes("scripts/ci/plan.mjs"),
+  );
+  expect(plan?.env?.CI_LIGHT).toBe(
+    "${{ github.event_name == 'pull_request' && (github.actor == 'dependabot[bot]' || github.event.pull_request.user.login == 'dependabot[bot]') }}",
+  );
+});
+
+it("keeps dependency freshness manual or scoped to main dependency changes", async () => {
+  const freshness = await workflow("dependency-freshness.yml");
+  expect(freshness.on).toEqual({
+    workflow_dispatch: null,
+    push: {
+      branches: ["main"],
+      paths: [
+        "package.json",
+        "package-lock.json",
+        "tools/check_dependency_freshness.py",
+        "tools/test_check_dependency_freshness.py",
+        ".github/dependency-deferrals.json",
+        ".github/workflows/dependency-freshness.yml",
+      ],
+    },
+  });
+});
+
 it("qualifies only ci:full label additions at the caller's merge revision", async () => {
   const full = await workflow("ci-full-pr.yml");
   expect(full.on.pull_request).toMatchObject({ types: ["labeled"] });
@@ -89,7 +117,7 @@ it("qualifies only ci:full label additions at the caller's merge revision", asyn
   expect(Object.values(full.jobs)).toEqual([
     {
       name: "Qualify labeled PR revision",
-      if: "github.event.label.name == 'ci:full'",
+      if: "github.event.label.name == 'ci:full' && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'",
       uses: "./.github/workflows/ci.yml",
       with: { source_sha: "${{ github.sha }}" },
     },

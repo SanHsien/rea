@@ -1,8 +1,7 @@
 name: CI timings
 
 on:
-  schedule:
-    - cron: "17 */6 * * *"
+  # 2026-12-21 fork Actions suspension: drop scheduled runs to reduce usage.
   workflow_dispatch:
 
 concurrency:

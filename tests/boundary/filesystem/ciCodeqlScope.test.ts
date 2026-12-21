@@ -30,8 +30,8 @@ const workflowDocument = z
     on: z.object({
       push: z.object({ branches: z.array(z.string()) }),
       pull_request: z.object({ branches: z.array(z.string()) }),
-      schedule: z.array(z.object({ cron: z.string() })),
-      workflow_dispatch: z.unknown(),
+      schedule: z.never().optional(),
+      workflow_dispatch: z.null(),
     }),
     permissions: z.object({
       contents: z.literal("read"),

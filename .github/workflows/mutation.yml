@@ -1,8 +1,7 @@
 name: Mutation sweep
 
 on:
-  schedule:
-    - cron: "47 4 * * *"
+  # 2026-12-21 fork Actions suspension: drop scheduled runs to reduce usage.
   workflow_dispatch:
 
 permissions:

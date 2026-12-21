@@ -6,6 +6,7 @@ import { CI_FLAGS as flags } from "./scopes.mjs";
 const plan = planChanges(
   {
     event: process.env.GITHUB_EVENT_NAME,
+    light: process.env.CI_LIGHT === "true",
     full: process.env.CI_FULL === "true",
     skipFull: process.env.CI_SKIP_FULL === "true",
     base: process.env.BASE_SHA,

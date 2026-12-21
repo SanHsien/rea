@@ -208,8 +208,11 @@ export function planChanges(request, repository) {
     !["pull_request", "push", "schedule", "workflow_dispatch"].includes(event)
   )
     throw new Error(`Unsupported CI event: ${event}`);
+  const light = event === "pull_request" && request.light === true;
   const requestedFull =
-    event === "schedule" || event === "workflow_dispatch" || request.full;
+    event === "schedule" ||
+    event === "workflow_dispatch" ||
+    (!light && request.full);
   const tier =
     event === "schedule" && request.skipFull && !request.full
       ? "reused"
@@ -352,7 +355,10 @@ export function planChanges(request, repository) {
     }
   };
   let files = [];
-  if (tier === "reused") {
+  if (light) {
+    selected.code = true;
+    reasons.push("Dependabot PR: static checks and one Linux test group");
+  } else if (tier === "reused") {
     reasons.push(
       "Recent exact-SHA full qualification reused; no fresh provider observation",
     );
@@ -405,6 +411,7 @@ export function planChanges(request, repository) {
       : [linux],
   };
   const testSelection = planTestSelection({
+    light,
     files,
     event,
     tier,

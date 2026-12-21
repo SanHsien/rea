@@ -1,5 +1,15 @@
 # 決策紀錄
 
+## 2026-12-21 降低 fork 的 GitHub Actions 用量
+
+12 月 20、21 日 GitHub 再次因用量暫停 fork 的 Actions。Release 保留上游守衛，取消 main push 與 PR 關閉觸發，避免空跑。CI timings 與 Mutation sweep 改手動。CodeQL 與 Dependency freshness 取消排程，保留原有事件與手動入口。Upstream check 不變。
+
+Dependabot 觸發或建立的 PR 只做變更規劃、靜態檢查、單一 Linux 建置與一組工作流程測試，保留結果彙整與必要檢查。即使加上 `ci:full` 也不展開完整矩陣。PR 標題檢查照常。需要完整驗證時手動執行 CI。
+
+這些調整只適用於 fork。向上游提出 PR 前，還原上游的觸發條件、CI 選擇邏輯與對應測試。
+
+## 先前決策
+
 - **2026-11-08 依賴新鮮度重新評估（第二輪）**：registry 在 2026-11-05 至 11-07 又發佈 `frida` 17.26.2、`knip` 6.44.2、`oxfmt` 0.77.0、`oxlint` 1.92.0、`playwright-core` 1.65.0、`plist` 5.1.0，Dependency freshness 因此轉紅（`plist` 原本沒有 deferral 條目）。六個版本發佈都不到 7 天冷卻期（最早的 `playwright-core` 1.65.0 在 11-05 20:17 UTC），新版相容性也沒驗證，所以一律不升版，只在 `.github/dependency-deferrals.json` 更新 `deferredLatest` 並寫明日期與理由；`plist` 新增條目。冷卻期過後重新評估，不以延後視為已驗證。
 - **2026-11-08 以 npm `overrides` 修補 `minimatch`／`glob` 的 8 筆 moderate 告警**：維護者授權艦隊規劃長裁決，依下列證據決定修補而非接受風險。
   - 現況證據：修補前 `npm audit` 8 筆 moderate（GHSA-g3hv-75wg-m249：`minimatch` 7.0.0–11.0.0；GHSA-3g3m-2fjr-6pw4：`glob` 9.0.0–14.0.1），傳播到 `@electron/asar`、`frida`、`@stryker-mutator/core`、`@google-automations/git-file-utils`（release-please 鏈）。`npm audit --omit=dev` 仍有 4 筆，因為 `@electron/asar` 與 `frida` 在 `dependencies`。npm registry 上 `frida` 最新為 17.26.2，依賴仍是 `minimatch ^10.0.1`，升 Frida 無法解決；`@electron/asar` 最新 4.3.1。

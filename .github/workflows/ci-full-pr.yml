@@ -12,7 +12,8 @@ permissions:
 jobs:
   qualification:
     name: Qualify labeled PR revision
-    if: github.event.label.name == 'ci:full'
+    # 2026-12-21 fork Actions suspension: never expand Dependabot PRs.
+    if: github.event.label.name == 'ci:full' && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'
     uses: ./.github/workflows/ci.yml
     with:
       source_sha: ${{ github.sha }}

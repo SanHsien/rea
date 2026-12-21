@@ -10,8 +10,7 @@ on:
       - tools/test_check_dependency_freshness.py
       - .github/dependency-deferrals.json
       - .github/workflows/dependency-freshness.yml
-  schedule:
-    - cron: "17 2 1 * *"
+  # 2026-12-21 fork Actions suspension: drop scheduled runs to reduce usage.
   workflow_dispatch:
 
 permissions:

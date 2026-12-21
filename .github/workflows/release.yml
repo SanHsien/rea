@@ -1,11 +1,7 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-    types: [closed]
+  # 2026-12-21 fork Actions suspension: avoid empty upstream-only runs.
   workflow_dispatch:
     inputs:
       release_branch:

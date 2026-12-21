@@ -30,6 +30,7 @@ export function traceAffectedTests(request: {
   readonly untraced: readonly string[];
 };
 export function planTestSelection(request: {
+  readonly light?: boolean;
   readonly files: readonly string[];
   readonly event: string;
   readonly tier: string;

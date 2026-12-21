@@ -107,6 +107,7 @@ async function runPlanScript(
   event = "pull_request",
   full = false,
   skipFull = false,
+  light = false,
 ) {
   const output = join(directory, "scope-output");
   await writeFile(output, "");
@@ -120,6 +121,7 @@ async function runPlanScript(
         BASE_SHA: base,
         HEAD_SHA: head,
         GITHUB_EVENT_NAME: event,
+        CI_LIGHT: String(light),
         CI_FULL: String(full),
         CI_SKIP_FULL: String(skipFull),
         GITHUB_OUTPUT: output,
@@ -286,6 +288,45 @@ it.each(["src/domain/webCaptureDiffSchemas.ts", "src/domain/webScreenshot.ts"])(
     });
   },
 );
+
+it("limits Dependabot PRs even with ci:full, without weakening manual runs", async () => {
+  const { directory, base } = await fixture();
+  const { CI_FLAGS } = await loadScopes();
+  const plan = await runPlanScript(
+    directory,
+    base,
+    base,
+    "pull_request",
+    true,
+    false,
+    true,
+  );
+  expect(CI_FLAGS.filter((flag) => plan[flag])).toEqual(["code"]);
+  expect(plan).toMatchObject({
+    tier: "fast",
+    matrix: { include: [{ platform: "linux", architecture: "x64" }] },
+    testSelection: {
+      mode: "selected",
+      shards: 1,
+      files: [
+        "tests/boundary/filesystem/ciPrEvents.test.ts",
+        "tests/boundary/filesystem/workflowActionPinning.test.ts",
+      ],
+    },
+    testShards: ["1/1"],
+  });
+  const manual = await runPlanScript(
+    directory,
+    base,
+    base,
+    "workflow_dispatch",
+    false,
+    false,
+    true,
+  );
+  expect(manual.tier).toBe("full");
+  expect(manual.testShards).toHaveLength(12);
+});
 
 it("reuses only scheduled qualification and preserves every explicit full request", async () => {
   const { directory, base } = await fixture();

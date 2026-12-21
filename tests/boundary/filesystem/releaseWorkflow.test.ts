@@ -100,13 +100,9 @@ it("validates the source before release creation and the prepared candidate befo
   }
 });
 
-it("keeps main pushes proposal-only and gates merged-release automation", async () => {
+it("keeps fork releases manual and preserves upstream job guards", async () => {
   const workflow = await readReleaseWorkflow();
-  expect(workflow.on.push).toEqual({ branches: ["main"] });
-  expect(workflow.on.pull_request).toMatchObject({
-    types: ["closed"],
-    branches: ["main"],
-  });
+  expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
   const proposal = workflow.jobs["release-proposal"];
   expect(proposal.if).toBe(
     "github.event_name == 'push' && github.repository == 'morluto/rea'",
