@@ -1,6 +1,6 @@
 # Fork 說明
 
-本 repo 是 [morluto/rea](https://github.com/morluto/rea) 的 僅維護 Windows 的 fork。保留上游 macOS 與 Linux 程式碼，產品驗證只涵蓋 Windows。回貢前依[決策紀錄](docs/DECISIONS.md)還原跨平台驗證。原作者與版權持有人是 morluto，原始專案的功能與設計歸上游所有。
+本 repo 是 [morluto/rea](https://github.com/morluto/rea) 的 fork，僅維護 Windows。保留上游 macOS 與 Linux 程式碼，產品驗證只涵蓋 Windows。回貢前依[決策紀錄](docs/DECISIONS.md)還原跨平台驗證。原作者與版權持有人是 morluto，原始專案的功能與設計歸上游所有。
 
 ## 來源與授權
 

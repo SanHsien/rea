@@ -1,5 +1,18 @@
 # CI 修復紀錄
 
+## 2026-12-23 Windows 分支驗證
+
+[第一輪](https://github.com/SanHsien/rea/actions/runs/51094392403) 的 Git Bash tar 將磁碟機代號當作遠端主機。`169db37a15` 指定 Windows 系統 tar，[第二輪](https://github.com/SanHsien/rea/actions/runs/51095997177) 已通過原生建置。第二輪為 44 個 job，28 成功、14 失敗、2 跳過。六片合併共 50,622 通過、1,350 失敗、3,607 跳過。
+
+2026-12-22 至 23 日提交的修正如下。測試替身結果僅代表其涵蓋的情境。
+
+- `cf50204289`、`b47b235aa7`、`1796279ce7`、`2239eeb5fb`、`176d995fd0` 修正 GitHub CLI、GDB、命令替身、預載 URL 與 CLI 工作目錄比對。
+- `fef3e651fb`、`cec6e20d16`、`d9d6f46a3b`、`cae5e04725` 處理 Windows 路徑重複、Electron 程序基準、後代程序清理與 junction。
+- `635f639108`、`6e961b6997` 修正 Windows 參考來源檔案身分檢查及 Git 路徑，平台由呼叫端傳入。
+- `318dcc3e51`、`8a5c3c46af`、`48ad6a3a0a` 修正 Python 命令列長度、套件解壓與桌面安裝路徑。本機桌面測試仍有六項連結失敗。
+- `11b6e76caa`、`6896e847dd` 改用合法檔名與 junction，限定 POSIX 權限及換行檔名案例。
+- `a616c97c48`、`bd7dfc6ea7` 調整 Windows 工作流程與必要檢查。工作流程契約測試 495 通過、13 跳過。
+
 2026-12-22，修復於 8bea112d6e25。
 
 - 繁中 README 補齊 Ko-fi 和綠界連結，文件與產品目錄檢查通過。

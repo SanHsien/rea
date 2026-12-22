@@ -4,7 +4,11 @@
 
 維護者只使用 Windows。產品測試、整合、SQLite、打包與安裝驗證以 Windows x64 為準。Linux runner 只負責低成本、平台無關的檢查。保留上游 macOS、Linux 產品碼，不承諾相容性。平台專屬測試須逐例說明略過原因。
 
-回貢前從目標上游版本另開乾淨分支，只挑可共用的產品修正與回歸測試。若從 fork 分支整理，依該版還原 .github/workflows、scripts/ci、工作流程測試與平台矩陣，核對 CI required 的依賴與分片，移除 fork 專用文件及略過條件。通過上游各平台驗證後，另取得維護者明確授權才可送出。
+完整 CI 採六個 Windows x64 分片。第二次實跑最慢的分片已接近一小時，暫不再減片。依賴 Linux 工具鏈或 Termux 的十份工作流程存放在 `.github/upstream-workflows/`，供核對上游契約，GitHub 不會執行它們。Windows 分片無法證明這些平台的真實提供者可用。Windows 套件驗證產物僅供測試，不能代替上游發佈證明。
+
+瀏覽器驗證要求一般使用者權限。只有 GitHub 託管的 Windows runner 會建立短生命週期的本機帳戶，授予工作目錄修改權，結束時撤銷授權並移除帳戶。此流程不適用於開發電腦或自管 runner。
+
+回貢前從目標上游版本另開乾淨分支，只挑可共用的產品修正與回歸測試。若從 fork 分支整理，依該版還原 `.github/workflows/`（含 Hopper 與封存的工作流程）、移除 fork 的封存副本、還原 `scripts/ci/`、工作流程測試與平台矩陣，核對 CI required 的依賴與分片，移除 fork 專用文件及略過條件。通過上游各平台驗證後，另取得維護者明確授權才可送出。
 
 ## 2026-12-21 降低 fork 的 GitHub Actions 用量
 

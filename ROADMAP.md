@@ -7,10 +7,12 @@
 
 ## 現況
 
-`morluto/rea` 的 僅維護 Windows 的 fork（以 agent 做逆向工程的 CLI／MCP 工具）。2026-11-23 以 release 為單位淨樹同步到上游 `rea-agents-6.10.1`（前一次 2026-10-27 為 6.8.0），水位 PR #12737、issue #12920（`tools/upstream_baseline.json`、[`docs/DECISIONS.md`](docs/DECISIONS.md)）；發佈鏈都加了 `github.repository == 'morluto/rea'` 守衛，fork 不發版。
+`morluto/rea` 的 fork，僅維護 Windows（以 agent 做逆向工程的 CLI／MCP 工具）。2026-11-23 以 release 為單位淨樹同步到上游 `rea-agents-6.10.1`（前一次 2026-10-27 為 6.8.0），水位 PR #12737、issue #12920（`tools/upstream_baseline.json`、[`docs/DECISIONS.md`](docs/DECISIONS.md)）；發佈鏈都加了 `github.repository == 'morluto/rea'` 守衛，fork 不發版。
 2026-11-02 查：code scanning open 0 筆。原有 90 筆已依現行原始碼逐筆判讀並用單筆 API dismiss（測試用途 76、誤報 9、接受風險 5），每筆理由、發佈 job 守衛鏈與重新評估條件見 [`docs/DECISIONS.md`](docs/DECISIONS.md)「2026-11-02：剩餘 90 筆 CodeQL 告警逐筆判讀」。這是告警判讀結果，不是重新掃描或動態漏洞驗證。2026-11-08：`npm audit` 8 筆 moderate（`glob`／`minimatch`）已用範圍限定的 `overrides` 修補，現為 0 筆，裁決與驗證見 [`docs/DECISIONS.md`](docs/DECISIONS.md)「2026-11-08」。2026-10-31 的其餘快照：open PR 0、Dependabot open alert 0；CI、CodeQL、Mutation sweep、Upstream check 最近一次 success，Release 為 skipped（fork 守衛）；issues 已停用，open issue 數「未查到」。查法：`gh api "repos/SanHsien/rea/code-scanning/alerts?state=open&per_page=100" --paginate`、`gh run list -R SanHsien/rea -b main`。
 
 ## 近期：可以直接動手
+
+- 完成 Windows 全套驗收。依 [CI 失敗紀錄](REVIEW.md) 分別處理產品、測試資料和 runner 權限問題，確認所有分片與 CI required 通過。
 
 - 2026-12-22 fork Actions 已恢復執行。檢查首筆 Dependabot PR 只開一組 Windows 測試，並確認沒有排程重跑或空白 Release。回貢上游前依 [決策紀錄](docs/DECISIONS.md) 還原。
 
