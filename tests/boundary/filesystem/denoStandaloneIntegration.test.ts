@@ -1,7 +1,8 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { promisify } from "node:util";
 import { Readable } from "node:stream";
 
 import { expect, it } from "vitest";
@@ -659,19 +660,43 @@ it("rejects a Deno verifier whose deno is not the pinned release", async () => {
   const root = await createTestTempDirectory("rea-deno-verifier-pin-");
   const bin = join(root, "bin");
   await mkdir(bin);
-  const deno = join(bin, "deno");
-  await writeFile(
-    deno,
-    "#!/bin/sh\nprintf '%s\\n' 'deno 2.9.7 (stable, release, aarch64-apple-darwin)'\n",
-  );
-  await chmod(deno, 0o755);
+  if (process.platform === "win32") {
+    // The Windows command owner starts a real executable without a shell.
+    const source = join(bin, "deno.cs");
+    await writeFile(
+      source,
+      'class Fixture { static void Main() { System.Console.WriteLine("deno 2.9.7 (stable, release, x86_64-pc-windows-msvc)"); } }',
+    );
+    const compiler = join(
+      process.env.SystemRoot ?? "C:\\Windows",
+      "Microsoft.NET",
+      "Framework64",
+      "v4.0.30319",
+      "csc.exe",
+    );
+    await promisify(execFile)(
+      compiler,
+      ["/nologo", "/out:deno.exe", "deno.cs"],
+      { cwd: bin, timeout: 15000 },
+    );
+  } else {
+    const deno = join(bin, "deno");
+    await writeFile(
+      deno,
+      "#!/bin/sh\nprintf '%s\\n' 'deno 2.9.7 (stable, release, aarch64-apple-darwin)'\n",
+    );
+    await chmod(deno, 0o755);
+  }
   const script = join(process.cwd(), "scripts/verify-deno-standalone.mjs");
   const result = await new Promise<{
     readonly status: number | null;
     readonly stderr: string;
   }>((resolve, reject) => {
     const child = spawn(process.execPath, [script], {
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}` },
+      env: {
+        ...process.env,
+        PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
+      },
       cwd: process.cwd(),
     });
     let stderr = "";
