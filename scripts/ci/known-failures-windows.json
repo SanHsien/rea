@@ -316,6 +316,7 @@
       "keeps a malformed JSON command's failure status and serves the next command"
     ],
     "tests/boundary/evm/evmCleanupRetry.test.ts": [
+      "preserves exact reserved-exit marker receipt and cleanup: physical-read",
       "retains validated reply ownership through finalization: valid-cancel-close-failure",
       "retains validated reply ownership through finalization: valid-close-failure",
       "retains validated reply ownership through finalization: wrong-identity"
