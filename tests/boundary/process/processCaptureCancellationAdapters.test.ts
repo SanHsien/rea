@@ -2,7 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { access, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import pino from "pino";
@@ -175,7 +175,7 @@ itWithCaptureCapability(
         process.execPath,
         [
           "--import",
-          hook,
+          pathToFileURL(hook).href,
           "scripts/rea.mjs",
           "capture-process",
           scenario,

@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect } from "vitest";
 
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
@@ -67,7 +67,7 @@ processTest
       process.execPath,
       [
         "--import",
-        loader,
+        pathToFileURL(loader).href,
         fileURLToPath(
           new URL(
             "../../../scripts/verify-real-ghidra-decompiler-failure.mjs",

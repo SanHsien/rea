@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
@@ -56,7 +56,7 @@ registerHooks({resolve(specifier,context,next){if(context.parentURL?.endsWith('/
       process.execPath,
       [
         "--import",
-        hook,
+        pathToFileURL(hook).href,
         fileURLToPath(
           new URL(
             `../../../scripts/verify-${client}-client.mjs`,

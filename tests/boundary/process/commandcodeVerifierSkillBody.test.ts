@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
@@ -101,7 +101,7 @@ export async function createVerifierCommands() {
     );
     const result = spawnSync(
       process.execPath,
-      ["--import", join(state, "hook.mjs"), script],
+      ["--import", pathToFileURL(join(state, "hook.mjs")).href, script],
       {
         encoding: "utf8",
         timeout: 10_000,

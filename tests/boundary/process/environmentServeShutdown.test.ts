@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { once } from "node:events";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -173,7 +174,7 @@ syncBuiltinESMExports();
             process.execPath,
             [
               "--import",
-              preload,
+              pathToFileURL(preload).href,
               "scripts/rea.mjs",
               "environment-serve",
               files.manifestPath,

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
@@ -39,7 +39,7 @@ it.each([
     process.execPath,
     [
       "--import",
-      join(state, "hook.mjs"),
+      pathToFileURL(join(state, "hook.mjs")).href,
       script,
       ...(mode.startsWith("output ") ? ["chat"] : []),
     ],
