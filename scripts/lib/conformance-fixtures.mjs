@@ -48,9 +48,11 @@ export const HOPPER_C_ORACLE = Object.freeze({
 export const sha256 = (value) =>
   createHash("sha256").update(value).digest("hex");
 
-/** `nm -j` ends each name with LF. A carriage return before that LF belongs to the name. */
-export const splitNmSymbolRecords = (output) =>
-  output.split("\n").filter((record) => record.length > 0);
+/** Native Windows nm writes CRLF. Preserve any CR in the symbol itself. */
+export const splitNmSymbolRecords = (output, platform) =>
+  output
+    .split(platform === "win32" ? /\r?\n/u : "\n")
+    .filter((record) => record.length > 0);
 
 export const generateLargeFixture = () => {
   const declarations = Array.from(

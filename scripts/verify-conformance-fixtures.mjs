@@ -102,6 +102,7 @@ async function verifyFixture(fixture) {
         maxBuffer: 20 * 1024 * 1024,
       })
     ).stdout,
+    process.platform,
   );
   const strings = (
     await exec("strings", [artifactPath], { maxBuffer: 20 * 1024 * 1024 })

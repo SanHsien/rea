@@ -206,11 +206,16 @@ it.each([
   });
 });
 
+it("parses native Windows nm records without removing symbol data", () => {
+  expect(
+    splitNmSymbolRecords("rea_entry\r\nrea_inventory_0000\r\r\n", "win32"),
+  ).toEqual(["rea_entry", "rea_inventory_0000\r"]);
+});
+
 it("preserves a carriage return that belongs to an nm symbol name", () => {
-  expect(splitNmSymbolRecords("rea_entry\r\nrea_inventory_0000\r\n")).toEqual([
-    "rea_entry\r",
-    "rea_inventory_0000\r",
-  ]);
+  expect(
+    splitNmSymbolRecords("rea_entry\r\nrea_inventory_0000\r\n", "linux"),
+  ).toEqual(["rea_entry\r", "rea_inventory_0000\r"]);
 });
 
 it("refuses a missing explicit source root even when a default exists", async () => {
