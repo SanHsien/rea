@@ -94,7 +94,7 @@ it("records pathless objdump architecture support as provider capability evidenc
   expect(objdumpCommand({ operation: "architectures" })).toEqual(["-i"]);
   const digest = vi.fn(async () => "a".repeat(64));
   const service = new CoreReverseEngineeringService({
-    commands: createReverseEngineeringCommandPort(process.env),
+    commands: createReverseEngineeringCommandPort(process.env, "linux"),
     digest,
     runOwned: async () => ownedOutput("elf64-x86-64"),
   });
@@ -138,7 +138,7 @@ it("uses the host environment when the service environment is omitted", async ()
   process.env[key] = "host-value";
   let observedEnvironment: NodeJS.ProcessEnv | undefined;
   const service = new CoreReverseEngineeringService({
-    commands: createReverseEngineeringCommandPort(process.env),
+    commands: createReverseEngineeringCommandPort(process.env, "linux"),
     runOwned: async (spawn) => {
       observedEnvironment = spawn.env;
       return ownedOutput("ok");
@@ -559,7 +559,7 @@ it("relays caller cancellation to the admitted provider signal", async () => {
   });
   let providerSignal: AbortSignal | undefined;
   const service = new CoreReverseEngineeringService({
-    commands: createReverseEngineeringCommandPort(process.env),
+    commands: createReverseEngineeringCommandPort(process.env, "linux"),
     runOwned: async (_spawn, _limits, options) => {
       providerSignal = options?.signal;
       announceStarted?.();
@@ -618,7 +618,7 @@ it("passes an AbortSignal-like caller value through without relaying it", async 
     },
   );
   const service = new CoreReverseEngineeringService({
-    commands: createReverseEngineeringCommandPort(process.env),
+    commands: createReverseEngineeringCommandPort(process.env, "linux"),
     digest,
     runOwned,
   });

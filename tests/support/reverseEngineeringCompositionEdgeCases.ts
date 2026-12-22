@@ -94,7 +94,9 @@ const registerSharedReverseEngineeringEdgeCasesPart1 = (): void => {
   it("returns cancellation that arrived before the artifact digest starts", async () => {
     const controller = new AbortController();
     controller.abort();
-    const service = new ReverseEngineeringService();
+    const service = new ReverseEngineeringService({
+      environment: { REA_OBJDUMP_COMMAND: process.execPath },
+    });
 
     const result = await service.inspectWithObjdump(
       { path: "/tmp/a", operation: "file_headers" },
@@ -257,7 +259,9 @@ const registerSharedReverseEngineeringEdgeCasesPart3 = (): void => {
         }
       },
     });
-    const service = new ReverseEngineeringService();
+    const service = new ReverseEngineeringService({
+      environment: { REA_OBJDUMP_COMMAND: process.execPath },
+    });
 
     try {
       const resultPromise = service.inspectWithObjdump(
@@ -277,7 +281,9 @@ const registerSharedReverseEngineeringEdgeCasesPart3 = (): void => {
   it("maps the artifact digest deadline to a timeout error", async () => {
     const { directory, path } = await createArtifact();
     await truncate(path, 64 * 1024 * 1024);
-    const service = new ReverseEngineeringService();
+    const service = new ReverseEngineeringService({
+      environment: { REA_OBJDUMP_COMMAND: process.execPath },
+    });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
     try {

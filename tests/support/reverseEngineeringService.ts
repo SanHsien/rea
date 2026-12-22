@@ -15,7 +15,16 @@ export class TestReverseEngineeringService extends ReverseEngineeringService {
       ...options,
       environment,
       commands:
-        options.commands ?? createReverseEngineeringCommandPort(environment),
+        options.commands ??
+        createReverseEngineeringCommandPort(
+          environment,
+          // An injected runner consumes command names without a host PATH lookup.
+          (options.runOwned || options.digest) &&
+            !environment.REA_RIZIN_COMMAND &&
+            !environment.REA_OBJDUMP_COMMAND
+            ? "linux"
+            : undefined,
+        ),
     });
   }
 }

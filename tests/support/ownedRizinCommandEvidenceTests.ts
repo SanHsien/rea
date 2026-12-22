@@ -60,7 +60,7 @@ const registerOwnedRizinCommandOutcomeTests = (options: {
       const runOwned = vi.fn(async () => snapshot);
       const service = new TestReverseEngineeringService({
         runOwned,
-        environment: { REA_RIZIN_COMMAND: "rizin-test" },
+        environment: { REA_RIZIN_COMMAND: process.execPath },
       });
 
       try {
@@ -71,10 +71,12 @@ const registerOwnedRizinCommandOutcomeTests = (options: {
         expect(runOwned).toHaveBeenCalledOnce();
         expect(runOwned).toHaveBeenCalledWith(
           expect.objectContaining({
-            command: "rizin-test",
+            command: process.execPath,
             arguments: expect.arrayContaining(["-q", "-c", "iI"]),
             expectedCommand: null,
-            env: expect.objectContaining({ REA_RIZIN_COMMAND: "rizin-test" }),
+            env: expect.objectContaining({
+              REA_RIZIN_COMMAND: process.execPath,
+            }),
             hostEnvironment: {},
             ...(options.sweepTokenOwnedProcesses
               ? { sweepTokenOwnedProcesses: true }
@@ -101,7 +103,7 @@ const registerOwnedRizinCommandOutcomeTests = (options: {
         if (!result.ok) throw new Error("Expected provider Evidence");
         expect(result.value.parameters).toMatchObject({
           command: "iI",
-          provider_executable: "rizin-test",
+          provider_executable: process.execPath,
           command_arguments: expect.arrayContaining(["-q", "-c", "iI"]),
         });
         expect(result.value.locations).toContainEqual({
