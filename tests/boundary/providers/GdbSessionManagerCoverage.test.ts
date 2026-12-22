@@ -30,7 +30,7 @@ import {
 import { DEFAULT_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES } from "../../../src/domain/analysisResourceLimits.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { runWithAnalysisOperationSnapshot } from "../../../src/domain/analysisOperationSnapshot.js";
-import { type OwnedDebuggerStopResult } from "../../../src/process/ownedDebuggerSession.js";
+import type { OwnedDebuggerStopResult } from "../../../src/process/ownedDebuggerSession.js";
 import { spawnFailure } from "../../support/process/spawnFailure.js";
 import { parseLinuxProcessStat } from "../../../src/process/LinuxProcessStat.js";
 import {

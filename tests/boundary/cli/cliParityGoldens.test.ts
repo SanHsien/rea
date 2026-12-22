@@ -1,4 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { sep } from "node:path";
 import { afterAll, beforeAll, describe, expect } from "vitest";
 
 import { PRODUCT_IDENTITY } from "../../../src/identity.js";
@@ -465,11 +466,17 @@ const visible = (text: string): string =>
       `<0x${character.charCodeAt(0).toString(16).padStart(2, "0")}>`,
   );
 
+const normalizePaths = (text: string, workspace: TestWorkspace): string => {
+  const prefix = workspace.root + sep;
+  return text
+    .replaceAll(JSON.stringify(prefix).slice(1, -1), "<workspace>/")
+    .replaceAll(prefix, "<workspace>/")
+    .replaceAll(workspace.root, "<workspace>");
+};
+
 const normalize = (text: string, workspace: TestWorkspace): string =>
   visible(
-    text
-      .split(workspace.root)
-      .join("<workspace>")
+    normalizePaths(text, workspace)
       .split(`rea@${PRODUCT_IDENTITY.packageVersion}`)
       .join("rea@<version>")
       .replace(/^\d+\.\d+\.\d+(?:-[\w.]+)?\n$/u, (line) =>
@@ -499,19 +506,19 @@ const render = (
   )
     ? elideRootCommandRows(result.stdout)
     : result.stdout;
-  return [
-    `$ ${testCase.complete === undefined ? "" : `COMPLETE=${testCase.complete} `}rea ${command.join(" ")}`.trimEnd() +
-      (testCase.terminal === true ? "  # stdout is a terminal" : ""),
-    `exit: ${result.exitCode}`,
-    "--- stdout",
-    `${normalize(stdout, workspace)}<end>`,
-    "--- stderr",
-    `${normalize(result.stderr, workspace)}<end>`,
-    "",
-  ]
-    .join("\n")
-    .split(workspace.root)
-    .join("<workspace>");
+  return normalizePaths(
+    [
+      `$ ${testCase.complete === undefined ? "" : `COMPLETE=${testCase.complete} `}rea ${command.join(" ")}`.trimEnd() +
+        (testCase.terminal === true ? "  # stdout is a terminal" : ""),
+      `exit: ${result.exitCode}`,
+      "--- stdout",
+      `${normalize(stdout, workspace)}<end>`,
+      "--- stderr",
+      `${normalize(result.stderr, workspace)}<end>`,
+      "",
+    ].join("\n"),
+    workspace,
+  );
 };
 
 describe("CLI parity goldens", () => {

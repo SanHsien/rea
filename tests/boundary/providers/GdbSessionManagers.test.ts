@@ -73,22 +73,27 @@ const debuggerDeadlineOverride = {
   value: 5000,
 } as const;
 
+const verifyAndRemoveFixture = async (root: string): Promise<void> => {
+  try {
+    await expectNoUnmodeledGdbCommands(join(root, "unmodeled"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+};
+
 describe("persistent debugger session managers", () => {
   let directory: string | undefined;
   const fixtureOwner = createGdbFixtureOwner();
   const managers: Array<{ closeAll(): Promise<void> }> = [];
 
-  afterEach(async () => {
-    await fixtureOwner.cleanup(managers, async () => {
+  afterEach(() =>
+    fixtureOwner.cleanup(managers, async () => {
       if (directory === undefined) return;
-      try {
-        await expectNoUnmodeledGdbCommands(join(directory, "unmodeled"));
-      } finally {
-        await rm(directory, { recursive: true, force: true });
-        directory = undefined;
-      }
-    });
-  });
+      const root = directory;
+      directory = undefined;
+      await verifyAndRemoveFixture(root);
+    }),
+  );
 
   it("runs a correlated GDB MI command, reports status, and closes its owned process", async () => {
     directory = await mkdtemp(join(tmpdir(), "rea-gdb-manager-"));
