@@ -86,12 +86,14 @@ const runChild = (
     unexpectedCleanup,
   );
 
+// On Windows, detach from Node's child job so inherited pipes outlive the
+// launcher. The outer REA Job Object still owns and cleans up the descendant.
 const lateDiagnostic =
   'setTimeout(() => process.stderr.write("late descendant diagnostic"), 400)';
 const exitsAfterHoldingOutput = `
   const { spawn } = require("node:child_process");
   spawn(process.execPath, ["-e", ${JSON.stringify(lateDiagnostic)}], {
-    stdio: ["ignore", "inherit", "inherit"],
+    detached:process.platform==="win32",windowsHide:true,stdio: ["ignore", "inherit", "inherit"],
   });
   process.stderr.write("physical exit 7");
   process.exit(7);
@@ -137,7 +139,7 @@ it("retains a physical process inspection failure when the caller cancels concur
 });
 
 const exitsThenDescendantExceedsStderrBudget =
-  'const {spawn}=require("node:child_process"); spawn(process.execPath,["-e",`setTimeout(()=>{process.stderr.write("x".repeat(1024*1024+64)); setInterval(()=>{},1000)},25)`],{stdio:["ignore","inherit","inherit"]}); process.stderr.write("physical exit 7"); process.exit(7)';
+  'const {spawn}=require("node:child_process"); spawn(process.execPath,["-e",`setTimeout(()=>{process.stderr.write("x".repeat(1024*1024+64)); setInterval(()=>{},1000)},25)`],{detached:process.platform==="win32",windowsHide:true,stdio:["ignore","inherit","inherit"]}); process.stderr.write("physical exit 7"); process.exit(7)';
 
 it.each([null, { caller: "late source-map cancellation" }])(
   "retains a late caller reason %j when runtime cleanup first fails",
@@ -316,7 +318,7 @@ it("preserves an observed process-memory limit over the codec exit status", asyn
             ...options,
             arguments: [
               "-e",
-              'const {spawn}=require("node:child_process"); spawn(process.execPath,["-e","setTimeout(()=>{},400)"],{stdio:["ignore","inherit","inherit"]}); process.stderr.write("memory limit reached"); process.exit(3)',
+              'const {spawn}=require("node:child_process"); spawn(process.execPath,["-e","setTimeout(()=>{},400)"],{detached:process.platform==="win32",windowsHide:true,stdio:["ignore","inherit","inherit"]}); process.stderr.write("memory limit reached"); process.exit(3)',
             ],
           });
           let exited = false;
