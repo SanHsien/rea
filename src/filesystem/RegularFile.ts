@@ -34,13 +34,13 @@ export class NonRegularFileReadError extends Error {
   }
 }
 
-/** Admission refused a selected leaf observed as a symbolic link. */
+/** O_NOFOLLOW refused a selected leaf observed as a symbolic link. */
 export class RejectedRegularFileSymlink extends Error {
   readonly code = "ELOOP";
   constructor(
     readonly path: string,
     readonly resolvedPath: string | undefined,
-    cause?: unknown,
+    cause: unknown,
   ) {
     super(`Selected path is a symbolic link and is not admitted: ${path}`, {
       cause,
@@ -208,10 +208,7 @@ export const openRegularFile = async (
     if (options.symlinks === "reject" && (constants.O_NOFOLLOW ?? 0) === 0) {
       const named = await lstat(path);
       if (named.isSymbolicLink())
-        throw new RejectedRegularFileSymlink(
-          path,
-          await resolvedRegularFile(path),
-        );
+        throw new NonRegularFileReadError(path, false);
       if (!sameRegularFileState(metadata, named))
         throw new RegularFileChangedError(path);
       assertRegularFileActive(options.signal);
