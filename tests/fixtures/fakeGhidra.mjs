@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 
@@ -128,19 +129,20 @@ else {
       });
       const address = server.address();
       if (address === null || typeof address === "string") process.exit(65);
-      // Match ReaGhidraBridge: the Windows reader waits for CREATE_NEW to
-      // close, and the retained directory guard intentionally denies rename.
-      const pending =
-        process.platform === "win32" ? endpointPath : `${endpointPath}.pending`;
-      await writeFile(
-        pending,
-        `${JSON.stringify({
-          host: "127.0.0.1",
-          port: address.port,
-        })}\n`,
-        { flag: "wx" },
-      );
-      if (pending !== endpointPath) await rename(pending, endpointPath);
+      const record = `${JSON.stringify({
+        host: "127.0.0.1",
+        port: address.port,
+      })}\n`;
+      // Match ReaGhidraBridge: Windows writes the endpoint in place because the
+      // retained directory guard denies rename. The reader shares writers, so
+      // create and write without yielding or it can observe an empty record.
+      if (process.platform === "win32")
+        writeFileSync(endpointPath, record, { flag: "wx" });
+      else {
+        const pending = `${endpointPath}.pending`;
+        await writeFile(pending, record, { flag: "wx" });
+        await rename(pending, endpointPath);
+      }
     })();
   }
 }
