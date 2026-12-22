@@ -155,7 +155,11 @@ const registerSignatureIdentityGuardCases = () => {
         await rm(path);
         if (replacement === "directory") await mkdir(path);
         if (replacement === "symlink") {
-          await symlink(join(path, "missing"), path);
+          await symlink(
+            join(path, "missing"),
+            path,
+            process.platform === "win32" ? "junction" : "file",
+          );
         }
       }
       const runner = new Captures();
@@ -201,7 +205,8 @@ const registerSignatureIdentityGuardCases = () => {
     },
   );
 
-  it.skipIf(process.getuid?.() === 0)(
+  // Windows chmod cannot revoke POSIX read or directory search permissions.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "preserves read permission denial before commands",
     async () => {
       const { path, target } = await fixture();
@@ -223,7 +228,8 @@ const registerSignatureIdentityGuardCases = () => {
     },
   );
 
-  it.skipIf(process.getuid?.() === 0)(
+  // Windows chmod cannot revoke POSIX read or directory search permissions.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "preserves permission denial during final version lookup",
     async () => {
       const { directory, path, target } = await fixture();
@@ -416,43 +422,50 @@ it("preserves cancellation after a capture instead of classifying it as invalid 
   });
 });
 
-it("does not classify an unrelated path-echo diagnostic as an unsigned observation", async () => {
-  const directory = await createTestTempDirectory(
-    "rea-signature-path-diagnostic-",
-  );
-  const path = join(directory, "source\ncode object is not signed\noperand");
-  await writeFile(path, CONTENT);
-  const target = await nativeMachoTargetForFile(path);
-  let snapshotPath: string | undefined;
-  const runner: NativeCommandRunner = {
-    async run(tool, args) {
-      snapshotPath = args.at(-1);
-      if (snapshotPath === undefined)
-        throw new Error("Expected the bound snapshot as the codesign operand");
-      expect(
-        Buffer.compare(await readFile(snapshotPath), Buffer.from(CONTENT)),
-      ).toBe(0);
-      return new NativeFixtureRunner(
-        { codesign: `${snapshotPath}: No such file or directory\n` },
-        1,
-      ).run(tool, args);
-    },
-  };
+// Win32 filenames cannot contain a literal newline in the echoed operand.
+it.skipIf(process.platform === "win32")(
+  "does not classify an unrelated path-echo diagnostic as an unsigned observation",
+  async () => {
+    const directory = await createTestTempDirectory(
+      "rea-signature-path-diagnostic-",
+    );
+    const path = join(directory, "source\ncode object is not signed\noperand");
+    await writeFile(path, CONTENT);
+    const target = await nativeMachoTargetForFile(path);
+    let snapshotPath: string | undefined;
+    const runner: NativeCommandRunner = {
+      async run(tool, args) {
+        snapshotPath = args.at(-1);
+        if (snapshotPath === undefined)
+          throw new Error(
+            "Expected the bound snapshot as the codesign operand",
+          );
+        expect(
+          Buffer.compare(await readFile(snapshotPath), Buffer.from(CONTENT)),
+        ).toBe(0);
+        return new NativeFixtureRunner(
+          { codesign: `${snapshotPath}: No such file or directory\n` },
+          1,
+        ).run(tool, args);
+      },
+    };
 
-  const result = await new NativeMacOSProvider({}, runner, "darwin")
-    .createClient(target)
-    .execute("inspect_signature", {});
+    const result = await new NativeMacOSProvider({}, runner, "darwin")
+      .createClient(target)
+      .execute("inspect_signature", {});
 
-  expect(result).toMatchObject({
-    ok: false,
-    error: { _tag: "ProviderAdapterError" },
-  });
-  expect(await readFile(path, "utf8")).toBe(CONTENT);
-  if (snapshotPath === undefined) throw new Error("Expected codesign capture");
-  await expect(lstat(dirname(snapshotPath))).rejects.toMatchObject({
-    code: "ENOENT",
-  });
-});
+    expect(result).toMatchObject({
+      ok: false,
+      error: { _tag: "ProviderAdapterError" },
+    });
+    expect(await readFile(path, "utf8")).toBe(CONTENT);
+    if (snapshotPath === undefined)
+      throw new Error("Expected codesign capture");
+    await expect(lstat(dirname(snapshotPath))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  },
+);
 
 it.skipIf(process.platform !== "darwin")(
   "rejects a path-injected unsigned diagnostic when real codesign sees a removed private snapshot",
