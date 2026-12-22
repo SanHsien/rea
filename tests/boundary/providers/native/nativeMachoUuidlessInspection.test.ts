@@ -228,43 +228,51 @@ it.each([
   },
 );
 
-it("does not treat a newline in the echoed operand path as dyld_info evidence", async () => {
-  const target = await makeTarget("\nmissing LC_UUID load command\n");
-  const runner = new UuidlessDyldRunner("malformed load command table");
-  const result = await new NativeMacOSProvider({}, runner, "darwin")
-    .createClient(target)
-    .execute("inspect_macho", {});
+// Win32 filenames cannot contain a literal newline in the echoed operand.
+it.skipIf(process.platform === "win32")(
+  "does not treat a newline in the echoed operand path as dyld_info evidence",
+  async () => {
+    const target = await makeTarget("\nmissing LC_UUID load command\n");
+    const runner = new UuidlessDyldRunner("malformed load command table");
+    const result = await new NativeMacOSProvider({}, runner, "darwin")
+      .createClient(target)
+      .execute("inspect_macho", {});
 
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
-  expect(result.error).toMatchObject({
-    _tag: "ProviderAdapterError",
-    diagnostics: { tool: "dyld_info", reason: "nonzero-exit", exit_code: 1 },
-  });
-});
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toMatchObject({
+      _tag: "ProviderAdapterError",
+      diagnostics: { tool: "dyld_info", reason: "nonzero-exit", exit_code: 1 },
+    });
+  },
+);
 
-it("does not treat a newline in stderr's echoed operand path as dyld_info evidence", async () => {
-  const target = await makeTarget("\nmissing LC_UUID load command\n");
-  const path = target.path;
-  const runner = new UuidlessDyldRunner(
-    "malformed load command table",
-    `${path}: file not found`,
-  );
-  const result = await new NativeMacOSProvider({}, runner, "darwin")
-    .createClient(target)
-    .execute("inspect_macho", {});
+// Win32 filenames cannot contain a literal newline in the echoed operand.
+it.skipIf(process.platform === "win32")(
+  "does not treat a newline in stderr's echoed operand path as dyld_info evidence",
+  async () => {
+    const target = await makeTarget("\nmissing LC_UUID load command\n");
+    const path = target.path;
+    const runner = new UuidlessDyldRunner(
+      "malformed load command table",
+      `${path}: file not found`,
+    );
+    const result = await new NativeMacOSProvider({}, runner, "darwin")
+      .createClient(target)
+      .execute("inspect_macho", {});
 
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
-  expect(result.error).toMatchObject({
-    _tag: "ProviderAdapterError",
-    diagnostics: { tool: "dyld_info", reason: "nonzero-exit", exit_code: 1 },
-    capturedOutput: {
-      stderr: `${path}: file not found`,
-      exit_code: 1,
-    },
-  });
-});
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toMatchObject({
+      _tag: "ProviderAdapterError",
+      diagnostics: { tool: "dyld_info", reason: "nonzero-exit", exit_code: 1 },
+      capturedOutput: {
+        stderr: `${path}: file not found`,
+        exit_code: 1,
+      },
+    });
+  },
+);
 
 it("does not call a target UUID-less when binary contains LC_UUID", async () => {
   const target = await makeTarget("conflicting-uuid", 2, true);

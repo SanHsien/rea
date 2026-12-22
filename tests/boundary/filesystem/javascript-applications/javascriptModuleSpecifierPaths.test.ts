@@ -165,7 +165,10 @@ describe("ESM module URL decoding", () => {
       ["./plain.mjs", "plain.mjs", "static"],
       ["./space%20name.mjs", "space name.mjs", "static"],
       ["./pr%C3%A9load.mjs", "préload.mjs", "static"],
-      ["./name%3F%23.mjs", "name?#.mjs", "static"],
+      // Use an encoded reserved character that Win32 permits in a filename.
+      process.platform === "win32"
+        ? (["./name%40%23.mjs", "name@#.mjs", "static"] as const)
+        : (["./name%3F%23.mjs", "name?#.mjs", "static"] as const),
       ["./percent%2520.mjs?cache=1#v2", "percent%20.mjs", "static"],
       ["./nested\\direct.mjs", "nested/direct.mjs", "static"],
       ["./unused\\..\\nested\\parent.mjs", "nested/parent.mjs", "dynamic"],
@@ -275,11 +278,16 @@ const packageEntryUrlCases = [
   ["exports", "./actual.cjs?variant", "actual.cjs"],
   ["exports", "./actual.cjs#variant", "actual.cjs"],
   ["exports", "./actual%23file.cjs", "actual#file.cjs"],
-  ["exports", "./actual%3Ffile.cjs", "actual?file.cjs"],
+  // Literal question marks are invalid in Windows filenames.
+  process.platform === "win32"
+    ? (["exports", "./actual%40file.cjs", "actual@file.cjs"] as const)
+    : (["exports", "./actual%3Ffile.cjs", "actual?file.cjs"] as const),
   ["exports", "./actual%252Ffile.cjs", "actual%2Ffile.cjs"],
   ["exports", "./actual.cjs", "actual.cjs"],
   ["main", "./actual%20file.cjs", "actual%20file.cjs"],
-  ["main", "./actual?file.cjs", "actual?file.cjs"],
+  process.platform === "win32"
+    ? (["main", "./actual@file.cjs", "actual@file.cjs"] as const)
+    : (["main", "./actual?file.cjs", "actual?file.cjs"] as const),
   ["main", "./actual#file.cjs", "actual#file.cjs"],
 ] as const;
 
