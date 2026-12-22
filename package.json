@@ -432,7 +432,7 @@
       "glob": "14.0.9",
       "minimatch": "11.0.19"
     },
-    "node-html-parser": {
+    "css-select": {
       "css-what": "8.1.0"
     },
     "typed-rest-client": {

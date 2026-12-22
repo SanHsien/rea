@@ -242,7 +242,7 @@ cliTest.runIf(SQLITE_NATIVE_LIMITS_AVAILABLE)(
 
 for (const expectedErrno of ["ELOOP", "ENAMETOOLONG"] as const) {
   cliTest.skipIf(expectedErrno === "ELOOP" && process.platform === "win32")(
-    `reports an initial ${expectedErrno} path failure through CLI and MCP`,
+    `reports the initial path failure for the ${expectedErrno} fixture through CLI and MCP`,
     async ({ cli }) => {
       const root = await createTestTempDirectory("rea-sqlite-path-failure-");
       const path =
@@ -253,6 +253,11 @@ for (const expectedErrno of ["ELOOP", "ENAMETOOLONG"] as const) {
         await symlink("cycle-b", join(root, "cycle-a"));
         await symlink("cycle-a", join(root, "cycle-b"));
       }
+      // Windows reports an oversized component as missing on NTFS.
+      const windowsMissing =
+        process.platform === "win32" && expectedErrno === "ENAMETOOLONG";
+      if (windowsMissing)
+        await expect(stat(path)).rejects.toMatchObject({ code: "ENOENT" });
       const result = await cli.run({
         arguments: ["inspect-sqlite-database", path, "--json"],
         environment: { REA_LOG_LEVEL: "silent" },
@@ -265,7 +270,9 @@ for (const expectedErrno of ["ELOOP", "ENAMETOOLONG"] as const) {
             {
               path: ["path"],
               reason: "invalid_value",
-              message: expect.stringContaining(expectedErrno),
+              message: windowsMissing
+                ? `Selected SQLite database does not exist: ${path}`
+                : expect.stringContaining(expectedErrno),
             },
           ],
         },

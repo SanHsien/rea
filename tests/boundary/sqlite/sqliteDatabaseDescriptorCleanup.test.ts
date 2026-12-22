@@ -371,8 +371,12 @@ it("retains reply-read cancellation and retries the failed reply descriptor clos
     { signal: controller.signal },
   );
   if (result.ok) throw new Error("Expected cancelled reply read");
-  expect(result.error).toMatchObject({ _tag: "AnalysisCancelledError" });
-  expect(result.error.cause).toBe(reason);
+  const windows = process.platform === "win32";
+  if (windows) expect(result.error).toBeInstanceOf(ProviderCleanupError);
+  const primary = windows ? result.error.cleanupPrimary : result.error;
+  expect(primary).toMatchObject({ _tag: "AnalysisCancelledError" });
+  expect(primary?.cause).toBe(reason);
+  expect(primary?.partialObservation).toBeUndefined();
   expect(result.error.partialObservation).toBeUndefined();
   const cancelled = {
     code: "cleanup_incomplete",
@@ -389,7 +393,7 @@ it("retains reply-read cancellation and retries the failed reply descriptor clos
   // Windows cannot remove a private root while the reply descriptor is open;
   // the retained cancellation is then reported as the root cleanup's cause.
   expect(projectAnalysisError(result.error)).toMatchObject(
-    process.platform === "win32"
+    windows
       ? {
           code: "cleanup_incomplete",
           details: {
