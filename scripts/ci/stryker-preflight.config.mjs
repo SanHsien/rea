@@ -5,8 +5,12 @@
  */
 import base from "../../stryker.config.mjs";
 
+// The Vitest runner plugin is not loaded here, so drop its options.
+const options = { ...base };
+delete options.vitest;
+
 export default {
-  ...base,
+  ...options,
   testRunner: "command",
   commandRunner: {
     command:

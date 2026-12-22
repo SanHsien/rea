@@ -78,17 +78,15 @@ jobs:
         with:
           name: windows-native-controls
           path: native/windows/build/
-      - name: Install locked dependencies for loader relocation regression
+      - name: Install locked dependencies for the bridge probes
         run: npm ci
       - uses: ./.github/actions/portable-build-cache
         with:
           build_cache_artifact: ${{ inputs.build_cache_artifact }}
-      - name: Verify loader relocation handling with the native decompiler
-        shell: bash
-        run: |
-          java_home_variable="JAVA_HOME_${GHIDRA_JAVA_MAJOR}_X64"
-          export JAVA_HOME="${!java_home_variable}"
-          npm run verify:ghidra:loader-relocation
+      # verify:ghidra:loader-relocation needs a Linux Ghidra host with an ELF
+      # linker, so this Windows-only fork does not run it (docs/DECISIONS.md).
+      - name: Build the runtime for the bridge probes
+        run: npm run build:cached
       - name: Check native prototype conflict decoding and frame paths
         shell: bash
         run: |

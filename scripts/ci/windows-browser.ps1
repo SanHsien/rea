@@ -19,11 +19,24 @@ try {
     $scratch = Join-Path $workspace ".cache\$name"
     New-Item -ItemType Directory -Path $scratch -Force | Out-Null
     $stderr = Join-Path $scratch 'verifier.stderr'
+    # The child inherits the runner's environment. Chrome resolves its default
+    # data directory from these, and refuses remote debugging when the standard
+    # user cannot read the runner's profile.
+    $local = Join-Path $scratch 'AppData\Local'
+    $roaming = Join-Path $scratch 'AppData\Roaming'
+    New-Item -ItemType Directory -Path $local, $roaming -Force | Out-Null
     $options = @{
         FilePath = (Get-Command node.exe).Source
         Credential = $credential
         LoadUserProfile = $true
-        Environment = @{ TEMP = $scratch; TMP = $scratch; HOME = $scratch }
+        Environment = @{
+            TEMP = $scratch
+            TMP = $scratch
+            HOME = $scratch
+            USERPROFILE = $scratch
+            LOCALAPPDATA = $local
+            APPDATA = $roaming
+        }
         WorkingDirectory = $workspace
         WindowStyle = 'Hidden'
         ArgumentList = "scripts/verify-$Journey.mjs"

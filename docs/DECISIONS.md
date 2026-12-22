@@ -22,6 +22,8 @@ node scripts/ci/known-failures.mjs update <報告.json>...
 
 預設只移除；確定要收新增項目時才加 `--allow-additions`，並在 commit 說明原因。
 
+`verify:ghidra:loader-relocation` 需要 Linux Ghidra 與 ELF linker，本 fork 的 CI 不跑；回貢前連同 `.github/workflows/ghidra-bridge-sources.yml` 一起還原。
+
 ## 2026-12-21 降低 fork 的 GitHub Actions 用量
 
 12 月 20、21 日 GitHub 再次因用量暫停 fork 的 Actions。Release 保留上游守衛，取消 main push 與 PR 關閉觸發，避免空跑。CI timings 與 Mutation sweep 改手動。CodeQL 與 Dependency freshness 取消排程，保留原有事件與手動入口。Upstream check 不變。
