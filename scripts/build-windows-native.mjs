@@ -92,7 +92,12 @@ let headers = cachedHeaders;
 if (!(await exists(join(headers, "node_api.h")))) {
   const archive = join(cache, `node-v${nodeVersion}-headers.tar.gz`);
   await verifiedDownload(`node-v${nodeVersion}-headers.tar.gz`, archive);
-  run("tar", ["xzf", archive, "-C", cache]);
+  // Git Bash tar interprets the drive letter as a remote host.
+  const tar =
+    process.platform === "win32"
+      ? join(process.env.SystemRoot, "System32", "tar.exe")
+      : "tar";
+  run(tar, ["xzf", archive, "-C", cache]);
   headers = join(cache, `node-v${nodeVersion}`, "include", "node");
 }
 const artifact = WINDOWS_NATIVE_ARTIFACT.artifact;
