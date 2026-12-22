@@ -1,5 +1,11 @@
 # 決策紀錄
 
+## 2026-12-22 只維護 Windows
+
+維護者只使用 Windows。產品測試、整合、SQLite、打包與安裝驗證以 Windows x64 為準。Linux runner 只負責低成本、平台無關的檢查。保留上游 macOS、Linux 產品碼，不承諾相容性。平台專屬測試須逐例說明略過原因。
+
+回貢前從目標上游版本另開乾淨分支，只挑可共用的產品修正與回歸測試。若從 fork 分支整理，依該版還原 .github/workflows、scripts/ci、工作流程測試與平台矩陣，核對 CI required 的依賴與分片，移除 fork 專用文件及略過條件。通過上游各平台驗證後，另取得維護者明確授權才可送出。
+
 ## 2026-12-21 降低 fork 的 GitHub Actions 用量
 
 12 月 20、21 日 GitHub 再次因用量暫停 fork 的 Actions。Release 保留上游守衛，取消 main push 與 PR 關閉觸發，避免空跑。CI timings 與 Mutation sweep 改手動。CodeQL 與 Dependency freshness 取消排程，保留原有事件與手動入口。Upstream check 不變。

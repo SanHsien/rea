@@ -1,6 +1,6 @@
 # Fork 說明
 
-本 repo 是 [morluto/rea](https://github.com/morluto/rea) 的 Windows 優先維護 fork。原作者與版權持有人是 morluto，原始專案的功能與設計歸上游所有。
+本 repo 是 [morluto/rea](https://github.com/morluto/rea) 的 僅維護 Windows 的 fork。保留上游 macOS 與 Linux 程式碼，產品驗證只涵蓋 Windows。回貢前依[決策紀錄](docs/DECISIONS.md)還原跨平台驗證。原作者與版權持有人是 morluto，原始專案的功能與設計歸上游所有。
 
 ## 來源與授權
 
@@ -15,7 +15,7 @@
 
 來源是 [`ROADMAP.md`](ROADMAP.md) 的「現況」與 [`docs/DECISIONS.md`](docs/DECISIONS.md)：
 
-- **Windows 優先維護**：在 Windows 11 原生環境修補檔案系統權限、路徑解析與行程樹終止等問題，報告見
+- **僅維護 Windows**：在 Windows 11 原生環境修補檔案系統權限、路徑解析與行程樹終止等問題，報告見
   [`docs/records/codebase-review-and-windows-hardening-2026-10-17.md`](docs/records/codebase-review-and-windows-hardening-2026-10-17.md)。
 - **以 release 為單位同步上游**：2026-10-27 起追 `rea-agents-*` 正式版本，不追 `main` 尖端；理由與衝突處理見
   [`docs/DECISIONS.md`](docs/DECISIONS.md) 與
