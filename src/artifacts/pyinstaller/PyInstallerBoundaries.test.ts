@@ -512,6 +512,10 @@ it.each(["ENOENT", "ENOTDIR"] as const)(
         bytes: body.length,
       });
       const moved = code === "ENOENT" ? path : dirname(path);
+      // Windows locks ancestors of open files. Move the open carrier out first.
+      const relocate = process.platform === "win32" && code === "ENOTDIR";
+      const parked = `${moved}.carrier`;
+      if (relocate) await rename(path, parked);
       await rename(moved, `${moved}.moved`);
       if (code === "ENOTDIR") await writeFile(moved, "replaced ancestor");
       try {
@@ -545,6 +549,7 @@ it.each(["ENOENT", "ENOTDIR"] as const)(
       } finally {
         if (code === "ENOTDIR") await unlink(moved);
         await rename(`${moved}.moved`, moved);
+        if (relocate) await rename(parked, path);
       }
     });
   },

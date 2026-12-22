@@ -1,5 +1,5 @@
 import { symlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { expect, it } from "vitest";
@@ -20,8 +20,14 @@ const temporaryScript = async (): Promise<{
 it("matches a symlinked argv path by its real location", async () => {
   const { path, url } = await temporaryScript();
   const directory = await createTestTempDirectory("rea-entrypoint-link-");
-  const link = join(directory, "link.js");
-  await symlink(path, link);
+  // Directory junctions resolve through realpath without Windows symlink privileges.
+  const alias = join(directory, "alias");
+  await symlink(
+    dirname(path),
+    alias,
+    process.platform === "win32" ? "junction" : "dir",
+  );
+  const link = join(alias, "module.js");
   expect(isDirectEntrypoint(link, url)).toBe(true);
 });
 
