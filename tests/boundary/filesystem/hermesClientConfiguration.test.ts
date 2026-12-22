@@ -364,18 +364,13 @@ describe("Hermes configuration paths", () => {
     expect(hermesPath({ HERMES_HOME: "  ~/profile  " })?.markerPath).toBe(
       join(fixtureHome, "profile"),
     );
-    expect(
-      hermesPath({
-        HERMES_HOME: "${PROFILE_ROOT}/agent",
-        PROFILE_ROOT: join(fixtureHome, "custom"),
-      })?.markerPath,
-    ).toBe(join(fixtureHome, "custom", "agent"));
-    expect(
-      hermesPath({
-        HERMES_HOME: "$PROFILE_ROOT/agent",
-        PROFILE_ROOT: join(fixtureHome, "custom"),
-      })?.markerPath,
-    ).toBe(join(fixtureHome, "custom", "agent"));
+    for (const reference of ["${PROFILE_ROOT}", "$PROFILE_ROOT"])
+      expect(
+        hermesPath({
+          HERMES_HOME: `${reference}/agent`,
+          PROFILE_ROOT: join(fixtureHome, "custom"),
+        })?.markerPath,
+      ).toBe(join(fixtureHome, "custom", "agent"));
     expect(hermesPath({ LOCALAPPDATA: "  " }, "win32")?.markerPath).toBe(
       join("C:\\Users\\a", "AppData", "Local", "hermes"),
     );

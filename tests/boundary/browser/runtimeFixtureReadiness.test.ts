@@ -199,6 +199,8 @@ it("interrupts pending discovery when the owned fixture exits", async () => {
   const rejected = expect(pending).rejects.toThrow(
     "exited before CDP discovery",
   );
+  // An earlier failure below must stay the test's own failure.
+  rejected.catch(() => undefined);
   try {
     await server.listed.reached(pending, "fixture target listing");
     server.exit();

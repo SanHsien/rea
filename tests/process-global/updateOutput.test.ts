@@ -140,8 +140,11 @@ it("joins the final human progress write before reporting success", async () => 
       return result;
     });
   await nextTurn();
+  // Fail here, not through a rejection nobody awaits while `writing` is pending.
+  const probe = child;
+  if (probe === undefined) throw new Error("The probe did not launch");
   const closed = new Promise<void>((resolve) => {
-    child!.once("close", resolve);
+    probe.once("close", resolve);
   });
   await writing;
   await closed;

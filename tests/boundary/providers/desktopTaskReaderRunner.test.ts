@@ -441,6 +441,8 @@ it("stops the reader, the processes it started and its folder when the export is
     () => Promise.resolve({ kind: "bytes", bytes: Buffer.from("milk\n") }),
     (argv, timeoutS) => runReaderHere(argv, timeoutS, controller.signal),
   );
+  // A reader that cannot start rejects before the assertion below awaits it.
+  read.catch(() => undefined);
   const pid = async (): Promise<number> => {
     for (let tries = 0; tries < 200; tries += 1) {
       const text = await readFile(join(out, "pid"), "utf8").catch(() => "");
