@@ -99,13 +99,17 @@ jobs:
           java_home_variable="JAVA_HOME_${GHIDRA_JAVA_MAJOR}_X64"
           export JAVA_HOME="${!java_home_variable}"
           probe_root="${RUNNER_TEMP}/rea-arm-context"
-          mkdir -p "${probe_root}/project"
+          # analyzeHeadless.bat splits an unquoted "a;b" script path, so both
+          # directories are copied into one.
+          scripts="${probe_root}/scripts"
+          mkdir -p "${probe_root}/project" "${scripts}"
+          cp "${GITHUB_WORKSPACE}"/bridge/ghidra/*.java "${GITHUB_WORKSPACE}/tests/conformance/ghidra/ReaInstructionContextProbe.java" "${scripts}/"
           printf '\036\377\057\341\160\107\000\000' > "${probe_root}/arm-thumb.bin"
           timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/project" ArmContext \
             -import "${probe_root}/arm-thumb.bin" -loader BinaryLoader -processor ARM:LE:32:v7 \
             -noanalysis -readOnly -deleteProject \
-            -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra;${GITHUB_WORKSPACE}/bridge/ghidra" \
-            -postScript ReaInstructionContextProbe.java "${GITHUB_WORKSPACE}/bridge/ghidra" \
+            -scriptPath "${scripts}" \
+            -postScript ReaInstructionContextProbe.java "${scripts}" \
             > "${probe_root}/output.log" 2>&1 || { cat "${probe_root}/output.log"; exit 1; }
           cat "${probe_root}/output.log"
           grep -F 'REA_ARM_CONTEXT_OK arm=0 thumb=1 unavailable=null (injected provider value)' "${probe_root}/output.log"
@@ -115,8 +119,8 @@ jobs:
           timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/mips-project" MipsContext \
             -import "${probe_root}/mips.bin" -loader BinaryLoader -processor MIPS:LE:32:default \
             -noanalysis -readOnly -deleteProject \
-            -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra;${GITHUB_WORKSPACE}/bridge/ghidra" \
-            -postScript ReaInstructionContextProbe.java "${GITHUB_WORKSPACE}/bridge/ghidra" mips \
+            -scriptPath "${scripts}" \
+            -postScript ReaInstructionContextProbe.java "${scripts}" mips \
             > "${probe_root}/mips-output.log" 2>&1 || { cat "${probe_root}/mips-output.log"; exit 1; }
           cat "${probe_root}/mips-output.log"
           grep -F 'REA_MIPS_CONTEXT_OK standard=0 mips16=1' "${probe_root}/mips-output.log"
@@ -162,7 +166,9 @@ jobs:
           java_home_variable="JAVA_HOME_${GHIDRA_JAVA_MAJOR}_X64"
           export JAVA_HOME="${!java_home_variable}"
           probe_root="${RUNNER_TEMP}/rea-computed-call"
-          mkdir -p "${probe_root}/project"
+          scripts="${probe_root}/scripts"
+          mkdir -p "${probe_root}/project" "${scripts}"
+          cp "${GITHUB_WORKSPACE}"/bridge/ghidra/*.java "${GITHUB_WORKSPACE}/tests/conformance/ghidra/ReaComputedCallCoverageProbe.java" "${scripts}/"
           {
             printf '\270\001\000\000\000\303\314\314' # 0x1000: mov eax, 1; ret
             printf '\270\002\000\000\000\303\314\314' # 0x1008: mov eax, 2; ret
@@ -176,8 +182,8 @@ jobs:
           timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/project" ComputedCall \
             -import "${probe_root}/computed-call.bin" -loader BinaryLoader -loader-baseAddr 0x1000 \
             -processor x86:LE:64:default -noanalysis -readOnly -deleteProject \
-            -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra;${GITHUB_WORKSPACE}/bridge/ghidra" \
-            -postScript ReaComputedCallCoverageProbe.java "${GITHUB_WORKSPACE}/bridge/ghidra" \
+            -scriptPath "${scripts}" \
+            -postScript ReaComputedCallCoverageProbe.java "${scripts}" \
             > "${probe_root}/output.log" 2>&1 || { cat "${probe_root}/output.log"; exit 1; }
           cat "${probe_root}/output.log"
           grep -F 'REA_COMPUTED_CALL_COVERAGE_OK slot=observed-complete-discovery-unknown register=partial direct=complete callers=discovery-unknown' "${probe_root}/output.log"
