@@ -394,21 +394,8 @@ export function planChanges(request, repository) {
     }
   }
   selected.runtime ||= selected.package;
-  const linux = { os: "ubuntu-latest", platform: "linux", architecture: "x64" };
-  // macOS x64 is the slowest package host. Fast qualification omits it.
-  const intel =
-    tier === "full"
-      ? [{ os: "macos-15-intel", platform: "darwin", architecture: "x64" }]
-      : [];
   const matrix = {
-    include: selected.package
-      ? [
-          linux,
-          { os: "ubuntu-24.04-arm", platform: "linux", architecture: "arm64" },
-          { os: "macos-15", platform: "darwin", architecture: "arm64" },
-          ...intel,
-        ]
-      : [linux],
+    include: [{ os: "windows-latest", platform: "win32", architecture: "x64" }],
   };
   const testSelection = planTestSelection({
     light,

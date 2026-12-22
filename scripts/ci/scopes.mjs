@@ -751,7 +751,7 @@ export const CI_LANES = {
   package: sameJobs(PATH_SCOPES.package, ["windows-curated"], {
     testInputs: true,
   }),
-  apple: sameJobs(PATH_SCOPES.apple, ["apple-artifacts"], { testInputs: true }),
+  apple: sameJobs(PATH_SCOPES.apple, ["test-shard"], { testInputs: true }),
   fixtures: sameJobs([], ["conformance-fixtures"]),
   readiness: sameJobs(PATH_SCOPES.readiness, ["reconstruction-readiness"]),
   docs: sameJobs([], ["docs"]),

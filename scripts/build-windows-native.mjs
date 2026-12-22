@@ -16,7 +16,8 @@ const { WINDOWS_NATIVE_ARTIFACT, createWindowsNativeManifest } =
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const nodeVersion = "22.19.0";
-const compiler = "x86_64-w64-mingw32-g++";
+const prefix = process.platform === "win32" ? "" : "x86_64-w64-mingw32-";
+const compiler = prefix + "g++";
 const cache = join(homedir(), ".cache", "rea-windows-native");
 const inspectionFixture = process.argv[2] === "--inspection-fixture";
 if (process.argv.length > 3 || (process.argv.length > 2 && !inspectionFixture))
@@ -41,9 +42,9 @@ const run = (command, args) => {
     );
   return result.stdout;
 };
-if (process.platform !== "linux")
+if (process.platform !== "linux" && process.platform !== "win32")
   throw new Error(
-    "The Windows x64 artifact build lane currently requires Linux and MinGW-w64.",
+    "The Windows x64 artifact build lane currently requires Windows or Linux with MinGW-w64.",
   );
 run(compiler, ["--version"]);
 await mkdir(cache, { recursive: true });
@@ -119,7 +120,7 @@ await writeFile(
   definition,
   `LIBRARY node.exe\nEXPORTS\n${symbols.join("\n")}\n`,
 );
-run("x86_64-w64-mingw32-dlltool", ["-d", definition, "-y", library]);
+run(prefix + "dlltool", ["-d", definition, "-y", library]);
 run(compiler, [
   "-std=c++17",
   "-O2",

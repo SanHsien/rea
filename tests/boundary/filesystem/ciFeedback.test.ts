@@ -237,7 +237,10 @@ it("starts source feedback before build and requires both groups without waiving
   expect(contextIndex).toBeGreaterThanOrEqual(0);
   expect(checkIndex).toBeGreaterThan(contextIndex);
   expect(uploadIndex).toBeGreaterThan(checkIndex);
-  expect(jobs["test-source"]?.needs).toBe("changes");
+  expect(jobs["test-source"]?.needs).toEqual([
+    "changes",
+    "windows-native-build",
+  ]);
   expect(jobs["test-shard"]?.needs).toEqual(["changes", "build"]);
   expect(
     jobs["test-source"]?.steps?.some(

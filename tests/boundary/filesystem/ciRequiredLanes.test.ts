@@ -576,7 +576,9 @@ it("binds provider build reuse to the current run while keeping standalone dispa
       ),
     ),
   );
-  expect(jobs["test-shard"]?.if).toBe("needs.changes.outputs.code == 'true'");
+  expect(jobs["test-shard"]?.if).toBe(
+    "needs.changes.outputs.code == 'true' || needs.changes.outputs.apple == 'true'",
+  );
   await assertProviderCacheCallers(jobs, consumers);
   const action = z
     .object({
@@ -733,7 +735,7 @@ it("keeps fast feedback separate from complete qualification and release proof",
     (step) => step.with?.name === "verified-release-package",
   );
   expect(proof?.if).toContain("needs.changes.outputs.tier == 'full'");
-  expect(proof?.if).toContain("matrix.platform == 'linux'");
+  expect(proof?.if).toContain("matrix.platform == 'win32'");
   expect(proof?.if).toContain("matrix.architecture == 'x64'");
 });
 
@@ -1066,7 +1068,7 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
       full: ["windows-native-build", "package-e2e"],
     },
     package: { fast: ["windows-curated"], full: ["windows-curated"] },
-    apple: { fast: ["apple-artifacts"], full: ["apple-artifacts"] },
+    apple: { fast: ["test-shard"], full: ["test-shard"] },
     fixtures: {
       fast: ["conformance-fixtures"],
       full: ["conformance-fixtures"],

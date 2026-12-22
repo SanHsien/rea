@@ -304,7 +304,7 @@ it("limits Dependabot PRs even with ci:full, without weakening manual runs", asy
   expect(CI_FLAGS.filter((flag) => plan[flag])).toEqual(["code"]);
   expect(plan).toMatchObject({
     tier: "fast",
-    matrix: { include: [{ platform: "linux", architecture: "x64" }] },
+    matrix: { include: [{ platform: "win32", architecture: "x64" }] },
     testSelection: {
       mode: "selected",
       shards: 1,
@@ -325,7 +325,7 @@ it("limits Dependabot PRs even with ci:full, without weakening manual runs", asy
     true,
   );
   expect(manual.tier).toBe("full");
-  expect(manual.testShards).toHaveLength(12);
+  expect(manual.testShards).toHaveLength(6);
 });
 
 it("reuses only scheduled qualification and preserves every explicit full request", async () => {
@@ -446,14 +446,14 @@ it("preserves a provider lane when a portable CI reporter changes with provider 
   });
 });
 
-it("keeps unknown CI scripts on the fast Linux baseline", async () => {
+it("keeps unknown CI scripts on the fast Windows baseline", async () => {
   const plan = await classifyPaths(["scripts/ci/new-qualification.mjs"]);
   const { CI_FLAGS } = await loadScopes();
   expect(plan).toMatchObject({ tier: "fast", code: true, runtime: true });
   for (const flag of CI_FLAGS)
     if (flag !== "code" && flag !== "runtime") expect(plan[flag]).toBe(false);
   expect(plan.matrix).toEqual({
-    include: [{ os: "ubuntu-latest", platform: "linux", architecture: "x64" }],
+    include: [{ os: "windows-latest", platform: "win32", architecture: "x64" }],
   });
   const full = await classifyPaths(
     ["scripts/ci/new-qualification.mjs"],
@@ -541,11 +541,11 @@ it("selects the tests a pull request affects and runs everything when it cannot 
     await runPlanScript(directory, base, head, "pull_request", true),
   ).toMatchObject({
     testSelection: { version: 3, mode: "full" },
-    testShards: expect.arrayContaining(["12/12"]),
+    testShards: expect.arrayContaining(["6/6"]),
   });
   expect(await classify(directory, base, head, "push")).toMatchObject({
     testSelection: { mode: "full" },
-    testShards: expect.arrayContaining(["12/12"]),
+    testShards: expect.arrayContaining(["6/6"]),
   });
   let previous = head;
   for (const path of [
@@ -811,7 +811,7 @@ it("keeps main pushes scoped when a successful ancestor baseline is available", 
     docs: true,
     matrix: {
       include: [
-        { os: "ubuntu-latest", platform: "linux", architecture: "x64" },
+        { os: "windows-latest", platform: "win32", architecture: "x64" },
       ],
     },
   });
@@ -831,7 +831,7 @@ it("includes changes from earlier cancelled pushes since the last successful bas
 });
 
 it.each(["", "not-a-commit"])(
-  "fails closed to the fast Linux baseline for a missing or invalid push baseline (%s)",
+  "fails closed to the fast Windows baseline for a missing or invalid push baseline (%s)",
   async (base) => {
     const { directory } = await fixture();
     const head = await change(directory, ["README.md"]);
@@ -850,7 +850,7 @@ it.each(["", "not-a-commit"])(
       if (flag !== "code" && flag !== "runtime") expect(plan[flag]).toBe(false);
     expect(plan.matrix).toEqual({
       include: [
-        { os: "ubuntu-latest", platform: "linux", architecture: "x64" },
+        { os: "windows-latest", platform: "win32", architecture: "x64" },
       ],
     });
   },
@@ -988,7 +988,7 @@ it("fails closed when the successful push baseline is not an ancestor", async ()
   expect(head).not.toBe(base);
 });
 
-it("keeps a push without any baseline on the Linux-only fast tier", async () => {
+it("keeps a push without any baseline on the Windows-only fast tier", async () => {
   // The weekly forced full schedule is safe only while push selection does not
   // fall back to the full matrix when no recent baseline or receipt exists.
   const { directory } = await fixture();
@@ -1000,7 +1000,7 @@ it("keeps a push without any baseline on the Linux-only fast tier", async () => 
     runtime: true,
     package: false,
     apple: false,
-    matrix: { include: [{ os: "ubuntu-latest" }] },
+    matrix: { include: [{ os: "windows-latest" }] },
   });
 });
 
@@ -1044,12 +1044,7 @@ it("retains native Inspector verification on every documented package host", asy
     (await classify((await fixture()).directory, "", "", "workflow_dispatch"))
       .matrix,
   ).toEqual({
-    include: [
-      { os: "ubuntu-latest", platform: "linux", architecture: "x64" },
-      { os: "ubuntu-24.04-arm", platform: "linux", architecture: "arm64" },
-      { os: "macos-15", platform: "darwin", architecture: "arm64" },
-      { os: "macos-15-intel", platform: "darwin", architecture: "x64" },
-    ],
+    include: [{ os: "windows-latest", platform: "win32", architecture: "x64" }],
   });
   const windowsSteps = workflow.jobs["windows-curated"].steps;
   const windowsBuild = windowsSteps.findIndex(
@@ -2234,26 +2229,19 @@ it.each(["compile:termux", "build:termux", "build:termux:run"])(
   },
 );
 
-const INTEL_HOST = {
-  os: "macos-15-intel",
-  platform: "darwin",
-  architecture: "x64",
-};
-
-it("keeps macOS x64 package verification only for full qualification", async () => {
+it("uses only Windows x64 for every package tier", async () => {
   const { directory, base } = await fixture();
   const head = await change(directory, ["src/windows/Example.ts"]);
   const matrix = z.object({ include: z.array(z.unknown()) });
   const hosts = async (event: string, full: boolean) =>
     matrix.parse((await classify(directory, base, head, event, full)).matrix)
       .include;
-  const pullRequest = await hosts("pull_request", false);
-  expect(pullRequest).toHaveLength(3);
-  expect(pullRequest).not.toContainEqual(INTEL_HOST);
-  expect(await hosts("pull_request", true)).toContainEqual(INTEL_HOST);
-  expect(await hosts("push", false)).not.toContainEqual(INTEL_HOST);
-  for (const event of ["schedule", "workflow_dispatch"])
-    expect(await hosts(event, false)).toContainEqual(INTEL_HOST);
+  const expected = [
+    { os: "windows-latest", platform: "win32", architecture: "x64" },
+  ];
+  expect(await hosts("pull_request", true)).toEqual(expected);
+  for (const event of ["pull_request", "push", "schedule", "workflow_dispatch"])
+    expect(await hosts(event, false)).toEqual(expected);
 });
 
 const workflowFile = async (name: string): Promise<unknown> =>
@@ -2292,10 +2280,8 @@ it("runs the browser request journey in the real browser lane", async () => {
   const commands = workflow.jobs["real-browser"]?.steps?.map(
     (step) => step.run,
   );
-  expect(commands).toContain("dbus-run-session -- npm run verify:browser");
-  expect(commands).toContain(
-    "dbus-run-session -- node scripts/verify-browser-request.mjs",
-  );
+  expect(commands).toContain("npm run verify:browser");
+  expect(commands).toContain("node scripts/verify-browser-request.mjs");
 });
 
 it("owns every explicit native-host test path with the lane that runs it", async () => {
@@ -2312,9 +2298,8 @@ it("owns every explicit native-host test path with the lane that runs it", async
           matchesGlob(path, pattern),
         ),
     );
-  expect(listed("apple-artifacts").length).toBeGreaterThan(0);
+  expect(ci.jobs).not.toHaveProperty("apple-artifacts");
   expect(listed("windows-curated").length).toBeGreaterThan(0);
-  expect(unowned("apple-artifacts", "apple")).toEqual([]);
   expect(unowned("windows-curated", "package")).toEqual([]);
 });
 
@@ -2385,11 +2370,7 @@ it.each([
     package: true,
   });
   expect(plan.matrix).toEqual({
-    include: [
-      { os: "ubuntu-latest", platform: "linux", architecture: "x64" },
-      { os: "ubuntu-24.04-arm", platform: "linux", architecture: "arm64" },
-      { os: "macos-15", platform: "darwin", architecture: "arm64" },
-    ],
+    include: [{ os: "windows-latest", platform: "win32", architecture: "x64" }],
   });
 });
 

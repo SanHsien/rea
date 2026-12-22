@@ -1,3 +1,4 @@
+import { ghFixtureEnvironment } from "../../fixtures/ghFixture.js";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -298,6 +299,7 @@ async function exerciseTrustedRetentionWithLegacyTarget(
   const command = execFileSync(process.execPath, [helperPath], {
     cwd: runnerWorkspace,
     env: {
+      ...ghFixtureEnvironment(join(runnerWorkspace, "bin")),
       PATH: join(runnerWorkspace, "bin"),
       CI_REPOSITORY: "morluto/rea",
       CACHE_PREFIX: prefix,
@@ -709,7 +711,7 @@ it("publishes each hosted npm download cache from one writer", async () => {
     {
       file: "ci.yml",
       job: "package-e2e",
-      save: "${{ matrix.os != 'ubuntu-latest' }}",
+      save: "true",
     },
     {
       file: "ci.yml",

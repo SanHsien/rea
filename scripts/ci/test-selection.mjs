@@ -14,7 +14,7 @@ const SELECTION_CAP = 400;
 // runs one `--shard` of the selection; the CI sequencer balances the shards by
 // main's recorded per-file durations when that history is available.
 const FILES_PER_SHARD = 50;
-const MAX_SHARDS = 8;
+const MAX_SHARDS = 6;
 
 // Leaf adapters whose tests also reach their sources through the built CLI,
 // MCP server or a fake provider process rather than an import. An adapter
@@ -446,14 +446,10 @@ export function parseTestSelection(value) {
   return plan;
 }
 
-// Fast feedback uses one source group and twelve built groups; full
-// qualification uses twelve complete shards with coverage. Shards are balanced
-// by recorded duration, and twelve shards halve the full-qualification critical
-// path (~14.5m -> ~7.5m) while bounding runner-speed variance at negligible
-// extra setup (~22s/shard). A selection runs its own shard count.
+// Bound Windows runner usage while keeping selected PR subsets smaller.
 const shardsOf = (count) =>
   Array.from({ length: count }, (_, index) => `${index + 1}/${count}`);
 
 /** The `test-shard` matrix labels for a tier and its test selection. */
 export const testShards = (_tier, plan) =>
-  shardsOf(plan.mode === "selected" ? plan.shards : 12);
+  shardsOf(plan.mode === "selected" ? plan.shards : 6);
