@@ -219,14 +219,15 @@ it.each([
 ])(
   "manages Cline's registration in $folder's global storage",
   async ({ client, folder }) => {
+    const clientPlatform = platform === "win32" ? "win32" : "linux";
     const home = await createTestTempDirectory(`rea-${client}-`);
-    const row = supportedClients(home, "linux", {}).find(
+    const row = supportedClients(home, clientPlatform, {}).find(
       ({ name }) => name === client,
     );
     if (row === undefined) throw new Error(`${client} has no table row`);
     const settings = join(
       home,
-      ".config",
+      ...(clientPlatform === "win32" ? ["AppData", "Roaming"] : [".config"]),
       folder,
       "User",
       "globalStorage",
@@ -236,12 +237,12 @@ it.each([
     expect(row.configPath).toBe(join(settings, "cline_mcp_settings.json"));
     // VSCODE_PORTABLE names VS Code's own portable data, not this editor's.
     expect(
-      supportedClients(home, "linux", {
+      supportedClients(home, clientPlatform, {
         VSCODE_PORTABLE: join(home, "portable"),
       }).find(({ name }) => name === client)?.configPath,
     ).toBe(row.configPath);
     expect(
-      supportedClients(home, "linux", {
+      supportedClients(home, clientPlatform, {
         VSCODE_PORTABLE: join(home, "portable"),
       }).find(({ name }) => name === "cline_vscode")?.configPath,
     ).toBe(
@@ -258,11 +259,11 @@ it.each([
     );
     // Detected only where that editor's Cline extension has run.
     expect(
-      (await detectClients(home, "linux", {})).map(({ name }) => name),
+      (await detectClients(home, clientPlatform, {})).map(({ name }) => name),
     ).not.toContain(client);
     await mkdir(settings, { recursive: true });
     expect(
-      (await detectClients(home, "linux", {})).map(({ name }) => name),
+      (await detectClients(home, clientPlatform, {})).map(({ name }) => name),
     ).toContain(client);
 
     await expect(
@@ -270,14 +271,14 @@ it.each([
     ).resolves.toMatchObject({ status: "configured" });
     const status = (
       await readClientRegistrationStatuses(home, command[1], {
-        platform: "linux",
+        platform: clientPlatform,
         environment: {},
       })
     ).find(({ client: name }) => name === client);
     expect(status).toMatchObject({ command_identity: "owned" });
     const uninstall = await runUninstall(
       false,
-      systemUninstallHost(home, undefined, {}, "linux"),
+      systemUninstallHost(home, undefined, {}, clientPlatform),
     );
     expect(uninstall.items).toContainEqual(
       expect.objectContaining({ name: client, status: "removed" }),
@@ -285,35 +286,40 @@ it.each([
   },
 );
 
-it("selects the Zed configuration a Linux Flatpak Zed reads", async () => {
-  const home = await createTestTempDirectory("rea-zed-flatpak-");
-  const zed = (env: NodeJS.ProcessEnv = {}) =>
-    supportedClients(home, "linux", env).find(({ name }) => name === "zed");
-  const native = join(home, ".config", "zed");
-  const sandboxed = join(home, ".var", "app", "dev.zed.Zed", "config", "zed");
-  expect(zed()?.configPath).toBe(join(native, "settings.json"));
-  await mkdir(sandboxed, { recursive: true });
-  expect(zed()?.configPath).toBe(join(sandboxed, "settings.json"));
-  await mkdir(native, { recursive: true });
-  expect(zed()?.configPathError).toContain("cannot tell which Zed");
-  // A native folder linked to the Flatpak folder is one configuration.
-  await rm(native, { recursive: true });
-  await symlink(sandboxed, native, "dir");
-  expect(zed()?.configPath).toBe(join(native, "settings.json"));
-  await rm(native);
-  await mkdir(native, { recursive: true });
-  // An XDG_CONFIG_HOME naming the Flatpak folder is one folder, not two.
-  expect(
-    zed({ XDG_CONFIG_HOME: join(home, ".var", "app", "dev.zed.Zed", "config") })
-      ?.configPath,
-  ).toBe(join(sandboxed, "settings.json"));
-  expect(
-    zed({ FLATPAK_XDG_CONFIG_HOME: join(home, "selected") })?.configPath,
-  ).toBe(join(home, "selected", "zed", "settings.json"));
-  expect(
-    zed({ FLATPAK_XDG_CONFIG_HOME: "relative" })?.configPathError,
-  ).toContain("FLATPAK_XDG_CONFIG_HOME is relative");
-});
+// Flatpak sandbox selection depends on a Linux XDG filesystem layout.
+it.skipIf(platform === "win32")(
+  "selects the Zed configuration a Linux Flatpak Zed reads",
+  async () => {
+    const home = await createTestTempDirectory("rea-zed-flatpak-");
+    const zed = (env: NodeJS.ProcessEnv = {}) =>
+      supportedClients(home, "linux", env).find(({ name }) => name === "zed");
+    const native = join(home, ".config", "zed");
+    const sandboxed = join(home, ".var", "app", "dev.zed.Zed", "config", "zed");
+    expect(zed()?.configPath).toBe(join(native, "settings.json"));
+    await mkdir(sandboxed, { recursive: true });
+    expect(zed()?.configPath).toBe(join(sandboxed, "settings.json"));
+    await mkdir(native, { recursive: true });
+    expect(zed()?.configPathError).toContain("cannot tell which Zed");
+    // A native folder linked to the Flatpak folder is one configuration.
+    await rm(native, { recursive: true });
+    await symlink(sandboxed, native, "dir");
+    expect(zed()?.configPath).toBe(join(native, "settings.json"));
+    await rm(native);
+    await mkdir(native, { recursive: true });
+    // An XDG_CONFIG_HOME naming the Flatpak folder is one folder, not two.
+    expect(
+      zed({
+        XDG_CONFIG_HOME: join(home, ".var", "app", "dev.zed.Zed", "config"),
+      })?.configPath,
+    ).toBe(join(sandboxed, "settings.json"));
+    expect(
+      zed({ FLATPAK_XDG_CONFIG_HOME: join(home, "selected") })?.configPath,
+    ).toBe(join(home, "selected", "zed", "settings.json"));
+    expect(
+      zed({ FLATPAK_XDG_CONFIG_HOME: "relative" })?.configPathError,
+    ).toContain("FLATPAK_XDG_CONFIG_HOME is relative");
+  },
+);
 
 it("keeps MCPorter out of setup detection and doctor until REA registers it", async () => {
   const home = await createTestTempDirectory("rea-mcporter-applicability-");
@@ -599,8 +605,9 @@ it.skipIf(platform === "win32")(
 
 it("orders Goose's layers as Goose loads them", () => {
   const home = "/fixture/home";
-  const user = "/fixture/home/.config/goose/config.yaml";
+  const user = "/fixture/home/config/config.yaml";
   const unix = supportedClients(home, "linux", {
+    GOOSE_PATH_ROOT: home,
     GOOSE_ADDITIONAL_CONFIG_FILES: `${user}:/fixture/team.yaml`,
   }).find(({ name }) => name === "goose");
   // Goose loads the user file again last, so that load decides precedence.

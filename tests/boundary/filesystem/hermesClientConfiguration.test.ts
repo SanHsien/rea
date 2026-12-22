@@ -35,13 +35,20 @@ const command = currentClientRegistrationCommand({
 beforeEach(clearClientLocationEnvironment);
 afterEach(() => vi.unstubAllEnvs());
 
+const windowsHost = process.platform === "win32";
+const fixtureHome = windowsHost ? "C:\\Users\\a" : "/home/a";
+const defaultHome = windowsHost
+  ? join(fixtureHome, "AppData", "Local", "hermes")
+  : join(fixtureHome, ".hermes");
 const hermesPath = (
   env: Parameters<typeof supportedClients>[2],
-  platform: NodeJS.Platform = "linux",
+  platform: NodeJS.Platform = windowsHost ? "win32" : "linux",
 ) =>
-  supportedClients(join("/home/a"), platform, env).find(
-    ({ name }) => name === "hermes",
-  );
+  supportedClients(
+    platform === "win32" ? "C:\\Users\\a" : "/home/a",
+    platform,
+    env,
+  ).find(({ name }) => name === "hermes");
 
 describe("Hermes registration source retention", () => {
   it("round-trips setup and removal while other servers remain inherited", async () => {
@@ -342,8 +349,8 @@ describe("Hermes configuration paths", () => {
     expect(hermesPath({})).toMatchObject({
       name: "hermes",
       displayName: "Hermes",
-      configPath: join("/home/a", ".hermes", "config.yaml"),
-      markerPath: join("/home/a", ".hermes"),
+      configPath: join(defaultHome, "config.yaml"),
+      markerPath: defaultHome,
       format: "hermes",
     });
     // Windows uses the native data directory, matching Hermes's own resolver.
@@ -355,22 +362,22 @@ describe("Hermes configuration paths", () => {
 
   it("expands and trims Hermes overrides without changing the suffix", () => {
     expect(hermesPath({ HERMES_HOME: "  ~/profile  " })?.markerPath).toBe(
-      join("/home/a", "profile"),
+      join(fixtureHome, "profile"),
     );
     expect(
       hermesPath({
         HERMES_HOME: "${PROFILE_ROOT}/agent",
-        PROFILE_ROOT: "/custom",
+        PROFILE_ROOT: join(fixtureHome, "custom"),
       })?.markerPath,
-    ).toBe(join("/custom", "agent"));
+    ).toBe(join(fixtureHome, "custom", "agent"));
     expect(
       hermesPath({
         HERMES_HOME: "$PROFILE_ROOT/agent",
-        PROFILE_ROOT: "/custom",
+        PROFILE_ROOT: join(fixtureHome, "custom"),
       })?.markerPath,
-    ).toBe(join("/custom", "agent"));
+    ).toBe(join(fixtureHome, "custom", "agent"));
     expect(hermesPath({ LOCALAPPDATA: "  " }, "win32")?.markerPath).toBe(
-      join("/home/a", "AppData", "Local", "hermes"),
+      join("C:\\Users\\a", "AppData", "Local", "hermes"),
     );
   });
 
@@ -409,15 +416,16 @@ describe("Hermes configuration paths", () => {
 
   it("honours HERMES_HOME and Hermes's data-directory suffix", () => {
     expect(
-      hermesPath({ HERMES_HOME: join("/srv", "hermes") })?.configPath,
-    ).toBe(join("/srv", "hermes", "config.yaml"));
+      hermesPath({ HERMES_HOME: join(fixtureHome, "srv", "hermes") })
+        ?.configPath,
+    ).toBe(join(fixtureHome, "srv", "hermes", "config.yaml"));
     // A blank override falls through to the platform default.
     expect(hermesPath({ HERMES_HOME: "  " })?.configPath).toBe(
-      join("/home/a", ".hermes", "config.yaml"),
+      join(defaultHome, "config.yaml"),
     );
     // Hermes appends the suffix to the literal directory name.
     expect(hermesPath({ HERMES_DATA_DIR_SUFFIX: "-dev" })?.configPath).toBe(
-      join("/home/a", ".hermes-dev", "config.yaml"),
+      join(defaultHome + "-dev", "config.yaml"),
     );
     expect(
       hermesPath(
