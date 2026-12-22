@@ -40,8 +40,8 @@ vi.mock("node:fs/promises", async (importOriginal) => {
       handle.stat = (async () => {
         if (allocation.statFailure)
           throw new Error("injected staged descriptor stat failure");
-        const stats = await stat();
-        if (stats.size === 0) stats.ino = Number.MAX_SAFE_INTEGER;
+        const stats = await stat({ bigint: true });
+        if (stats.size === 0n) stats.ino = BigInt(Number.MAX_SAFE_INTEGER);
         return stats;
       }) as typeof handle.stat;
       return handle;

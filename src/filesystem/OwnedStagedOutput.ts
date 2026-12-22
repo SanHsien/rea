@@ -1,20 +1,21 @@
 import { StagedOutputError } from "./StagedOutputError.js";
 import { lstat, readdir, rmdir, unlink } from "node:fs/promises";
-import type { Stats } from "node:fs";
+import type { BigIntStats } from "node:fs";
 
 import { OwnedFileHandle } from "./OwnedFileHandle.js";
 
+// NTFS file IDs exceed 2^53: as numbers, two different files can compare equal.
 interface Identity {
-  readonly dev: number;
-  readonly ino: number;
+  readonly dev: bigint;
+  readonly ino: bigint;
 }
 
-const identityOf = (stats: Stats): Identity => ({
+const identityOf = (stats: BigIntStats): Identity => ({
   dev: stats.dev,
   ino: stats.ino,
 });
 
-const sameIdentity = (stats: Stats, identity: Identity): boolean =>
+const sameIdentity = (stats: BigIntStats, identity: Identity): boolean =>
   stats.dev === identity.dev && stats.ino === identity.ino;
 
 /** One atomically staged file and directory retained through verified cleanup. */
@@ -35,7 +36,7 @@ export class OwnedStagedOutput {
 
   static async create(directory: string): Promise<OwnedStagedOutput> {
     try {
-      const stats = await lstat(directory);
+      const stats = await lstat(directory, { bigint: true });
       if (!stats.isDirectory() || stats.isSymbolicLink())
         return new OwnedStagedOutput(directory, undefined);
       return new OwnedStagedOutput(directory, identityOf(stats));
@@ -62,7 +63,7 @@ export class OwnedStagedOutput {
       throw new StagedOutputError("identity_unverified", undefined, {
         cause: this.#identityFailure,
       });
-    const stagedFile = await lstat(content);
+    const stagedFile = await lstat(content, { bigint: true });
     if (
       !stagedFile.isFile() ||
       stagedFile.isSymbolicLink() ||
@@ -86,7 +87,7 @@ export class OwnedStagedOutput {
     // FAT and exFAT assign a file ID when the first write allocates storage,
     // so only the descriptor's final identity can prove the staged pathname.
     try {
-      this.#fileIdentity = identityOf(await file.handle.stat());
+      this.#fileIdentity = identityOf(await file.handle.stat({ bigint: true }));
     } catch (cause: unknown) {
       // The handle remains owned; cleanup will close it and refuse pathname removal.
       this.#fileIdentity = undefined;
@@ -125,9 +126,9 @@ export class OwnedStagedOutput {
     // the owned directory instead of probing a possibly overlong child path.
     if (this.#file !== undefined) {
       const content = `${this.directory}/content`;
-      let stagedFile: Stats | undefined;
+      let stagedFile: BigIntStats | undefined;
       try {
-        stagedFile = await lstat(content);
+        stagedFile = await lstat(content, { bigint: true });
       } catch (cause: unknown) {
         if (
           errorCode(cause) === "ENOENT" &&
@@ -174,7 +175,7 @@ export class OwnedStagedOutput {
         { directory: this.directory },
         { cause: this.#identityFailure },
       );
-    const directory = await lstat(this.directory);
+    const directory = await lstat(this.directory, { bigint: true });
     if (
       !directory.isDirectory() ||
       directory.isSymbolicLink() ||
