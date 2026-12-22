@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { createVerifierCommands } from "./verify-commands.mjs";
@@ -96,6 +97,9 @@ const environment = () => {
     process.env.REA_ARTIFACT_NODE_COMPILE_CACHE;
   return {
     PATH: process.env.PATH ?? "/usr/bin:/bin",
+    // Owned processes receive exactly this block. Without these, Windows falls
+    // back to C:\Windows for temporary files, which standard users cannot write.
+    ...(process.platform === "win32" ? { TEMP: tmpdir(), TMP: tmpdir() } : {}),
     ...(compileCache &&
     process.env.NODE_V8_COVERAGE === undefined &&
     process.env.NODE_DISABLE_COMPILE_CACHE !== "1"

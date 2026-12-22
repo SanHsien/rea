@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
+import { ghidraHeadlessCommand } from "../dist/ghidra/GhidraLauncher.js";
 import { cleanupOwnedProcessGroup } from "../dist/process/ProcessOwnership.js";
 import {
   ProviderProcessSupervisor,
@@ -90,8 +91,15 @@ const probe = async () => {
   }
   const imagePath = join(scratch, "instructions.bin");
   await writeFile(imagePath, image);
-  const launch = await spawnOwnedProviderProcess({
-    command: join(install, "support/analyzeHeadless"),
+  const windows = process.platform === "win32";
+  const headless = ghidraHeadlessCommand({
+    environment: process.env,
+    platform: process.platform,
+    analyzeHeadlessPath: join(
+      install,
+      "support",
+      windows ? "analyzeHeadless.bat" : "analyzeHeadless",
+    ),
     arguments: [
       project,
       "PrototypeConflicts",
@@ -110,6 +118,11 @@ const probe = async () => {
       "-postScript",
       "ReaPrototypeConflictProbe.java",
     ],
+  });
+  const launch = await spawnOwnedProviderProcess({
+    command: headless.command,
+    arguments: headless.arguments,
+    windowsVerbatimArguments: windows,
     runId: run.run_id,
     expectedCommand: null,
     cwd: scratch,
