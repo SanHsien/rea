@@ -35,8 +35,25 @@ import {
 import { waitFor } from "../../tests/support/testWait.js";
 import { releaseOwnedCleanup } from "../../tests/support/cleanupRelease.js";
 
+const ownershipHost = ownershipObservation.systemProcessOwnershipHost;
+const hasBaseline = "captureBaseline" in ownershipHost;
+
+function spyOnBaseline() {
+  // Windows has no baseline hook. Supply it only for the injected failure cases.
+  if (!hasBaseline)
+    Object.defineProperty(ownershipHost, "captureBaseline", {
+      value: async () => {
+        throw new Error("Missing test baseline implementation");
+      },
+      configurable: true,
+      writable: true,
+    });
+  return vi.spyOn(ownershipHost, "captureBaseline");
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
+  if (!hasBaseline) Reflect.deleteProperty(ownershipHost, "captureBaseline");
   vi.unstubAllEnvs();
 });
 
@@ -138,12 +155,7 @@ it.each(["prepare", "baseline"] as const)(
           ? vi
               .spyOn(ownershipObservation, "prepareProcessOwnershipInspection")
               .mockImplementation(fail)
-          : vi
-              .spyOn(
-                ownershipObservation.systemProcessOwnershipHost,
-                "captureBaseline",
-              )
-              .mockImplementation(fail);
+          : spyOnBaseline().mockImplementation(fail);
       const provider = new PlaywrightElectronActiveProvider({}, launch);
       try {
         const result = await provider.capture(
@@ -197,9 +209,9 @@ it("preserves an independent AbortError from actual ownership baseline inspectio
   const prepare = vi
     .spyOn(ownershipObservation, "prepareProcessOwnershipInspection")
     .mockResolvedValue();
-  const baseline = vi
-    .spyOn(ownershipObservation.systemProcessOwnershipHost, "captureBaseline")
-    .mockImplementation((signal) => host.captureBaseline!(signal));
+  const baseline = spyOnBaseline().mockImplementation((signal) =>
+    host.captureBaseline!(signal),
+  );
   const provider = new PlaywrightElectronActiveProvider({});
   try {
     const result = await provider.capture(
@@ -1570,9 +1582,7 @@ it.each([false, true])(
     const prepare = vi
       .spyOn(ownershipObservation, "prepareProcessOwnershipInspection")
       .mockResolvedValue();
-    const baseline = vi
-      .spyOn(ownershipObservation.systemProcessOwnershipHost, "captureBaseline")
-      .mockRejectedValue(batch);
+    const baseline = spyOnBaseline().mockRejectedValue(batch);
     const launch = vi.fn(async () => {
       throw new Error("must not launch");
     });
