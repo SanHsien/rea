@@ -18,8 +18,33 @@ try {
     $granted = $true
     $scratch = Join-Path $workspace ".cache\$name"
     New-Item -ItemType Directory -Path $scratch -Force | Out-Null
-    $child = Start-Process -Environment @{ TEMP = $scratch; TMP = $scratch; HOME = $scratch } -FilePath (Get-Command node.exe).Source -Credential $credential -LoadUserProfile -WorkingDirectory $workspace -WindowStyle Hidden -ArgumentList "scripts/verify-$Journey.mjs" -PassThru -Wait
-    if ($child.ExitCode -ne 0) { throw "$Journey exited with $($child.ExitCode)" }
+    $stderr = Join-Path $scratch 'verifier.stderr'
+    $options = @{
+        FilePath = (Get-Command node.exe).Source
+        Credential = $credential
+        LoadUserProfile = $true
+        Environment = @{ TEMP = $scratch; TMP = $scratch; HOME = $scratch }
+        WorkingDirectory = $workspace
+        WindowStyle = 'Hidden'
+        ArgumentList = "scripts/verify-$Journey.mjs"
+        RedirectStandardError = $stderr
+        PassThru = $true
+        Wait = $true
+    }
+    $child = Start-Process @options
+    if ($child.ExitCode -ne 0) {
+        # Limit diagnostic volume and keep child output out of the Actions command channel.
+        $stop = [guid]::NewGuid().ToString('N')
+        Write-Output "::stop-commands::$stop"
+        try {
+            Get-Content -LiteralPath $stderr -Tail 20 | ForEach-Object {
+                Write-Output $_.Substring(0, [Math]::Min($_.Length, 512))
+            }
+        } finally {
+            Write-Output "::${stop}::"
+        }
+        throw "$Journey exited with $($child.ExitCode)"
+    }
 } finally {
     try {
         if ($granted) {
