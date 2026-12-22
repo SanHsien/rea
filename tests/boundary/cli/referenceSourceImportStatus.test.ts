@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -7,14 +8,6 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { analysisCliErrorEnvelopeSchema } from "../../../src/contracts/errorSchemas.js";
 import { analysisErrorProjectionSchema } from "../../../src/domain/analysisErrorProjectionSchema.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
-
-const unsupportedHostOutput = expect.objectContaining({
-  error: "Import failed",
-  category: "unsupported_provider",
-  message: expect.stringContaining(
-    "Safe no-follow file opens are unavailable on this host.",
-  ),
-});
 
 const permissionChecksUnavailable =
   process.platform === "win32" || process.getuid?.() === 0;
@@ -46,28 +39,38 @@ describe("compiled Windows reference-source import", () => {
             ...(scenario.logging ? { REA_LOG_LEVEL: "info" } : {}),
           },
         });
+        const graph = expect.objectContaining({
+          schema: "HistoricalSourceGraph",
+          authority: "historical-reference",
+          inventory_state: "partial",
+          limitations: expect.arrayContaining([
+            expect.stringContaining("Path identity is revalidated"),
+          ]),
+          provenance: expect.objectContaining({ caller: "rea-cli" }),
+          entries: [
+            expect.objectContaining({
+              path: "source.js",
+              kind: "file",
+              content_state: "hashed",
+              size: Buffer.byteLength(bytes),
+              sha256: createHash("sha256").update(bytes).digest("hex"),
+            }),
+          ],
+          parse_failures: [],
+        });
         expect(result.json).toEqual(
           scenario.fullOutput
-            ? expect.objectContaining({
-                ok: false,
-                error: expect.objectContaining({
-                  code: "capability_unavailable",
-                  category: "unsupported_provider",
-                  message: expect.stringContaining(
-                    "Safe no-follow file opens are unavailable on this host.",
-                  ),
-                }),
-              })
-            : unsupportedHostOutput,
+            ? expect.objectContaining({ ok: true, data: graph })
+            : graph,
         );
-        expect.soft(result.exitCode).toBe(1);
+        expect(result.exitCode).toBe(0);
         expect(await readFile(source, "utf8")).toBe(bytes);
         if (scenario.logging) {
           expect(JSON.parse(result.stderr.trim())).toMatchObject({
             command: "import-reference-source",
-            status: "error",
-            level: 50,
-            msg: "CLI command failed",
+            status: "ok",
+            level: 30,
+            msg: "CLI command completed",
           });
         } else expect(result.stderr).toBe("");
       },

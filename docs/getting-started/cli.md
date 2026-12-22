@@ -1187,9 +1187,11 @@ the inventoried `to` path; distinct query/fragment requests remain distinct even
 when they name the same file. CommonJS requests retain literal filename semantics
 for percent signs, query marks and fragments.
 
-Historical-source import requires safe no-follow file opens on Linux or
-macOS. Native Windows returns `unsupported_host`; use Linux REA inside WSL
-or another supported host. See
+Historical-source import uses no-follow opens on Linux and macOS. On native
+Windows the reader checks the open file against the named entry before reading
+its contents. It rejects symbolic links and identity changes. The inventory
+reports partial coverage because path revalidation cannot guarantee an atomic
+snapshot of the directory tree. See
 [source-to-bundle comparison](../guides/javascript/javascript-application-workflows.md#historical-source-to-bundle-comparison)
 for mapping identities, inferences and unknowns.
 
