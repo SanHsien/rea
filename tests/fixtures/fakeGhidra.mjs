@@ -84,7 +84,7 @@ if (mode === "flood_silent") {
   setInterval(() => undefined, 1_000);
 } else if (mode === "silent") setInterval(() => undefined, 1_000);
 else {
-  await rm(endpointPath, { force: true });
+  if (mode !== "publication_collision") await rm(endpointPath, { force: true });
   const sockets = new Set();
   let rejectedConnections = 0;
   const server = createServer((socket) => {
@@ -128,7 +128,10 @@ else {
       });
       const address = server.address();
       if (address === null || typeof address === "string") process.exit(65);
-      const pending = `${endpointPath}.pending`;
+      // Match ReaGhidraBridge: the Windows reader waits for CREATE_NEW to
+      // close, and the retained directory guard intentionally denies rename.
+      const pending =
+        process.platform === "win32" ? endpointPath : `${endpointPath}.pending`;
       await writeFile(
         pending,
         `${JSON.stringify({
@@ -137,7 +140,7 @@ else {
         })}\n`,
         { flag: "wx" },
       );
-      await rename(pending, endpointPath);
+      if (pending !== endpointPath) await rename(pending, endpointPath);
     })();
   }
 }
