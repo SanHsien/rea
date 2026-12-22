@@ -69,11 +69,25 @@ const PYTHON = `${PYTHON_IMPORTS.split("\n")
 
 /** Run a driver after the exported module's helpers and evaluator, with JSON on its stdin; its stdout. */
 export const exportedPython = (driver: string, input: unknown): string =>
-  execFileSync("python3", ["-I", "-B", "-c", `${PYTHON}\n${driver}`], {
-    input: JSON.stringify(input),
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  // Keep the generated program off the Windows command line. The driver
+  // reads its original JSON from the remainder of the same UTF-8 stream.
+  execFileSync(
+    process.platform === "win32" ? "python" : "python3",
+    [
+      "-I",
+      "-B",
+      "-X",
+      "utf8",
+      "-c",
+      "import sys,json; exec(json.loads(sys.stdin.readline()))",
+    ],
+    {
+      input:
+        JSON.stringify(`${PYTHON}\n${driver}`) + "\n" + JSON.stringify(input),
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
 
 /** One JSON value per line the driver printed. */
 const printed = <Value>(output: string): Value[] =>
