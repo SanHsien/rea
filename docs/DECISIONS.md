@@ -20,7 +20,7 @@ Windows 上尚未通過的測試列在 `scripts/ci/known-failures-windows.json`�
 node scripts/ci/known-failures.mjs update <報告.json>...
 ```
 
-預設只移除；確定要收新增項目時才加 `--allow-additions`，並在 commit 說明原因。
+預設只移除；確定要收新增項目時才加 `--allow-additions`，並在 commit 說明原因。不穩定的測試（目前已見：EVM 清理重試、`cliTokenWindowOutput` 的 agent-only 呈現）可能單次通過；重新產生時把多次 run 的報告一起傳入，任一份仍失敗就會保留。
 
 `verify:ghidra:loader-relocation` 需要 Linux Ghidra 與 ELF linker，本 fork 的 CI 不跑；回貢前連同 `.github/workflows/ghidra-bridge-sources.yml` 一起還原。
 

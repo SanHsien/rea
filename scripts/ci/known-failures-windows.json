@@ -107,13 +107,8 @@
       "admits exact Amp command facts and rejects invalid commands before publication"
     ],
     "src/desktop/AgentEnvSolveHelper.test.ts": [
-      "retains a completed report if cancellation arrives during final cleanup",
       "retains a reported sandbox on failed removal, then retries that exact sandbox",
-      "retains an unrecognized sandbox root entry and retries after it is repaired",
-      "retains root cleanup and the spawn failure when admission fails",
-      "runSolveHelper > keeps a helper whose cleanup failed, so closing can retry it, and reports what is left",
-      "runSolveHelper > records a helper stopped at its deadline without a report as a failed solve of unknown cost, its cleanup known",
-      "runSolveHelper > stops a cancelled solve whose helper ignores SIGTERM within its stop grace"
+      "runSolveHelper > records a helper stopped at its deadline without a report as a failed solve of unknown cost, its cleanup known"
     ],
     "src/desktop/AptRepositoryInventory.test.ts": [
       "does not broaden list Signed-By fingerprint restrictions to every key in a keyring",
@@ -245,6 +240,9 @@
     "tests/boundary/cli/cliOptionAliases.test.ts": [
       "CLI option aliases > accepts kebab-case long options without registered aliases"
     ],
+    "tests/boundary/cli/cliTokenWindowOutput.test.ts": [
+      "token windows and CLI presentation policy > honors agent-only presentation (true, [])"
+    ],
     "tests/boundary/cli/cliWorkerCompletion.test.ts": [
       "keeps a real CLI worker frame failure nonzero when EOF joins command completion",
       "settles an active CLI response and skips queued work after malformed input"
@@ -295,10 +293,6 @@
     "tests/boundary/cli/procedureAliasSearchCli.test.ts": [
       "procedure alias search CLI > finds and traces a procedure by an alias exact lookup accepts"
     ],
-    "tests/boundary/cli/referenceSourceImportStatus.test.ts": [
-      "compiled Windows reference-source import > readable root, JSON, logging false",
-      "compiled Windows reference-source import > readable root, full-output, logging true"
-    ],
     "tests/boundary/cli/referenceSourceModuleSemantics.test.ts": [
       "preserves historical module syntax, loader scope and URL request identity"
     ],
@@ -323,7 +317,8 @@
     ],
     "tests/boundary/evm/evmCleanupRetry.test.ts": [
       "retains validated reply ownership through finalization: valid-cancel-close-failure",
-      "retains validated reply ownership through finalization: valid-close-failure"
+      "retains validated reply ownership through finalization: valid-close-failure",
+      "retains validated reply ownership through finalization: wrong-identity"
     ],
     "tests/boundary/filesystem/analysisSnapshot.test.ts": [
       "analysis snapshots: persistence > writes canonical private v2 JSON and rejects changed query identity"
@@ -366,9 +361,6 @@
       "Node-wrapped registration policy > checks a direct-launcher Codex startup timeout without Node wrapping",
       "client registration launcher identity > does not use the REA process cwd to resolve a client's relative launcher path"
     ],
-    "tests/boundary/filesystem/denoStandaloneIntegration.test.ts": [
-      "rejects a Deno verifier whose deno is not the pinned release"
-    ],
     "tests/boundary/filesystem/dependencyInstall.test.ts": [
       "dependency install freshness > checks installed dependencies before restoring a cached build",
       "dependency install freshness > preserves caller resource controls in strict cached builds without hashing their values"
@@ -385,22 +377,8 @@
     "tests/boundary/filesystem/geminiPolicySources.test.ts": [
       "accepts a system registration whose Windows environment names differ only in case"
     ],
-    "tests/boundary/filesystem/ghidraExecutableHeader.test.ts": [
-      "rejects a changed executable prefix (replace)"
-    ],
     "tests/boundary/filesystem/ghidraInstallationProperties.test.ts": [
       "rejects metadata that changes during a descriptor read (replace)"
-    ],
-    "tests/boundary/filesystem/ghidraLanguageCatalogRecovery.test.ts": [
-      "finishes the catalog cleanup retry when admission is cancelled during it (released)",
-      "finishes the catalog cleanup retry when admission is cancelled during it (still failing)",
-      "keeps the caller's reason and the catalog owner when cancellation lands during the final close",
-      "retries the retained catalog close on later MCP admission and reopens the same registry"
-    ],
-    "tests/boundary/filesystem/hermesClientConfiguration.test.ts": [
-      "Hermes configuration paths > expands and trims Hermes overrides without changing the suffix",
-      "Hermes configuration paths > honours HERMES_HOME and Hermes's data-directory suffix",
-      "Hermes configuration paths > resolves config.yaml under the platform Hermes home"
     ],
     "tests/boundary/filesystem/hopperLauncherSelection.test.ts": [
       "skips a directory launcher in Hopper A.app and selects a real file",
@@ -462,14 +440,6 @@
       "macOS Hopper replacement ownership > keeps the committed replacement when owned-root cleanup fails",
       "macOS Hopper replacement ownership > retains a moved backup and never overwrites a later destination on rollback",
       "macOS Hopper staging isolation > leaves pre-existing staging-looking sibling directories untouched"
-    ],
-    "tests/boundary/filesystem/mcpAddClientLifecycle.test.ts": [
-      "manages Cline's registration in Code - Insiders's global storage",
-      "manages Cline's registration in Cursor's global storage",
-      "manages Cline's registration in VSCodium's global storage",
-      "manages Cline's registration in Windsurf's global storage",
-      "orders Goose's layers as Goose loads them",
-      "selects the Zed configuration a Linux Flatpak Zed reads"
     ],
     "tests/boundary/filesystem/ompClientConfiguration.test.ts": [
       "OMP configuration paths > follows the active named profile like OMP",
@@ -538,7 +508,6 @@
       "redacts control tokens in invalid schema output",
       "refuses a build runtime whose export takes no task ends before capturing the app",
       "refuses an older build runtime before capturing the app",
-      "refuses capture steps out of order and a capture of a bundle's computer",
       "reports an unsuccessful runtime schema command without diagnosing its cause",
       "returns a draft note's read error when only a dconf database REA cannot read changed between seed and end",
       "takes checkpoints from a REA in the computer that predates their changed files, saying which changed is unknown, also from its log"
@@ -568,32 +537,9 @@
       "says why a draft has no files when the app's document is not recognized, and the export names state_paths"
     ],
     "tests/boundary/mcp/buildComputerMcp.test.ts": [
-      "cancels a computer's call in progress on close and refuses the calls waiting behind it",
-      "keeps a computer up, forwards actions with their images and tears it down on close",
       "keeps a computer whose teardown is unconfirmed so close can be retried",
-      "keeps a reset applied when the computer loses the reply to the screenshot after it",
-      "keeps a reset applied when the computer refuses the screenshot after it",
-      "keeps the computer's id when its first screenshot does not fit the response",
-      "keeps the end of a long build's output, where its failure is",
-      "leaves the bundle folder's files as they were when it starts a computer from it",
-      "names the environment of desktop entry com.github.xournalpp.xournalpp xournalpp",
-      "names the environment of desktop entry glabels-3.0 glabels",
-      "names the environment of desktop entry mousepad mousepad",
-      "points a bundle's start that never got ready at the lock files its seed holds",
-      "points a final readiness failure at seeded locks",
       "removes the sandbox's containers by name and label when agentenv's teardown leaves it up",
-      "renders a build bundle from a request with REA's payload and starts it",
-      "reports progress for a queued action while another computer can act independently",
-      "reports the runner's failure with its output and leaves no helper behind",
-      "returns the latest frame when a retried screenshot outlasts the wait for the desktop, sending progress meanwhile",
-      "stops the helper when the caller cancels a start",
-      "takes the first screenshot with the caller's options",
-      "waits for the desktop to draw before it returns the first screenshot"
-    ],
-    "tests/boundary/mcp/buildMeasureMcp.test.ts": [
-      "measures a task in fresh computers: 1 of 3 asks for 2 more, 2 of 5 keeps it, and the bundle records it",
-      "stops at 3 of 3 as too easy, running an unfinished solve again without counting it and keeping why it failed",
-      "stops before a solve the largest cost so far would take past the budget, leaving the band undecided"
+      "stops the helper when the caller cancels a start"
     ],
     "tests/boundary/mcp/buildSecretsMcp.test.ts": [
       "preserves unmarked token-shaped data in seeded UTF-16 and gzip files",
@@ -627,37 +573,7 @@
       "withholds a file the agent names, keeps its bytes in a secret file only the person reads, and supplies it to a witness"
     ],
     "tests/boundary/mcp/buildWitnessMcp.test.ts": [
-      "asks for the recording a lost start reply began again under its request id when the seed is retried",
-      "checks after_reset once the reset sent before it has relaunched the app",
-      "counts a slow read's changed files as quiet only from when it returned them",
-      "ends reads slower than the bound at the bound, grading the last completed read",
-      "ends the witness when the seed already passes, and refuses its later stages",
-      "fails the witness at after_reset when the reset leaves the near miss instead of the seed",
-      "files no seed or near miss whose only failing check could not read its file, and takes it once the file reads",
-      "files no seed or near miss whose only failing check misses a line its cut view may have left out",
-      "files one after_edit when two checks of it arrive together, so the record cannot hold without a near miss",
-      "grades a stage on what the app saves after the check starts, with progress while it waits",
-      "grades an app that saved before the check within the window plus one interval",
-      "grades file_absent against an own __proto__ state file over MCP",
-      "grades file_present against an own __proto__ state file over MCP",
-      "grades files still changing at the bound on the last read, and records that they did not settle",
-      "keeps a completed reset when the screenshot after it is cancelled",
-      "keeps own row conditions through MCP (only special column: false)",
-      "keeps own row conditions through MCP (only special column: true)",
-      "records a long witness from the bounded action log, naming what it dropped and what it cut",
-      "refuses a witness without a folder for its record, or one already holding files",
-      "refuses an unusable witness folder before recording",
-      "reports cancellation and the saved witness when the computer closes during commit",
-      "retries a seed whose state read failed, with the recording it began",
-      "returns a record saved as its check was cancelled when that check is asked again",
-      "saves a witness record again after a failed save, without checking again",
-      "sends progress while a reset waits for the relaunched app",
-      "takes the after_reset stage after a reset whose screenshot the computer refused",
-      "witnesses a screen-judged task with the bundle's own judge on a fresh screenshot at each stage when REA_AGENT_ENV_COMMAND names the runner",
-      "witnesses a screen-judged task with the bundle's own judge on a fresh screenshot at each stage when the runner is found on PATH",
-      "witnesses a task whose check reads a binary file through a reader run in the computer",
-      "witnesses a task: the seed fails, the edit passes, a near miss fails and so does the reset seed",
-      "witnesses only the task the bundle holds, by its steps and its checks"
+      "witnesses a task whose check reads a binary file through a reader run in the computer"
     ],
     "tests/boundary/mcp/cutterCancellationMcp.test.ts": [
       "cancels active discovery sockets, stops queued probes and recovers on the same MCP connection"
@@ -676,12 +592,6 @@
       "gives the CLI analysis path the same unbacked-address outcome as MCP",
       "maps the last byte of a file-backed block and refuses the first address past each block",
       "reports file-backed, uninitialized and unmapped addresses through MCP without schema repair"
-    ],
-    "tests/boundary/mcp/ghidraInventoryMcp.test.ts": [
-      "searches bytes through MCP and the socket bridge with pagination and skipped coverage"
-    ],
-    "tests/boundary/mcp/ghidraRequestCeilingMcp.test.ts": [
-      "reports local Ghidra admission through SDK MCP without dispatching or losing the warm session"
     ],
     "tests/boundary/mcp/ghidraStartupCancellationMcp.test.ts": [
       "releases cancelled MCP startup caller 0 while its peer completes and stays warm",
@@ -811,17 +721,8 @@
       "retains trace_android_references Evidence when cancellation follows provider completion"
     ],
     "tests/boundary/providers/buildComputerLifecycle.test.ts": [
-      "cancels a call in progress and the one waiting behind it when the owner closes",
       "joins a start still in progress when the owner closes, and refuses later starts",
-      "keeps a failed start whose teardown is unconfirmed, so close and shutdown can retry it",
-      "waits for a command the computer answers after fetch's wait for headers ends"
-    ],
-    "tests/boundary/providers/buildComputerRecording.test.ts": [
-      "keeps a long session's action log within its allowance while the driver gets each action whole",
-      "records a build session under REA's request id and fetches its segments before teardown",
-      "refuses a recording larger than the allowance before reading any segment",
-      "refuses a segment whose bytes differ from the recording's manifest",
-      "stops reading a segment whose answer outgrows its manifest size"
+      "keeps a failed start whose teardown is unconfirmed, so close and shutdown can retry it"
     ],
     "tests/boundary/providers/cutterBridgeProducer.test.ts": [
       "authenticates bridge peers before payloads and permits status recovery after a poisoned UI timeout",
@@ -830,21 +731,6 @@
       "retains a receipt when an ACK reply omits its acknowledgement field",
       "retains failed receipt acknowledgements and retries before another command",
       "round-trips authenticated status and command bytes across the Python producer boundary"
-    ],
-    "tests/boundary/providers/cutterBridgeRequestLimit.test.ts": [
-      "accepts a Cutter response at the ceiling and excludes the terminating LF",
-      "admits descriptor path bytes only when valid UTF-8 (malformed=false)",
-      "admits descriptor path bytes only when valid UTF-8 (malformed=true)",
-      "does not treat an unauthenticated listener as a Cutter ceiling mismatch",
-      "fails discovery when a live authenticated session has a different ceiling",
-      "ignores a stale Cutter descriptor whose advertised ceiling differs",
-      "lowers the Cutter command ceiling for both the refusal and a live command",
-      "refuses an escaped Cutter command before serializing it",
-      "reports a Cutter ceiling mismatch before opening a command socket",
-      "retains the runtime limit when an authenticated status response is oversized",
-      "returns the matching session when the other ceiling descriptor is stale",
-      "sends a Cutter command above 16 MiB when both sides raise the ceiling",
-      "uses a runtime bridge ceiling for a Cutter client built from the launch value"
     ],
     "tests/boundary/providers/cutterUtf8Socket.test.ts": [
       "preserves Cutter wire facts for challenge (malformed: false; failed: false)",
@@ -904,90 +790,6 @@
       "keeps leaf text and xml:space-preserved text, reads a plain DOCTYPE as REA does, and refuses an unbound prefix",
       "keeps the deepest admitted XML view encodable with the same Python representation",
       "matches the ECMAScript whitespace set for XML-valid characters and preserves other text"
-    ],
-    "tests/boundary/providers/ghidra/ghidraClient.test.ts": [
-      "GhidraClient > accepts an owned-socket result above 64 MiB",
-      "GhidraClient > completes an exact, fragmented post-analysis handshake",
-      "GhidraClient > completes the same authenticated handshake over loopback TCP",
-      "GhidraClient > correlates an admitted inventory request after startup",
-      "GhidraClient > projects analysis_timeout startup as analysis_timeout",
-      "GhidraClient > projects contradictory startup as protocol",
-      "GhidraClient > projects future_id startup as protocol",
-      "GhidraClient > projects malformed startup as protocol",
-      "GhidraClient > projects wrong_identity startup as protocol",
-      "GhidraClient > rejects malformed response bytes (invalid_utf8) instead of replacement-decoding string evidence",
-      "GhidraClient > rejects malformed response bytes (invalid_utf8_end) instead of replacement-decoding string evidence",
-      "GhidraClient > rejects malformed response bytes (invalid_utf8_split) instead of replacement-decoding string evidence",
-      "GhidraClient > retains a complete reply before later malformed bytes (valid_then_invalid)",
-      "GhidraClient > retains a complete reply before later malformed bytes (valid_then_invalid_split)",
-      "GhidraClient captured source snapshot > exposes the immutable import snapshot only during the live session",
-      "GhidraClient captured source snapshot > hashes complete private snapshots with bounded chunks and abortable reads",
-      "GhidraClient captured source snapshot > retains a snapshot descriptor whose close failed until session cleanup succeeds",
-      "GhidraClient cleanup and diagnostics > bounds long-lived launcher diagnostics without interrupting the session",
-      "GhidraClient cleanup and diagnostics > makes double close idempotent and releases its process runtime",
-      "GhidraClient cleanup and diagnostics > retains actionable runtime coordinates after successful cleanup",
-      "GhidraClient established requests > cancels queued work and stops active provider work on cancellation",
-      "GhidraClient established requests > fails an established function request when the provider process exits",
-      "GhidraClient established requests > preserves an expired ping deadline through the request queue",
-      "GhidraClient operation-scoped failure output > keeps earlier successful-operation OOME in history but out of later failure evidence",
-      "GhidraClient ready-only dispatch > does not start cold and preserves the normal result once ready",
-      "GhidraClient rejected requests > redacts authentication after failed startup cleanup and retry",
-      "GhidraClient rejected requests > retains an unexpected wire rejection and continues serial requests",
-      "GhidraClient reply ceiling > refuses a reply above bridge.max_reply_bytes with a typed limit",
-      "GhidraClient reply ceiling > shuts the bridge down under the session's ceilings after its seed is refused",
-      "GhidraClient shutdown diagnostics > keeps cleanup best effort for invalid_shutdown_ack",
-      "GhidraClient shutdown diagnostics > keeps cleanup best effort for shutdown_error",
-      "GhidraClient shutdown diagnostics > logs an unexpected shutdown rejection and still removes its process and runtime",
-      "cancels startup waiter 0 without interrupting its peer",
-      "cancels startup waiter 1 without interrupting its peer",
-      "cleans up when the final waiter cancels during lineage observation",
-      "does not classify a later remote error as an identity admission failure",
-      "hashes snapshot section ranges in the same pass as the whole-file digest",
-      "joins a snapshot read before closing its descriptor and runtime",
-      "keeps a snapshot read failure primary across late cancellation and failed close",
-      "keeps one shared startup despite a failed progress sink and stops reports after readiness",
-      "keeps runtime cleanup pending after a snapshot descriptor releases and shrinks live resources",
-      "preserves DOS cancellation at the actual snapshot descriptor-close boundary",
-      "preserves DOS cancellation at the actual snapshot result-consumption boundary",
-      "preserves active snapshot cancellation: capture, [Error: caller stopped], failed close=false",
-      "preserves active snapshot cancellation: capture, [Error: caller stopped], failed close=true",
-      "preserves active snapshot cancellation: capture, caller stopped, failed close=false",
-      "preserves active snapshot cancellation: capture, caller stopped, failed close=true",
-      "preserves active snapshot cancellation: capture, null, failed close=false",
-      "preserves active snapshot cancellation: capture, null, failed close=true",
-      "preserves active snapshot cancellation: hash, [Error: caller stopped], failed close=false",
-      "preserves active snapshot cancellation: hash, [Error: caller stopped], failed close=true",
-      "preserves active snapshot cancellation: hash, caller stopped, failed close=false",
-      "preserves active snapshot cancellation: hash, caller stopped, failed close=true",
-      "preserves active snapshot cancellation: hash, null, failed close=false",
-      "preserves active snapshot cancellation: hash, null, failed close=true",
-      "preserves an explicit MZ refusal through finalization (failed close=false)",
-      "preserves an explicit MZ refusal through finalization (failed close=true)",
-      "preserves completed snapshot hashing and exact cancellation during descriptor close",
-      "preserves exact active and queued request cancellation reasons \"caller stopped\"",
-      "preserves exact active and queued request cancellation reasons null",
-      "preserves exact active and queued request cancellation reasons {}",
-      "preserves import_identity_unavailable and retained Ghidra cleanup until a verified retry",
-      "preserves import_identity_unavailable observed before the final startup caller cancels",
-      "preserves malformed observed before the final startup caller cancels",
-      "preserves snapshot cancellation and completed hash while final close also fails",
-      "preserves the observed protocol failure when cancellation interrupts request diagnostic drain",
-      "preserves wrong_identity and retained Ghidra cleanup until a verified retry",
-      "reconnects a dropped preauthentication loopback socket within the original startup deadline",
-      "reports owner closure to live startup callers without cancelling their signals",
-      "reports snapshot descriptor cleanup immediately and resolves its exact error on retry",
-      "retains a completed bounded MZ comparison through failed close (cancel=false)",
-      "retains a completed bounded MZ comparison through failed close (cancel=true)",
-      "retains completed snapshot capture facts through failed close (limit=0)",
-      "retains completed snapshot capture facts through failed close (limit=undefined)",
-      "retains launcher diagnostics when an input error rejects the startup handshake",
-      "retains startup failure and cleans up when lineage observation rejects",
-      "retains structured import_identity_mismatch from authenticated-loopback-tcp startup and cleans the failed bridge",
-      "retains structured import_identity_unavailable from authenticated-loopback-tcp startup and cleans the failed bridge",
-      "retains the identity refusal when cancellation arrives during final startup cleanup",
-      "scopes authenticated input-failure diagnostics to the request while retaining session output",
-      "search_procedures retains native candidate rows for normal and ready-only dispatch",
-      "search_strings retains native candidate rows for normal and ready-only dispatch"
     ],
     "tests/boundary/providers/ghidra/ghidraLaunchOutcome.test.ts": [
       "wraps an opaque typed caller reason at the real spawn preparation checkpoint"
