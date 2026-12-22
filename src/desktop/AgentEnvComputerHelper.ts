@@ -6,6 +6,8 @@ import { basename, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { HOST_PLATFORM } from "../platform/HostPlatform.js";
+
 import { z } from "zod";
 
 import { AnalysisCapabilityUnavailableError } from "../domain/analysisErrorCore.js";
@@ -87,7 +89,7 @@ const readHead = async (
 /**
  * The Python the agentenv runner runs with, so the helper can import
  * `agent_env`: the interpreter its console script names on its `#!` line,
- * or the `python3` beside the resolved script in its venv.
+ * or the platform Python executable beside the resolved script in its venv.
  */
 export const agentEnvInterpreter = async (
   environment: Readonly<NodeJS.ProcessEnv>,
@@ -113,17 +115,23 @@ export const agentEnvInterpreter = async (
       cause,
     );
   }
-  const named = /^#!(\/\S+)[ \t]*\r?\n/u.exec(head)?.[1];
+  const windows = HOST_PLATFORM.platform === "win32";
+  const named = windows
+    ? /^#!([a-z]:(?:[\\/][^\r\n]*)?[\\/]python(?:3(?:\.\d+)?)?\.exe)[ \t]*\r?\n/iu.exec(
+        head,
+      )?.[1]
+    : /^#!(\/\S+)[ \t]*\r?\n/u.exec(head)?.[1];
+  const sibling = windows ? "python.exe" : "python3";
   for (const candidate of [
-    ...(named !== undefined && basename(named).startsWith("python")
+    ...(named !== undefined && (windows || basename(named).startsWith("python"))
       ? [named]
       : []),
-    join(dirname(program), "python3"),
+    join(dirname(program), sibling),
   ])
     if (await executable(candidate)) return candidate;
   throw unavailable(
     operation,
-    `REA_AGENT_ENV_COMMAND ${command} names no Python: its first line names no python interpreter and no python3 sits beside it.`,
+    `REA_AGENT_ENV_COMMAND ${command} names no Python: its first line names no python interpreter and no ${sibling} sits beside it.`,
   );
 };
 

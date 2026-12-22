@@ -20,7 +20,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { AddressInfo } from "node:net";
-import { dirname, join, relative } from "node:path";
+import { delimiter, dirname, join, relative } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import {
@@ -305,7 +305,7 @@ const runExec = (
         ...process.env,
         ...exec.env,
         HOME: exec.home,
-        PATH: `${exec.bin}:${process.env.PATH ?? ""}`,
+        PATH: `${exec.bin}${delimiter}${process.env.PATH ?? ""}`,
         AGENTENV_CONTROL_TOKEN: token,
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -808,7 +808,10 @@ export const fakeAgentEnvRunner = async (
   const state = await createTestTempDirectory("fake-agentenv-");
   const python = resolvePython3Executable();
   await mkdir(join(state, "site", "agent_env"), { recursive: true });
-  const runner = join(state, "agent-env");
+  const runner = join(
+    state,
+    process.platform === "win32" ? "agent-env.exe" : "agent-env",
+  );
   await writeFile(
     runner,
     `#!${python}\n# Stand-in runner: REA reads only its interpreter.\n`,
