@@ -16,6 +16,8 @@
     "mcp.json",
     "_reference/**",
     "third_party/**",
+    "scripts/ci/known-failures-windows.json",
+    "test-outcome*.json",
     ".codex-plugin/mcp.json"
   ]
 }

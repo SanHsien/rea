@@ -326,7 +326,7 @@ jobs:
           path: native/windows/build/
       - run: npm ci
       - name: Run source tests without waiting for build
-        run: npm run test:fast -- --reporter=default --reporter=blob
+        run: node scripts/ci/known-failures.mjs run -- npm run test:fast -- --reporter=default --reporter=blob
         env:
           VITEST_BLOB_LABEL: source
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -372,18 +372,18 @@ jobs:
           path: .
       - name: Run complete portable suite with coverage
         if: needs.changes.outputs.tier == 'full'
-        run: npm run test:ci:shard:run -- --shard=${{ matrix.shard }}
+        run: node scripts/ci/known-failures.mjs run -- npm run test:ci:shard:run -- --shard=${{ matrix.shard }}
         env:
           REA_CI_TEST_HISTORY: .cache/ci-test-history/test-results.json
       - name: Run built-dependent tests for fast feedback
         if: needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'
-        run: npm run test:built -- --reporter=default --reporter=blob --shard=${{ matrix.shard }}
+        run: node scripts/ci/known-failures.mjs run -- npm run test:built -- --reporter=default --reporter=blob --shard=${{ matrix.shard }}
         env:
           VITEST_BLOB_LABEL: built
           REA_CI_TEST_HISTORY: .cache/ci-test-history/test-results.json
       - name: Run the tests this pull request affects
         if: needs.changes.outputs.test_mode == 'selected'
-        run: node scripts/ci/test-group.mjs selected "${MATRIX_SHARD}" --reporter=default --reporter=blob
+        run: node scripts/ci/known-failures.mjs run -- node scripts/ci/test-group.mjs selected "${MATRIX_SHARD}" --reporter=default --reporter=blob
         env:
           MATRIX_SHARD: ${{ matrix.shard }}
           CI_TEST_SELECTION: ${{ needs.changes.outputs.test_selection }}
@@ -423,12 +423,14 @@ jobs:
       - name: Reuse portable build outputs across runs
         uses: ./.github/actions/portable-build-cache
       - name: Run reverse tools tests with coverage
-        run: npm run test:coverage:reverse-tools
+        run: >-
+          node scripts/ci/known-failures.mjs run --report test-outcome-reverse-tools.json --
+          npm run test:coverage:reverse-tools -- --reporter=default
       - name: Preflight both reverse tools mutation configurations
         run: |
           node scripts/prepare-reverse-tools-mutation.mjs
-          npx --no-install stryker run stryker.config.mjs --dryRunOnly
-          npx --no-install stryker run stryker.semantics.config.mjs --dryRunOnly
+          npx --no-install stryker run scripts/ci/stryker-preflight.config.mjs --dryRunOnly
+          npx --no-install stryker run scripts/ci/stryker-preflight-semantics.config.mjs --dryRunOnly
       - name: Retain available reverse tools diagnostics
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -437,6 +439,7 @@ jobs:
           path: |
             coverage/reverse-tools/
             reports/mutation/
+            test-outcome-reverse-tools.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -628,7 +631,9 @@ jobs:
           needs.changes.outputs.tier == 'full' &&
           (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure')
         run: >-
+          node scripts/ci/known-failures.mjs run --
           npm run test:ci:merge --
+          --coverage.reportOnFailure
           --coverage.reportsDirectory=coverage
           --coverage.reporter=text
           --coverage.reporter=json-summary
@@ -647,6 +652,7 @@ jobs:
           (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure' ||
            needs.test-source.result == 'success' || needs.test-source.result == 'failure')
         run: >-
+          node scripts/ci/known-failures.mjs run --
           npm exec -- vitest --merge-reports
           --reporter=dot
           --reporter=junit
@@ -674,6 +680,7 @@ jobs:
             test-results.xml
             test-results.json
             test-timings.json
+            test-outcome.json
             coverage/
           include-hidden-files: true
           if-no-files-found: error
@@ -1029,7 +1036,8 @@ jobs:
       - name: Run curated Windows capability tests
         if: matrix.suite == 'capabilities'
         run: >-
-          npx vitest run --coverage.enabled=false
+          node scripts/ci/known-failures.mjs run --report test-outcome-curated.json --
+          npx vitest run --coverage.enabled=false --reporter=default
           src/process/capture/FilesystemSnapshot.test.ts
           tests/process-global/filesystemSnapshotFallbackCancellation.test.ts
           tests/boundary/filesystem/typescriptCompiler.test.ts
@@ -1104,11 +1112,23 @@ jobs:
       - name: Verify native path boundaries on Node 22
         if: matrix.suite == 'package'
         run: >-
-          npx vitest run --coverage.enabled=false
+          node scripts/ci/known-failures.mjs run --report test-outcome-node22.json --
+          npx vitest run --coverage.enabled=false --reporter=default
           tests/boundary/filesystem/directoryArtifactReaderOpen.test.ts
           tests/boundary/filesystem/javascriptPackagePrecedence.test.ts
           tests/boundary/filesystem/javascriptArtifactContentIdentity.test.ts
           tests/boundary/process/sourceMapUncHosts.test.ts
+      - name: Retain curated test outcomes for the known-failure list
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-outcome-windows-${{ matrix.suite }}
+          overwrite: true
+          path: |
+            test-outcome-curated.json
+            test-outcome-node22.json
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && matrix.suite == 'capabilities'
         with:

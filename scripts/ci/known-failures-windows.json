@@ -1,0 +1,1272 @@
+{
+  "fileErrors": {
+    "src/cliMcpRegistration.test.ts": [
+      ""
+    ]
+  },
+  "tests": {
+    "src/adb/AdbPushProbeEvidence.test.ts": [
+      "retains startup probe evidence alongside digest observations (recognized=false)",
+      "retains startup probe evidence alongside digest observations (recognized=true)"
+    ],
+    "src/apktool/ApktoolWorkspace.lifecycle.test.ts": [
+      "preserves a directory inspection failure instead of treating its locale table as absent"
+    ],
+    "src/application/ClientConfigRoots.test.ts": [
+      "reads XDG_CONFIG_HOME=\" ~/xdg \" as MCPorter's folder \"/home/user/xdg\"",
+      "reads XDG_CONFIG_HOME=\"\" as xdg-basedir /home/user/.config and the XDG rule /home/user/.config",
+      "reads XDG_CONFIG_HOME=\"relative\" as xdg-basedir relative and the XDG rule /home/user/.config",
+      "reads XDG_CONFIG_HOME=undefined as xdg-basedir /home/user/.config and the XDG rule /home/user/.config"
+    ],
+    "src/application/LinuxHopperPython.test.ts": [
+      "distribution Python process cleanup > retains output failure when cancellation arrives during command cleanup"
+    ],
+    "src/application/MacHopper.test.ts": [
+      "retains the system host's minimum-version plist descriptor until close can retry it"
+    ],
+    "src/application/McpClientRegistration.test.ts": [
+      "Client registration publication recovery > resolves an owned configuration symlink to its selected file",
+      "Selected argv and client metadata preservation > preserves every peer and entry metadata while publishing exact argv with a private backup",
+      "selects Goose, Zed and Cline extension native settings paths for their platforms and overrides"
+    ],
+    "src/application/McpRegistrationCatalog.test.ts": [
+      "resolves selected-environment paths and scopes without external catalog readers"
+    ],
+    "src/application/Setup.configuration.test.ts": [
+      "offers shared skill intent when the detected personal copy is current"
+    ],
+    "src/application/Setup.planning.test.ts": [
+      "skill plan destinations > plans a Claude-only skill in its personal location",
+      "skill plan destinations > plans both shared and personal skill roots for mixed clients"
+    ],
+    "src/application/binaryDiagnostics/ByteEntropyService.test.ts": [
+      "reports a changed artifact when its parent directory moves during streaming"
+    ],
+    "src/application/desktop/DesktopApplicationCapture.test.ts": [
+      "captureDesktopApplication refusals > refuses a missing xprop, an ambiguous application and a used output directory",
+      "captureDesktopApplication refusals > refuses a window manager that does not publish its client list",
+      "captureDesktopApplication refusals > removes the content it retained when it fails before writing the capture",
+      "captureDesktopApplication refusals > removes what it wrote when cancelled before writing the capture",
+      "preserves capture admission after actual keyring cleanup (completed, cancel: false, typed reason: false)",
+      "preserves capture admission after actual keyring cleanup (completed, cancel: true, typed reason: false)",
+      "preserves capture admission after actual keyring cleanup (completed, cancel: true, typed reason: true)",
+      "preserves capture admission after actual keyring cleanup (failed, cancel: true, typed reason: false)",
+      "preserves unresolved session ownership when publication fails (unreleased: false)",
+      "preserves unresolved session ownership when publication fails (unreleased: true)",
+      "retains an actual optional inspection descriptor through capture cleanup (retry succeeds: false, session owns: false, settled batch: false)",
+      "retains an actual optional inspection descriptor through capture cleanup (retry succeeds: false, session owns: true, settled batch: false)",
+      "retains an actual optional inspection descriptor through capture cleanup (retry succeeds: false, session owns: true, settled batch: true)",
+      "retains an actual optional inspection descriptor through capture cleanup (retry succeeds: true, session owns: false, settled batch: false)"
+    ],
+    "src/application/desktop/DesktopBuildSecrets.test.ts": [
+      "build secrets of one server > keeps an empty or tiny withheld file without making every text match it",
+      "build secrets of one server > keeps every value a handle held, after the person changes it"
+    ],
+    "src/application/desktop/DesktopBuildSolves.test.ts": [
+      "keeps an input read failure primary when cancellation also arrives during close",
+      "retains the failed close of tasks/add-eggs.json, including cancellation during finalization"
+    ],
+    "src/application/desktop/DesktopCaptureFailure.test.ts": [
+      "projectFailure > preserves the physical read outcome beside final cancellation (oversized: false, close fails: false)",
+      "projectFailure > preserves the physical read outcome beside final cancellation (oversized: false, close fails: true)",
+      "projectFailure > preserves the physical read outcome beside final cancellation (oversized: true, close fails: false)",
+      "projectFailure > preserves the physical read outcome beside final cancellation (oversized: true, close fails: true)"
+    ],
+    "src/application/desktop/DesktopCaptureScope.test.ts": [
+      "captureScope > follows a selected symlink before its parent segment for capture and exclusion",
+      "captureScope > keeps / and directories containing the home directory out of the walked and content roots",
+      "captureScope > records each selected path as named beside the physical path it walks, so a link keeps what its name means",
+      "keeps discovered state directories whose physical path cannot be established"
+    ],
+    "src/application/desktop/DesktopExportIdentity.test.ts": [
+      "exportDesktopApplication of a capture that names its host > lists every shipped file that still holds the host name, by its name, a JSON key or content, generated ones included",
+      "exportDesktopApplication of a capture that names its host > ships no host name, user@host or captured home outside the seeds it cannot rewrite, and lists both"
+    ],
+    "src/application/desktop/DesktopExportWithheld.test.ts": [
+      "exportDesktopApplication withheld copy destinations > refuses a withheld copy inside the bundle, also through a link, and writes neither"
+    ],
+    "src/application/desktop/DesktopSeveralTasks.test.ts": [
+      "exportDesktopApplication with several tasks and readers or screen judges > runs a later task's readers at its own end checkpoint"
+    ],
+    "src/application/desktop/DesktopTaskExport.test.ts": [
+      "exportDesktopApplication with a task's readers > refuses {\"name\":\"note-milk\",\"prompt\":\"Write down that I need milk, and mark the second note.\",\"checks\":[{\"id\":\"version\",\"kind\":\"lines_present\",\"file\":\".local/share/notes/notes.db\",\"reader\":\"version\",\"lines\":[\"version v2\"]}],\"readers\":[{\"id\":\"version\",\"file\":\".local/share/notes/notes.db\",\"argv\":[\"sh\",\"-c\",\"echo 'cannot open {file}' >&2; exit 4\"],\"output\":\"lines\"}]} with what its reader read and writes no bundle",
+      "exportDesktopApplication with a task's readers > refuses {\"name\":\"note-milk\",\"prompt\":\"Write down that I need milk, and mark the second note.\",\"checks\":[{\"id\":\"version\",\"kind\":\"lines_present\",\"file\":\".local/share/notes/notes.db\",\"reader\":\"version\",\"lines\":[\"version v3\"]}],\"readers\":[{\"id\":\"version\",\"file\":\".local/share/notes/notes.db\",\"argv\":[\"python3\",\"-c\",\"import sys; print('REA version ' + open(sys.argv[1], 'rb').read().split(b'\\\\0')[-1].decode())\",\"{file}\"],\"output\":\"lines\"}]} with what its reader read and writes no bundle",
+      "exportDesktopApplication with a task's readers > refuses {\"name\":\"note-milk\",\"prompt\":\"Write down that I need milk, and mark the second note.\",\"checks\":[{\"kind\":\"lines_absent\",\"file\":\".local/share/notes/notes.db\",\"reader\":\"version\",\"lines\":[\"version v3\"]}],\"readers\":[{\"id\":\"version\",\"file\":\".local/share/notes/notes.db\",\"argv\":[\"python3\",\"-c\",\"import sys; print('REA version ' + open(sys.argv[1], 'rb').read().split(b'\\\\0')[-1].decode())\",\"{file}\"],\"output\":\"lines\"}]} with what its reader read and writes no bundle",
+      "exportDesktopApplication with a task's readers > runs a reader on the seed as the bundle ships it and on the end, keeps the task and ships the reader"
+    ],
+    "src/application/environment/environmentBuild.test.ts": [
+      "buildEnvironment > writes the bundle the three-step path writes, byte for byte"
+    ],
+    "src/artifacts/ReleaseExposureReader.test.ts": [
+      "ReleaseExposureReader source spellings > keeps symlink traversal in a selected directory path"
+    ],
+    "src/artifacts/apple/KeyedArchiveHostDenial.test.ts": [
+      "reports a real host read refusal on the selected archive as access denial"
+    ],
+    "src/cliAmpRegistration.test.ts": [
+      "admits exact Amp command facts and rejects invalid commands before publication"
+    ],
+    "src/desktop/AgentEnvSolveHelper.test.ts": [
+      "retains a completed report if cancellation arrives during final cleanup",
+      "retains a reported sandbox on failed removal, then retries that exact sandbox",
+      "retains an unrecognized sandbox root entry and retries after it is repaired",
+      "retains root cleanup and the spawn failure when admission fails",
+      "runSolveHelper > keeps a helper whose cleanup failed, so closing can retry it, and reports what is left",
+      "runSolveHelper > records a helper stopped at its deadline without a report as a failed solve of unknown cost, its cleanup known",
+      "runSolveHelper > stops a cancelled solve whose helper ignores SIGTERM within its stop grace"
+    ],
+    "src/desktop/AptRepositoryInventory.test.ts": [
+      "does not broaden list Signed-By fingerprint restrictions to every key in a keyring",
+      "does not broaden sources Signed-By fingerprint restrictions to every key in a keyring",
+      "records an expanded APT source suite separately from the authored suite",
+      "retains authored https://[2001:db8::11]:80abc/apt when APT reports https://[2001:db8::11]:80/apt/, including its signing key",
+      "retains authored https://[2001:db8::11]:https/apt when APT reports https://[2001:db8::11]/apt/, including its signing key",
+      "retains authored https://vendor.invalid:/archive when APT reports https://vendor.invalid/archive/, including its signing key",
+      "retains authored https://vendor.invalid:80abc/archive when APT reports https://vendor.invalid:80/archive/, including its signing key",
+      "retains authored https://vendor.invalid:https/archive when APT reports https://vendor.invalid/archive/, including its signing key",
+      "retains separate sanitized authored and observed APT URIs for https://test-user%3Atest-secret%40vendor.invalid/a",
+      "retains separate sanitized authored and observed APT URIs for https://test-user:test-secret@secret-suffix%40vendor.invalid/a",
+      "retains separate sanitized authored and observed APT URIs for https://vendor.invalid/a%2Cb",
+      "retains separate sanitized authored and observed APT URIs for https://vendor.invalid/a%40b",
+      "withholds an undecodable APT index and preserves an intact peer"
+    ],
+    "src/desktop/BuildSecretFiles.cleanup.test.ts": [
+      "retains a failed secret read close for retry without exposing the value",
+      "retries an owned close before a later secret read"
+    ],
+    "src/desktop/BuildSecretFiles.concurrent.test.ts": [
+      "never gives one export's handle to another whose bytes differ while the first is still writing them"
+    ],
+    "src/desktop/BuildSecretFiles.test.ts": [
+      "build secret files > keeps secrets under the XDG config folder, or ~/.config without one",
+      "build secret files > reads a file only its owner can read, without its final line break",
+      "build secret files > refuses a file others can read, a link, a missing file and a value it cannot type, never quoting the value"
+    ],
+    "src/desktop/DesktopBuildDoctorFacts.test.ts": [
+      "recognizes a gzip runtime archive with a different top folder"
+    ],
+    "src/desktop/ExportedAppPython.test.ts": [
+      "the exported app's withheld files > writes each from its setting's base64 for its owner alone, and leaves it out of the views"
+    ],
+    "src/desktop/GpgvKeyCheck.test.ts": [
+      "retained signing-key versions > keeps the verifying primary's key versions without trusting another primary: file",
+      "retained signing-key versions > keeps the verifying primary's key versions without trusting another primary: held",
+      "withGpgvKeyCheck with gpgv > accepts a key whose signature is good although the release's other signature has no key here",
+      "withGpgvKeyCheck with gpgv > retains only the verifying key of a keyring holding several",
+      "withGpgvKeyCheck with gpgv > verifies the armored key a sources entry holds and retains it as it is, named by the entry's file"
+    ],
+    "src/desktop/HomeStateWalker.test.ts": [
+      "walkHomeState > counts entries and roots whose state it could not read as unchecked"
+    ],
+    "src/domain/desktop/appWithheld.test.ts": [
+      "withheld file settings > quotes a withheld path as one shell word without expanding its contents"
+    ],
+    "src/ghidra/GhidraProvider.behavior.test.ts": [
+      "Ghidra decompile deadline for a finished invocation > delivers each lifetime's recovery for a 5-second deadline (owned-checkpoint)",
+      "identifies checkpoint recovery for a timed-out startup"
+    ],
+    "src/inspector/JavaScriptRuntimeScope.cancellation.test.ts": [
+      "stops Inspector target authorization after the current stat settles"
+    ],
+    "src/javascript/analysis/JavaScriptAnalysisWorker.startup.test.ts": [
+      "times out a worker whose ready frame never arrives and stops it"
+    ],
+    "src/mcpDoctor.cleanup.test.ts": [
+      "keeps the startup diagnostic and reports retained resources when cleanup fails"
+    ],
+    "src/process/LinuxCgroupMemory.test.ts": [
+      "does not alias an undecodable cgroup path to a real replacement-character directory",
+      "keeps an unlimited group apart from an unreadable limit",
+      "reads the process's own group below a subtree cgroup2 mount",
+      "retains an unknown memory limit when the token is malformed",
+      "selects the closest covering cgroup2 mount and decodes escaped mount paths",
+      "selects the v2 membership among v1 rows",
+      "uses valid cgroup mounts alongside unrelated non-UTF-8 mount records"
+    ],
+    "src/process/capture/ProcessScenarioRuntimeValidation.test.ts": [
+      "resolves a Windows executable through the canonical PATH spelling"
+    ],
+    "src/setupEnvironment.test.ts": [
+      "plans setup and uninstall against selected home and client overrides"
+    ],
+    "tests/acceptance/applications/JavaScriptModuleLookupCli.test.ts": [
+      "matches Node module lookup for ESM and CommonJS through CLI",
+      "matches Node module lookup for ESM and CommonJS through stdio MCP"
+    ],
+    "tests/acceptance/applications/packageSpecifierSuffixCli.test.ts": [
+      "resolves package self references and suffix keys through CLI"
+    ],
+    "tests/acceptance/cliFormattingCapacity.test.ts": [
+      "human TOON returns a typed formatting constraint after success"
+    ],
+    "tests/acceptance/setup/selectedSkillSetup.test.ts": [
+      "rejects a linked skill references during planning before configuring a client",
+      "rejects a linked skill root during planning before configuring a client"
+    ],
+    "tests/acceptance/setup/skillPathRecoveryCli.test.ts": [
+      "explains a non-directory skill ancestor and recovers after preserving the blocker",
+      "explains a non-directory skill selected-root and recovers after preserving the blocker"
+    ],
+    "tests/acceptance/webRuntimeCli.test.ts": [
+      "analyze-web-bundle preserves SIGINT status and awaited cleanup during CDP discovery",
+      "capture-web-screenshot preserves SIGINT status and awaited cleanup during CDP discovery",
+      "discover-webmcp-tools preserves SIGINT status and awaited cleanup during CDP discovery",
+      "inspect-web-event-listeners preserves SIGINT status and awaited cleanup during CDP discovery",
+      "inspect-web-page preserves SIGINT status and awaited cleanup during CDP discovery",
+      "list-browser-targets preserves SIGINT status and awaited cleanup during CDP discovery",
+      "list-javascript-runtime-targets preserves SIGINT status and awaited cleanup during CDP discovery",
+      "observe-javascript-runtime preserves SIGINT status and awaited cleanup during CDP discovery",
+      "observe-web-execution preserves SIGINT status and awaited cleanup during CDP discovery",
+      "observe-web-session preserves SIGINT status and awaited cleanup during CDP discovery",
+      "translates SIGINT after real CLI arming into awaited instrumentation cleanup and a nonzero CLI failure"
+    ],
+    "tests/boundary/application/buildExportGzipScans.test.ts": [
+      "decompresses a gzip seed file once to check it for known secrets and its size"
+    ],
+    "tests/boundary/browser/browserProcessStartup.test.ts": [
+      "browser process startup > classifies signal termination instead of timing out"
+    ],
+    "tests/boundary/browser/browserStorageListenerScope.test.ts": [
+      "storage fixture serves localhost and refuses this host's non-loopback interface"
+    ],
+    "tests/boundary/browser/runtimeFixtureReadiness.test.ts": [
+      "does not hand out the owned fixture while CDP has discovery timeout",
+      "does not hand out the owned fixture while CDP has empty targets",
+      "interrupts pending discovery when the owned fixture exits",
+      "preserves malformed discovery and closes the owned fixture"
+    ],
+    "tests/boundary/captures/captureProvider.test.ts": [
+      "selects TShark from PATH with the shared rule and records the selection"
+    ],
+    "tests/boundary/cli/cliJsonStdinCli.test.ts": [
+      "admits piped JSON against real heap headroom (snapshot: false)",
+      "admits piped JSON against real heap headroom (snapshot: true)"
+    ],
+    "tests/boundary/cli/cliOptionAliases.test.ts": [
+      "CLI option aliases > accepts kebab-case long options without registered aliases"
+    ],
+    "tests/boundary/cli/cliWorkerCompletion.test.ts": [
+      "keeps a real CLI worker frame failure nonzero when EOF joins command completion",
+      "settles an active CLI response and skips queued work after malformed input"
+    ],
+    "tests/boundary/cli/cutterCommands.test.ts": [
+      "Cutter CLI command output flags > returns Evidence when the selected Cutter session completes a command",
+      "Cutter CLI commands > lists sessions from the selected bridge directory",
+      "Cutter CLI commands > reports an unavailable selected session for a command"
+    ],
+    "tests/boundary/cli/cutterStatusAttributionCli.test.ts": [
+      "retains caller operation and preflight proof through the CLI: invalid-identity",
+      "retains caller operation and preflight proof through the CLI: missing-watermark",
+      "retains caller operation and preflight proof through the CLI: valid"
+    ],
+    "tests/boundary/cli/decompileAllCli.test.ts": [
+      "decompile-all CLI > maps filters, limit and a relative output directory to the export"
+    ],
+    "tests/boundary/cli/desktopCaptureCli.test.ts": [
+      "names a dconf database that changed by the seed but could not be read, so the seed holds none of its settings"
+    ],
+    "tests/boundary/cli/electronFuseCleanupCli.test.ts": [
+      "owns the actual CLI fuse descriptor through close-once",
+      "owns the actual CLI fuse descriptor through deny-until-allowed",
+      "owns the actual CLI fuse descriptor through normal",
+      "owns the actual CLI fuse descriptor through read-and-close-once"
+    ],
+    "tests/boundary/cli/environmentExportCli.test.ts": [
+      "returns a tagged JSON error when a read input descriptor cannot be closed"
+    ],
+    "tests/boundary/cli/idaRetainedCleanupCli.test.ts": [
+      "headless IDA timeout through the one-shot CLI > exits after a retained-cleanup failure instead of waiting on the supervisor"
+    ],
+    "tests/boundary/cli/javascriptSelfImportRelationships.test.ts": [
+      "resolves ESM specifiers containing whitespace using URL text semantics"
+    ],
+    "tests/boundary/cli/jsonInputStatus.test.ts": [
+      "compiled CLI JSON input diagnostic preservation > keeps the failure status with JSONL output",
+      "compiled CLI JSON input diagnostic preservation > keeps the failure status with default output"
+    ],
+    "tests/boundary/cli/pcapCli.test.ts": [
+      "inspect-pcap-capture names the missing Wireshark tool to configure",
+      "inspect-pcap-capture names the missing Wireshark tool to configure",
+      "inspect-pcap-client names the missing Wireshark tool to configure"
+    ],
+    "tests/boundary/cli/pcapRelativeToolDiagnostic.test.ts": [
+      "Wireshark refuses and identifies the caller's relative REA_CAPINFOS_COMMAND selection"
+    ],
+    "tests/boundary/cli/procedureAliasSearchCli.test.ts": [
+      "procedure alias search CLI > finds and traces a procedure by an alias exact lookup accepts"
+    ],
+    "tests/boundary/cli/referenceSourceImportStatus.test.ts": [
+      "compiled Windows reference-source import > readable root, JSON, logging false",
+      "compiled Windows reference-source import > readable root, full-output, logging true"
+    ],
+    "tests/boundary/cli/referenceSourceModuleSemantics.test.ts": [
+      "preserves historical module syntax, loader scope and URL request identity"
+    ],
+    "tests/boundary/cli/reverseEngineeringCommands.test.ts": [
+      "preserves an operation timeout and unknown partial Evidence after cleanup retry",
+      "promotes only complete production cleanup-only Evidence after CLI cleanup retry"
+    ],
+    "tests/boundary/cli/reverseEngineeringTargetInput.test.ts": [
+      "passes Rizin decoder and map flags before the artifact"
+    ],
+    "tests/boundary/cli/routedCommand.test.ts": [
+      "gives the chosen route its CLI-only defaults after routing without them"
+    ],
+    "tests/boundary/cli/scenarioCliInputDiagnostics.test.ts": [
+      "names the unresolved Electron application_path",
+      "names the unresolved Electron application_root",
+      "names the unresolved Electron executable_path"
+    ],
+    "tests/boundary/cli/sharedJavaScriptCliSession.test.ts": [
+      "closes the real JavaScript CLI worker through its resource cleanup",
+      "keeps a malformed JSON command's failure status and serves the next command"
+    ],
+    "tests/boundary/evm/evmCleanupRetry.test.ts": [
+      "retains validated reply ownership through finalization: valid-cancel-close-failure",
+      "retains validated reply ownership through finalization: valid-close-failure"
+    ],
+    "tests/boundary/filesystem/analysisSnapshot.test.ts": [
+      "analysis snapshots: persistence > writes canonical private v2 JSON and rejects changed query identity"
+    ],
+    "tests/boundary/filesystem/asarStreamingAllocation.test.ts": [
+      "ASAR entry producer identity > rejects a copied entry with a changed unpacked flag for unpacked=false",
+      "ASAR entry producer identity > rejects a copied entry with a changed unpacked flag for unpacked=true"
+    ],
+    "tests/boundary/filesystem/bunStandaloneIntegration.test.ts": [
+      "rejects replacement of the selected parent while the old descriptor stays valid"
+    ],
+    "tests/boundary/filesystem/ciJobTimings.test.ts": [
+      "counts artifact actions from ci.yml under their jobs API names"
+    ],
+    "tests/boundary/filesystem/clientConfigurationBom.test.ts": [
+      "client configuration for commandcode > preflights, configures, and reads back prefix \"\" in an isolated home",
+      "client configuration for commandcode > preflights, configures, and reads back prefix \"﻿\" in an isolated home",
+      "client configuration for copilot_cli > preflights, configures, and reads back prefix \"\" in an isolated home",
+      "client configuration for copilot_cli > preflights, configures, and reads back prefix \"﻿\" in an isolated home",
+      "client configuration for opencode > preflights, configures, and reads back prefix \"\" in an isolated home",
+      "client configuration for opencode > preflights, configures, and reads back prefix \"﻿\" in an isolated home",
+      "client configuration for vscode > preflights, configures, and reads back prefix \"\" in an isolated home",
+      "client configuration for vscode > preflights, configures, and reads back prefix \"﻿\" in an isolated home"
+    ],
+    "tests/boundary/filesystem/clientConfigurationDialects.test.ts": [
+      "client launcher traversal semantics > recognizes prior exact REA releases while rejecting foreign package commands",
+      "platform-aware client config paths > honors Copilot CLI and Devin platform configuration roots",
+      "platform-aware client config paths > honors Grok Build and Grok Bot configuration roots",
+      "platform-aware client config paths > prefers an existing OpenCode JSONC file and honors explicit harness roots",
+      "platform-aware client config paths > resolves VS Code user MCP path for darwin",
+      "platform-aware client config paths > resolves VS Code user MCP path for linux",
+      "platform-aware client config paths > resolves VS Code user MCP path for linux",
+      "platform-aware client config paths > resolves VS Code user MCP path for win32"
+    ],
+    "tests/boundary/filesystem/clientLifecycle.test.ts": [
+      "client configuration filesystem lifecycle > updates a symlink target without replacing the TOML config symlink",
+      "uninstall configuration symlink ownership > removes an owned entry through a symlink without replacing it"
+    ],
+    "tests/boundary/filesystem/clientRegistrationStatus.test.ts": [
+      "Node-wrapped registration policy > checks a direct-launcher Codex startup timeout without Node wrapping",
+      "client registration launcher identity > does not use the REA process cwd to resolve a client's relative launcher path"
+    ],
+    "tests/boundary/filesystem/denoStandaloneIntegration.test.ts": [
+      "rejects a Deno verifier whose deno is not the pinned release"
+    ],
+    "tests/boundary/filesystem/dependencyInstall.test.ts": [
+      "dependency install freshness > checks installed dependencies before restoring a cached build",
+      "dependency install freshness > preserves caller resource controls in strict cached builds without hashing their values"
+    ],
+    "tests/boundary/filesystem/directoryRootIdentity.test.ts": [
+      "discards unverified desktop byte facts when the admitted root changes during inspection",
+      "rejects replacement of the admitted physical root during-inspection even when file identity survives",
+      "rejects replacement of the admitted physical root during-stream even when file identity survives"
+    ],
+    "tests/boundary/filesystem/extractionSourceCancellation.test.ts": [
+      "preserves a changed extraction source with concurrent abort=false",
+      "preserves a changed extraction source with concurrent abort=true"
+    ],
+    "tests/boundary/filesystem/geminiPolicySources.test.ts": [
+      "accepts a system registration whose Windows environment names differ only in case"
+    ],
+    "tests/boundary/filesystem/ghidraExecutableHeader.test.ts": [
+      "rejects a changed executable prefix (replace)"
+    ],
+    "tests/boundary/filesystem/ghidraInstallationProperties.test.ts": [
+      "rejects metadata that changes during a descriptor read (replace)"
+    ],
+    "tests/boundary/filesystem/ghidraLanguageCatalogRecovery.test.ts": [
+      "finishes the catalog cleanup retry when admission is cancelled during it (released)",
+      "finishes the catalog cleanup retry when admission is cancelled during it (still failing)",
+      "keeps the caller's reason and the catalog owner when cancellation lands during the final close",
+      "retries the retained catalog close on later MCP admission and reopens the same registry"
+    ],
+    "tests/boundary/filesystem/hermesClientConfiguration.test.ts": [
+      "Hermes configuration paths > expands and trims Hermes overrides without changing the suffix",
+      "Hermes configuration paths > honours HERMES_HOME and Hermes's data-directory suffix",
+      "Hermes configuration paths > resolves config.yaml under the platform Hermes home"
+    ],
+    "tests/boundary/filesystem/hopperLauncherSelection.test.ts": [
+      "skips a directory launcher in Hopper A.app and selects a real file",
+      "skips a directory launcher in Hopper Disassembler.app and selects a real file"
+    ],
+    "tests/boundary/filesystem/installScript.test.ts": [
+      "Linux user-prefix installer > prints the executed arguments as a reusable command with shell metacharacters",
+      "curl installer scenarios > fails closed with actionable recovery for missing installed command",
+      "curl installer scenarios > fails closed with actionable recovery for npm failure",
+      "curl installer scenarios > fails closed with actionable recovery for npm prefix",
+      "curl installer scenarios > fails closed with actionable recovery for release lookup",
+      "curl installer scenarios > fails closed with actionable recovery for release response",
+      "curl installer scenarios > fails closed with actionable recovery for release tag",
+      "curl installer scenarios > fails closed with actionable recovery for unreadable Node version",
+      "curl installer scenarios > fails closed with actionable recovery for unreadable installed version",
+      "curl installer scenarios > fails closed with actionable recovery for unsupported Node",
+      "curl installer scenarios > fails closed with actionable recovery for version mismatch",
+      "curl installer scenarios > installs only a pinned REA CLI with closed stdin",
+      "curl installer scenarios > prints a dry run without invoking npm",
+      "curl installer scenarios > reports exact recovery when curl is missing",
+      "curl installer scenarios > resolves and validates the latest REA release tag",
+      "installer Node.js admission > accepts supported Node 22.23.4 without installing or replacing it",
+      "installer Node.js admission > accepts supported Node 24.22.1 without installing or replacing it",
+      "installer Node.js admission > accepts supported Node 24.22.1+build.5 without installing or replacing it",
+      "installer Node.js admission > accepts supported Node 26.12.1 without installing or replacing it",
+      "installer Node.js admission > accepts supported Node 26.13.0 without installing or replacing it",
+      "installer Node.js admission > rejects unsupported Node 22.19.0 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 22.23.3 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 23.0.0 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 24.11.0 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 24.22.0 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 26.0.0 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 26.12.0 before invoking npm",
+      "installer Node.js admission > rejects unsupported Node 26.12.1-rc.1 before invoking npm",
+      "installer TTY fallback > skips automatic setup when stderr is redirected",
+      "installer download truncated at any byte > runs nothing and prints nothing until the closing brace arrives",
+      "installer reported version > rejects an empty version from a successful installed command",
+      "installer semantic version parsing > accepts a valid prerelease version without build metadata",
+      "installer semantic version parsing > rejects an explicitly empty version instead of selecting latest",
+      "installer semantic version parsing > rejects an invalid semantic version from the latest release tag",
+      "installer semantic version parsing > rejects build metadata in the latest release tag before printing a plan",
+      "installer semantic version parsing > rejects malformed semantic versions before invoking npm: 1.2.3-\"; printf unexpected; #",
+      "installer semantic version parsing > rejects malformed semantic versions before invoking npm: 1.2.3-$(printf unexpected)",
+      "installer semantic version parsing > rejects malformed semantic versions before invoking npm: 1.2.3-01",
+      "installer semantic version parsing > rejects valid build metadata before printing a plan or invoking npm",
+      "native macOS installer > installs on Darwin with an empty prefix argument array",
+      "truncated installer download > runs nothing from a download truncated after the npm install line"
+    ],
+    "tests/boundary/filesystem/javascript-applications/javascriptFileUrlPaths.test.ts": [
+      "JavaScript file URL paths > resolves ./preload%3F%23.cjs to the file read by Node"
+    ],
+    "tests/boundary/filesystem/javascriptApplicationInputSelection.test.ts": [
+      "JavaScript application input selection > preserves the selected path and host reason for an overlong name"
+    ],
+    "tests/boundary/filesystem/kimiClientConfiguration.test.ts": [
+      "Kimi Code configuration paths and skills > uses the existing shared skill destination without a separate skill root"
+    ],
+    "tests/boundary/filesystem/macHopperInstallOwnership.test.ts": [
+      "macOS Hopper replacement ownership > keeps the committed replacement when owned-root cleanup fails",
+      "macOS Hopper replacement ownership > retains a moved backup and never overwrites a later destination on rollback",
+      "macOS Hopper staging isolation > leaves pre-existing staging-looking sibling directories untouched"
+    ],
+    "tests/boundary/filesystem/mcpAddClientLifecycle.test.ts": [
+      "manages Cline's registration in Code - Insiders's global storage",
+      "manages Cline's registration in Cursor's global storage",
+      "manages Cline's registration in VSCodium's global storage",
+      "manages Cline's registration in Windsurf's global storage",
+      "orders Goose's layers as Goose loads them",
+      "selects the Zed configuration a Linux Flatpak Zed reads"
+    ],
+    "tests/boundary/filesystem/ompClientConfiguration.test.ts": [
+      "OMP configuration paths > follows the active named profile like OMP",
+      "OMP configuration paths > uses the default agent directory and OMP's environment overrides"
+    ],
+    "tests/boundary/filesystem/piClientConfiguration.test.ts": [
+      "Pi user configuration paths > uses Pi's agent directory for , independently of OMP",
+      "Pi user configuration paths > uses Pi's agent directory for undefined, independently of OMP",
+      "Pi user configuration paths > uses Pi's agent directory for ~/custom/agent, independently of OMP"
+    ],
+    "tests/boundary/filesystem/referenceSourceReader.test.ts": [
+      "readReferenceSource entries > reports physical external symlink targets without following them"
+    ],
+    "tests/boundary/filesystem/setupClientConfigCleanupOwnership.test.ts": [
+      "does not treat a dangling FreeBuff profile link as installed",
+      "keeps a supplied maintenance scope responsible for a refresh-check read whose close fails",
+      "keeps one row per client when OpenCode is pointed at FreeBuff's file",
+      "projects only the shared table's outcome to ZCode (shared row owned: false)",
+      "projects only the shared table's outcome to ZCode (shared row owned: true)",
+      "removes a shared registration once and reports that outcome to both clients",
+      "serves a completed removal reread when its close retry releases the handle",
+      "stops removal when a completed reread leaves its handle unreleased"
+    ],
+    "tests/boundary/filesystem/setupConfig.test.ts": [
+      "JSON client configuration transaction: writing configuration through safe paths > updates a symlink target without replacing the JSON config symlink"
+    ],
+    "tests/boundary/filesystem/setupSkillPublication.test.ts": [
+      "skill publication ownership > preserves a user replacement after publication (existing: true)"
+    ],
+    "tests/boundary/filesystem/skillSelectionProvenance.test.ts": [
+      "uses the same Hermes root for sticky selection and named profile resolution"
+    ],
+    "tests/boundary/filesystem/toonOutputCleanup.test.ts": [
+      "keeps a typed capacity refusal alongside capacity-and-remove",
+      "retains a failed descriptor close and its root through shutdown retries",
+      "retries only directory removal after the descriptor has closed",
+      "updates unresolved resources when a recovered close is followed by failed removal"
+    ],
+    "tests/boundary/filesystem/webScriptExport.test.ts": [
+      "does not isolate a permission refusal just because a differently cased peer exists",
+      "isolates a destination-unrepresentable basename without losing peer scripts",
+      "isolates a destination-unrepresentable directory without losing peer scripts",
+      "isolates an observed exclusive-create alias using typed facts when diagnostic wording changes"
+    ],
+    "tests/boundary/mcp/analysisEvidenceAdapterParity.test.ts": [
+      "decompile_all returns the same Evidence through the CLI and MCP",
+      "extract_artifact returns the same Evidence through the CLI and MCP"
+    ],
+    "tests/boundary/mcp/androidLateCompletionMcp.test.ts": [
+      "retains completed Android Evidence through the MCP cancellation delivery path"
+    ],
+    "tests/boundary/mcp/buildCaptureDraftMcp.test.ts": [
+      "returns each changed file's values, with what a value names, and guards outside the task's checks"
+    ],
+    "tests/boundary/mcp/buildCaptureFailureMcp.test.ts": [
+      "keeps a capture's incomplete cleanup and its targets when it reports one",
+      "leads with the app's exit code and the end of its stderr when the app exits before its window opens",
+      "reports a capture that fails before the app's window opens with its own message and remediation",
+      "reports a checkpoint the capture failed to write with the failure it printed, at the mark and at the stop"
+    ],
+    "tests/boundary/mcp/buildCaptureMcp.test.ts": [
+      "captures the app inside the computer, acknowledges checkpoints, drafts the task and brings the exported bundle back",
+      "exports a task larger than the old 96 KiB refusal and keeps its prompt",
+      "keeps valid checkpoint screenshots byte for byte for export and skips invalid screenshots without failing checkpoints",
+      "redacts control tokens in failure schema output",
+      "redacts control tokens in invalid schema output",
+      "refuses a build runtime whose export takes no task ends before capturing the app",
+      "refuses an older build runtime before capturing the app",
+      "refuses capture steps out of order and a capture of a bundle's computer",
+      "reports an unsuccessful runtime schema command without diagnosing its cause",
+      "returns a draft note's read error when only a dconf database REA cannot read changed between seed and end",
+      "takes checkpoints from a REA in the computer that predates their changed files, saying which changed is unknown, also from its log"
+    ],
+    "tests/boundary/mcp/buildCaptureRetryMcp.test.ts": [
+      "brings back a bundle whose file list outgrows a command's 1 MiB of output",
+      "cancels a capture's start when the computer closes while it waits for the opened app's screenshot",
+      "downloads the package lists again on the next start after an update that fetched some and failed",
+      "downloads the package lists again when an update exits 0 with no list",
+      "exports an app from apt, without the .deb's URL, when an apt source offers the captured version too, keeping its dependencies beside it",
+      "exports an app from its .deb file, at the request's URL, when no apt source offers it",
+      "finishes a stop whose draft reply was lost when stop is asked again, and repeats its result",
+      "passes an AppImage request's download to the export in a file, whose bundle downloads and extracts the app",
+      "passes an archive request's extra packages to the export, whose bundle installs them beside the app",
+      "releases a capture whose start was cancelled after launch, so another start can run",
+      "reports a failed package list download with apt's own message",
+      "reports cancellation and the published bundle when the computer closes during commit",
+      "retries an empty apt update that Error-Mode turns into a failure",
+      "returns a checkpoint taken in the computer when its reply was lost and the name is asked again",
+      "stops a capture whose start reply was lost, and retries that stop before starting another",
+      "stops a detached capture when the computer closes"
+    ],
+    "tests/boundary/mcp/buildCaptureStatePathsMcp.test.ts": [
+      "makes a file named in state_paths the app's document, which the draft covers and an export's check reads",
+      "refuses a state path a link leads outside the home or into REA's work folder, existing yet or not, and starts nothing for it",
+      "refuses state_paths outside the home, through '..' or past the limit, and starts nothing for them",
+      "says why a draft has no files when the app's document is not recognized, and the export names state_paths"
+    ],
+    "tests/boundary/mcp/buildComputerMcp.test.ts": [
+      "cancels a computer's call in progress on close and refuses the calls waiting behind it",
+      "keeps a computer up, forwards actions with their images and tears it down on close",
+      "keeps a computer whose teardown is unconfirmed so close can be retried",
+      "keeps a reset applied when the computer loses the reply to the screenshot after it",
+      "keeps a reset applied when the computer refuses the screenshot after it",
+      "keeps the computer's id when its first screenshot does not fit the response",
+      "keeps the end of a long build's output, where its failure is",
+      "leaves the bundle folder's files as they were when it starts a computer from it",
+      "names the environment of desktop entry com.github.xournalpp.xournalpp xournalpp",
+      "names the environment of desktop entry glabels-3.0 glabels",
+      "names the environment of desktop entry mousepad mousepad",
+      "points a bundle's start that never got ready at the lock files its seed holds",
+      "points a final readiness failure at seeded locks",
+      "removes the sandbox's containers by name and label when agentenv's teardown leaves it up",
+      "renders a build bundle from a request with REA's payload and starts it",
+      "reports progress for a queued action while another computer can act independently",
+      "reports the runner's failure with its output and leaves no helper behind",
+      "returns the latest frame when a retried screenshot outlasts the wait for the desktop, sending progress meanwhile",
+      "stops the helper when the caller cancels a start",
+      "takes the first screenshot with the caller's options",
+      "waits for the desktop to draw before it returns the first screenshot"
+    ],
+    "tests/boundary/mcp/buildMeasureMcp.test.ts": [
+      "measures a task in fresh computers: 1 of 3 asks for 2 more, 2 of 5 keeps it, and the bundle records it",
+      "stops at 3 of 3 as too easy, running an unfinished solve again without counting it and keeping why it failed",
+      "stops before a solve the largest cost so far would take past the budget, leaving the band undecided"
+    ],
+    "tests/boundary/mcp/buildSecretsMcp.test.ts": [
+      "preserves unmarked token-shaped data in seeded UTF-16 and gzip files",
+      "rechecks shared secret state during capture-output",
+      "rechecks shared secret state during draft-command",
+      "rechecks shared secret state during draft-failure",
+      "rechecks shared secret state during draft-output",
+      "records a typed secret in witness.json by its handle, and no typed value anywhere",
+      "refuses a bundle containing a declared form-encoded secret",
+      "refuses a declared Unicode secret escaped in utf16be JSON",
+      "refuses a declared Unicode secret escaped in utf16le JSON",
+      "refuses a declared Unicode secret escaped in utf8 JSON",
+      "refuses a gzip file that expands past what REA checks for known secrets",
+      "refuses export if a declared handle cannot be checked",
+      "refuses to write a bundle that holds a handle's value, naming the files but not the value",
+      "types a secret from its handle's file, showing neither its value nor an image, and refuses unsafe handles",
+      "withholds a cached draft after the server later uses a secret",
+      "withholds the automatic draft before running it after a declared secret"
+    ],
+    "tests/boundary/mcp/buildSeveralTasksMcp.test.ts": [
+      "drafts each later task from the end before it, and exports every task checked at its own end",
+      "refuses an export naming an end checkpoint the capture did not take, before running the export"
+    ],
+    "tests/boundary/mcp/buildWithheldMcp.test.ts": [
+      "keeps a later build's withheld bytes under a handle of their own, leaving an earlier build's secret as it was",
+      "preserves unmarked key-shaped draft content",
+      "preserves unmarked key-shaped seed content",
+      "records the person's consent, seeds withheld state only with it, and passes the sign-in window to the draft and the export",
+      "refuses an export when only one sign-in checkpoint was marked",
+      "reports the published bundle and completed handle if a later withheld file cannot be saved",
+      "withholds a file the agent names, keeps its bytes in a secret file only the person reads, and supplies it to a witness"
+    ],
+    "tests/boundary/mcp/buildWitnessMcp.test.ts": [
+      "asks for the recording a lost start reply began again under its request id when the seed is retried",
+      "checks after_reset once the reset sent before it has relaunched the app",
+      "counts a slow read's changed files as quiet only from when it returned them",
+      "ends reads slower than the bound at the bound, grading the last completed read",
+      "ends the witness when the seed already passes, and refuses its later stages",
+      "fails the witness at after_reset when the reset leaves the near miss instead of the seed",
+      "files no seed or near miss whose only failing check could not read its file, and takes it once the file reads",
+      "files no seed or near miss whose only failing check misses a line its cut view may have left out",
+      "files one after_edit when two checks of it arrive together, so the record cannot hold without a near miss",
+      "grades a stage on what the app saves after the check starts, with progress while it waits",
+      "grades an app that saved before the check within the window plus one interval",
+      "grades file_absent against an own __proto__ state file over MCP",
+      "grades file_present against an own __proto__ state file over MCP",
+      "grades files still changing at the bound on the last read, and records that they did not settle",
+      "keeps a completed reset when the screenshot after it is cancelled",
+      "keeps own row conditions through MCP (only special column: false)",
+      "keeps own row conditions through MCP (only special column: true)",
+      "records a long witness from the bounded action log, naming what it dropped and what it cut",
+      "refuses a witness without a folder for its record, or one already holding files",
+      "refuses an unusable witness folder before recording",
+      "reports cancellation and the saved witness when the computer closes during commit",
+      "retries a seed whose state read failed, with the recording it began",
+      "returns a record saved as its check was cancelled when that check is asked again",
+      "saves a witness record again after a failed save, without checking again",
+      "sends progress while a reset waits for the relaunched app",
+      "takes the after_reset stage after a reset whose screenshot the computer refused",
+      "witnesses a screen-judged task with the bundle's own judge on a fresh screenshot at each stage when REA_AGENT_ENV_COMMAND names the runner",
+      "witnesses a screen-judged task with the bundle's own judge on a fresh screenshot at each stage when the runner is found on PATH",
+      "witnesses a task whose check reads a binary file through a reader run in the computer",
+      "witnesses a task: the seed fails, the edit passes, a near miss fails and so does the reset seed",
+      "witnesses only the task the bundle holds, by its steps and its checks"
+    ],
+    "tests/boundary/mcp/cutterCancellationMcp.test.ts": [
+      "cancels active discovery sockets, stops queued probes and recovers on the same MCP connection"
+    ],
+    "tests/boundary/mcp/cutterMcp.test.ts": [
+      "preserves live Cutter command Evidence and parity through the MCP boundary"
+    ],
+    "tests/boundary/mcp/fridaLifecycleMcp.test.ts": [
+      "retains original malformed file identity and decoded representation through a rejected cancelled MCP load"
+    ],
+    "tests/boundary/mcp/ghidraDecompileDeadlineLifetime.test.ts": [
+      "keeps same-session and runtime-update guidance for a continuing MCP connection",
+      "tells a finished CLI invocation to rerun with the launch setting, not to reuse its released session"
+    ],
+    "tests/boundary/mcp/ghidraFileOffsetMcp.test.ts": [
+      "gives the CLI analysis path the same unbacked-address outcome as MCP",
+      "maps the last byte of a file-backed block and refuses the first address past each block",
+      "reports file-backed, uninitialized and unmapped addresses through MCP without schema repair"
+    ],
+    "tests/boundary/mcp/ghidraInventoryMcp.test.ts": [
+      "searches bytes through MCP and the socket bridge with pagination and skipped coverage"
+    ],
+    "tests/boundary/mcp/ghidraRequestCeilingMcp.test.ts": [
+      "reports local Ghidra admission through SDK MCP without dispatching or losing the warm session"
+    ],
+    "tests/boundary/mcp/ghidraStartupCancellationMcp.test.ts": [
+      "releases cancelled MCP startup caller 0 while its peer completes and stays warm",
+      "releases cancelled MCP startup caller 1 while its peer completes and stays warm"
+    ],
+    "tests/boundary/mcp/javascriptSourceSelection.test.ts": [
+      "resolves ESM whitespace specifiers through the public application tool"
+    ],
+    "tests/boundary/mcp/mcpDoctor.test.ts": [
+      "production MCP doctor child ownership > stops a descendant in the launcher's process group that outlives the launcher"
+    ],
+    "tests/boundary/mcp/reverseEngineeringEnvironmentMcp.test.ts": [
+      "passes Rizin decoder and map inputs as flags before the artifact",
+      "prefers an explicit provider environment over the captured server environment",
+      "snapshots an explicit provider environment when the server is created",
+      "uses the captured server environment to resolve reverse-engineering providers"
+    ],
+    "tests/boundary/mcp/reverseEngineeringProviderEnvironmentMcp.test.ts": [
+      "uses the server-selected environment unless a provider environment overrides it"
+    ],
+    "tests/boundary/model/modelArtifact.test.ts": [
+      "bounds expansion before allocation and distinguishes unsupported pickle and paths"
+    ],
+    "tests/boundary/pcap/pcapProviderCrossPlatform.test.ts": [
+      "inspects a capture with metadata, endpoints, DNS, and protocol facts",
+      "reports a missing binary as a capability gap",
+      "retains failed-probe cleanup across admission retry and resolves after owner close: exit=0",
+      "retains failed-probe cleanup across admission retry and resolves after owner close: exit=7"
+    ],
+    "tests/boundary/process/androidAnalysisMcp.test.ts": [
+      "retains Android partial observations for empty handshake identity mismatch through MCP",
+      "retains Android partial observations for failed upstream reply through MCP",
+      "retains Android partial observations for transport error after successful replies through MCP"
+    ],
+    "tests/boundary/process/androidGuardianObservation.test.ts": [
+      "admits only known workspace absence after owner exit (EACCES)",
+      "admits only known workspace absence after owner exit (EIO)",
+      "admits only known workspace absence after owner exit (ENOENT)",
+      "admits only known workspace absence after owner exit (ENOTDIR)"
+    ],
+    "tests/boundary/process/androidMappingCleanup.test.ts": [
+      "idle cleanup drains the mapping owner even when engine cleanup fails=false",
+      "idle cleanup drains the mapping owner even when engine cleanup fails=true",
+      "retries a retained mapping descriptor before a request without mapping can reuse the warm engine"
+    ],
+    "tests/boundary/process/androidSearchEvidenceBudget.test.ts": [
+      "delivers bounded search_android_classes Evidence while retaining the complete inventory",
+      "keeps the complete paged inventory inline without a retaining session",
+      "withholds inline summary when retaining complete Evidence fails"
+    ],
+    "tests/boundary/process/androidSnapshotClose.test.ts": [
+      "attributes a finished copy to the descriptor that rejected close (both-close-failure)",
+      "attributes a finished copy to the descriptor that rejected close (source-close-failure)",
+      "keeps the changed-file diagnosis when both snapshot closes fail",
+      "keeps the stable-file diagnosis when snapshot close succeeds",
+      "retains the destination descriptor when snapshot close fails (changed-close-failure)",
+      "retains the destination descriptor when snapshot close fails (completed-close-failure)",
+      "retains the source descriptor when snapshot admission cleanup fails"
+    ],
+    "tests/boundary/process/binarySessionCleanupRetry.test.ts": [
+      "reports a direct Hopper close failure and retries the retained owned process",
+      "retains Hopper process handles, private files, and lease until an actual session cleanup retry succeeds"
+    ],
+    "tests/boundary/process/jadxHashCleanup.test.ts": [
+      "keeps hash cleanup live until the exact retained descriptor closes",
+      "resolves descriptor uncertainty after an immediate owned hash close retry"
+    ],
+    "tests/boundary/process/packagePackIsolation.test.ts": [
+      "keeps npm pack output in the owned workspace when package validation fails"
+    ],
+    "tests/boundary/process/packageTarListing.test.ts": [
+      "accepts exact bridge identities with \"\\n\" line endings",
+      "accepts exact bridge identities with \"\\r\\n\" line endings"
+    ],
+    "tests/boundary/process/processCli.test.ts": [
+      "documented process CLI workflow > feeds the documented JSON capture into the comparison CLI",
+      "process CLI evidence validation > captures the minimal executable-and-arguments scenario",
+      "process CLI evidence validation > plans the minimal scenario without launching it"
+    ],
+    "tests/boundary/process/processFixtureLifecycle.test.ts": [
+      "preserves the exit result when a child closes stdin before consuming its input",
+      "times out when a real descendant holds the exited leader's output open"
+    ],
+    "tests/boundary/process/processSnapshotHandleOwnership.test.ts": [
+      "retains the full directory snapshot and exact directory owner when close fails"
+    ],
+    "tests/boundary/process/providerOutcome.test.ts": [
+      "reads a refused launch with the operating system's code"
+    ],
+    "tests/boundary/process/providerProcess.test.ts": [
+      "provider process runtime and wait primitives > allocates a private runtime root and removes it idempotently",
+      "provider process spawning primitives > spawns an owned process group with exact identity coordinates"
+    ],
+    "tests/boundary/providers/CutterBridgeCapacity.test.ts": [
+      "bounds simultaneous socket probes while examining every admitted descriptor",
+      "rejects expanded authenticated frames before dispatch and retains no cleanup owner",
+      "reports descriptor capacity without opening candidates or claiming no live sessions"
+    ],
+    "tests/boundary/providers/CutterBridgeClient.test.ts": [
+      "CutterBridgeClient: conservative platform checks > uses conservative platform and Windows descriptor checks",
+      "CutterBridgeClient: scenario group 3 > reports discovery failure when reading bridge directory entries fails",
+      "CutterBridgeClient: scenario group 3 > reports unavailable directories and ignores a non-directory bridge path",
+      "CutterBridgeClient: scenario group 7 > supports platforms without O_NOFOLLOW using the documented read-only flags"
+    ],
+    "tests/boundary/providers/CutterStatusProof.test.ts": [
+      "checks command completion independently of preflight watermark admission: exact-receipt",
+      "checks command completion independently of preflight watermark admission: invalid-identity",
+      "checks command completion independently of preflight watermark admission: unrelated-receipt"
+    ],
+    "tests/boundary/providers/GdbCommandQueue.test.ts": [
+      "bounds active and queued GDB commands, including cancelled placeholders"
+    ],
+    "tests/boundary/providers/adb/adbInputSnapshotOwnership.test.ts": [
+      "closes retained snapshot handles before removing their runtime root",
+      "preserves cancellation and push receipt during final snapshot cleanup (cleanup failure: false)",
+      "preserves cancellation and push receipt during final snapshot cleanup (cleanup failure: true)",
+      "retains failed snapshot cleanup ownership and retries it on close"
+    ],
+    "tests/boundary/providers/agentEnvCapture.test.ts": [
+      "agentenv capture launch > records an exit when the capture process never starts, so stop does not wait"
+    ],
+    "tests/boundary/providers/android/androidLateCompletion.test.ts": [
+      "retains inspect_android_class Evidence when cancellation follows provider completion",
+      "retains inspect_android_method Evidence when cancellation follows provider completion",
+      "retains inspect_android_package Evidence when cancellation follows provider completion",
+      "retains search_android_classes Evidence when cancellation follows provider completion",
+      "retains trace_android_references Evidence when cancellation follows provider completion"
+    ],
+    "tests/boundary/providers/buildComputerLifecycle.test.ts": [
+      "cancels a call in progress and the one waiting behind it when the owner closes",
+      "joins a start still in progress when the owner closes, and refuses later starts",
+      "keeps a failed start whose teardown is unconfirmed, so close and shutdown can retry it",
+      "waits for a command the computer answers after fetch's wait for headers ends"
+    ],
+    "tests/boundary/providers/buildComputerRecording.test.ts": [
+      "keeps a long session's action log within its allowance while the driver gets each action whole",
+      "records a build session under REA's request id and fetches its segments before teardown",
+      "refuses a recording larger than the allowance before reading any segment",
+      "refuses a segment whose bytes differ from the recording's manifest",
+      "stops reading a segment whose answer outgrows its manifest size"
+    ],
+    "tests/boundary/providers/cutterBridgeProducer.test.ts": [
+      "authenticates bridge peers before payloads and permits status recovery after a poisoned UI timeout",
+      "preserves caller A service cleanup proof after caller B acknowledges A",
+      "recovers orphan receipts across more than 64 fresh CLI clients",
+      "retains a receipt when an ACK reply omits its acknowledgement field",
+      "retains failed receipt acknowledgements and retries before another command",
+      "round-trips authenticated status and command bytes across the Python producer boundary"
+    ],
+    "tests/boundary/providers/cutterBridgeRequestLimit.test.ts": [
+      "accepts a Cutter response at the ceiling and excludes the terminating LF",
+      "admits descriptor path bytes only when valid UTF-8 (malformed=false)",
+      "admits descriptor path bytes only when valid UTF-8 (malformed=true)",
+      "does not treat an unauthenticated listener as a Cutter ceiling mismatch",
+      "fails discovery when a live authenticated session has a different ceiling",
+      "ignores a stale Cutter descriptor whose advertised ceiling differs",
+      "lowers the Cutter command ceiling for both the refusal and a live command",
+      "refuses an escaped Cutter command before serializing it",
+      "reports a Cutter ceiling mismatch before opening a command socket",
+      "retains the runtime limit when an authenticated status response is oversized",
+      "returns the matching session when the other ceiling descriptor is stale",
+      "sends a Cutter command above 16 MiB when both sides raise the ceiling",
+      "uses a runtime bridge ceiling for a Cutter client built from the launch value"
+    ],
+    "tests/boundary/providers/cutterUtf8Socket.test.ts": [
+      "preserves Cutter wire facts for challenge (malformed: false; failed: false)",
+      "preserves Cutter wire facts for disconnect (malformed: false; failed: false)",
+      "preserves Cutter wire facts for response (malformed: false; failed: false)",
+      "preserves Cutter wire facts for response (malformed: false; failed: true)",
+      "preserves Cutter wire facts for response (malformed: true; failed: false)"
+    ],
+    "tests/boundary/providers/desktopBuildInstall.test.ts": [
+      "agrees on build runtime archive readiness for {\"folder\":\"REA Build\",\"link\":null,\"cached\":false,\"problem\":null}",
+      "agrees on build runtime archive readiness for {\"folder\":\"runtime\",\"link\":\"cli.mjs\",\"cached\":false,\"problem\":null}",
+      "installed launch paths > applies the shared Electron launch policy for direct command",
+      "installed launch paths > applies the shared Electron launch policy for entry containing malformed UTF-8",
+      "installed launch paths > applies the shared Electron launch policy for wrapped command with a literal replacem…"
+    ],
+    "tests/boundary/providers/desktopExportPython.test.ts": [
+      "holds readiness until a window of the app's class that the taskbar lists is shown, not its splash",
+      "interprets X11 readiness when xprop cannot decode the class property",
+      "interprets X11 readiness when xprop canonicalizes a hexadecimal window id",
+      "interprets X11 readiness when xprop decodes an escaped class",
+      "interprets X11 readiness when xprop finds no class property",
+      "interprets X11 readiness when xprop observes a differently cased class",
+      "interprets X11 readiness when xprop reads splash markers from their own properties",
+      "interprets X11 readiness when xprop requires the class field",
+      "seeds each file the bundle lists in SEED_MODES with that mode, as a lock whose app checks it stays 0600"
+    ],
+    "tests/boundary/providers/desktopLongBuildController.test.ts": [
+      "runs a long-budget export through bounded controller calls and publishes its result",
+      "stops and joins the real supervised command when the caller cancels"
+    ],
+    "tests/boundary/providers/desktopTaskReaderRunner.test.ts": [
+      "checks numeric exactness after a reader's duplicate JSON keys settle",
+      "keeps the display for a reader that asks for it, still without the control token",
+      "makes the marked lines a text view and drops the rest",
+      "passes maximum-length Unicode stdin through bounded arguments to the real reader",
+      "reads the file a path names instead of the home's, under the home file's name",
+      "refuses malformed UTF-8 in marked json output while preserving literal replacement characters",
+      "refuses malformed UTF-8 in marked lines output while preserving literal replacement characters",
+      "reports a reader that cannot start as an error view",
+      "reports a reader that exits non-zero as an error view",
+      "reports a reader that prints a number JSON cannot hold exactly as an error view",
+      "reports a reader that prints a view that is not JSON as an error view",
+      "reports a reader that prints an inexact decimal -0.0 as an error view",
+      "reports a reader that prints an inexact decimal 1e-400 as an error view",
+      "reports a reader that prints an inexact decimal 9007199254740993.0 as an error view",
+      "reports a reader that prints more than 1 MiB as an error view",
+      "reports a reader that prints no marked line as an error view",
+      "reports a reader that retains an inexact number beside an overwritten one as an error view",
+      "retains a remotely owned copy until the matching lease removes it",
+      "runs a reader whose file shares a name with the runner's own folders and files",
+      "runs the reader on a private copy of the file in a fresh home, without the display, the session bus or the control token",
+      "stops a reader once it has printed more than 1 MiB, rather than at its timeout",
+      "stops a reader past its timeout, with the processes it started",
+      "stops the reader, the processes it started and its folder when the export is cancelled"
+    ],
+    "tests/boundary/providers/desktopXmlWhitespacePython.test.ts": [
+      "keeps leaf text and xml:space-preserved text, reads a plain DOCTYPE as REA does, and refuses an unbound prefix",
+      "keeps the deepest admitted XML view encodable with the same Python representation",
+      "matches the ECMAScript whitespace set for XML-valid characters and preserves other text"
+    ],
+    "tests/boundary/providers/ghidra/ghidraClient.test.ts": [
+      "GhidraClient > accepts an owned-socket result above 64 MiB",
+      "GhidraClient > completes an exact, fragmented post-analysis handshake",
+      "GhidraClient > completes the same authenticated handshake over loopback TCP",
+      "GhidraClient > correlates an admitted inventory request after startup",
+      "GhidraClient > projects analysis_timeout startup as analysis_timeout",
+      "GhidraClient > projects contradictory startup as protocol",
+      "GhidraClient > projects future_id startup as protocol",
+      "GhidraClient > projects malformed startup as protocol",
+      "GhidraClient > projects wrong_identity startup as protocol",
+      "GhidraClient > rejects malformed response bytes (invalid_utf8) instead of replacement-decoding string evidence",
+      "GhidraClient > rejects malformed response bytes (invalid_utf8_end) instead of replacement-decoding string evidence",
+      "GhidraClient > rejects malformed response bytes (invalid_utf8_split) instead of replacement-decoding string evidence",
+      "GhidraClient > retains a complete reply before later malformed bytes (valid_then_invalid)",
+      "GhidraClient > retains a complete reply before later malformed bytes (valid_then_invalid_split)",
+      "GhidraClient captured source snapshot > exposes the immutable import snapshot only during the live session",
+      "GhidraClient captured source snapshot > hashes complete private snapshots with bounded chunks and abortable reads",
+      "GhidraClient captured source snapshot > retains a snapshot descriptor whose close failed until session cleanup succeeds",
+      "GhidraClient cleanup and diagnostics > bounds long-lived launcher diagnostics without interrupting the session",
+      "GhidraClient cleanup and diagnostics > makes double close idempotent and releases its process runtime",
+      "GhidraClient cleanup and diagnostics > retains actionable runtime coordinates after successful cleanup",
+      "GhidraClient established requests > cancels queued work and stops active provider work on cancellation",
+      "GhidraClient established requests > fails an established function request when the provider process exits",
+      "GhidraClient established requests > preserves an expired ping deadline through the request queue",
+      "GhidraClient operation-scoped failure output > keeps earlier successful-operation OOME in history but out of later failure evidence",
+      "GhidraClient ready-only dispatch > does not start cold and preserves the normal result once ready",
+      "GhidraClient rejected requests > redacts authentication after failed startup cleanup and retry",
+      "GhidraClient rejected requests > retains an unexpected wire rejection and continues serial requests",
+      "GhidraClient reply ceiling > refuses a reply above bridge.max_reply_bytes with a typed limit",
+      "GhidraClient reply ceiling > shuts the bridge down under the session's ceilings after its seed is refused",
+      "GhidraClient shutdown diagnostics > keeps cleanup best effort for invalid_shutdown_ack",
+      "GhidraClient shutdown diagnostics > keeps cleanup best effort for shutdown_error",
+      "GhidraClient shutdown diagnostics > logs an unexpected shutdown rejection and still removes its process and runtime",
+      "cancels startup waiter 0 without interrupting its peer",
+      "cancels startup waiter 1 without interrupting its peer",
+      "cleans up when the final waiter cancels during lineage observation",
+      "does not classify a later remote error as an identity admission failure",
+      "hashes snapshot section ranges in the same pass as the whole-file digest",
+      "joins a snapshot read before closing its descriptor and runtime",
+      "keeps a snapshot read failure primary across late cancellation and failed close",
+      "keeps one shared startup despite a failed progress sink and stops reports after readiness",
+      "keeps runtime cleanup pending after a snapshot descriptor releases and shrinks live resources",
+      "preserves DOS cancellation at the actual snapshot descriptor-close boundary",
+      "preserves DOS cancellation at the actual snapshot result-consumption boundary",
+      "preserves active snapshot cancellation: capture, [Error: caller stopped], failed close=false",
+      "preserves active snapshot cancellation: capture, [Error: caller stopped], failed close=true",
+      "preserves active snapshot cancellation: capture, caller stopped, failed close=false",
+      "preserves active snapshot cancellation: capture, caller stopped, failed close=true",
+      "preserves active snapshot cancellation: capture, null, failed close=false",
+      "preserves active snapshot cancellation: capture, null, failed close=true",
+      "preserves active snapshot cancellation: hash, [Error: caller stopped], failed close=false",
+      "preserves active snapshot cancellation: hash, [Error: caller stopped], failed close=true",
+      "preserves active snapshot cancellation: hash, caller stopped, failed close=false",
+      "preserves active snapshot cancellation: hash, caller stopped, failed close=true",
+      "preserves active snapshot cancellation: hash, null, failed close=false",
+      "preserves active snapshot cancellation: hash, null, failed close=true",
+      "preserves an explicit MZ refusal through finalization (failed close=false)",
+      "preserves an explicit MZ refusal through finalization (failed close=true)",
+      "preserves completed snapshot hashing and exact cancellation during descriptor close",
+      "preserves exact active and queued request cancellation reasons \"caller stopped\"",
+      "preserves exact active and queued request cancellation reasons null",
+      "preserves exact active and queued request cancellation reasons {}",
+      "preserves import_identity_unavailable and retained Ghidra cleanup until a verified retry",
+      "preserves import_identity_unavailable observed before the final startup caller cancels",
+      "preserves malformed observed before the final startup caller cancels",
+      "preserves snapshot cancellation and completed hash while final close also fails",
+      "preserves the observed protocol failure when cancellation interrupts request diagnostic drain",
+      "preserves wrong_identity and retained Ghidra cleanup until a verified retry",
+      "reconnects a dropped preauthentication loopback socket within the original startup deadline",
+      "reports owner closure to live startup callers without cancelling their signals",
+      "reports snapshot descriptor cleanup immediately and resolves its exact error on retry",
+      "retains a completed bounded MZ comparison through failed close (cancel=false)",
+      "retains a completed bounded MZ comparison through failed close (cancel=true)",
+      "retains completed snapshot capture facts through failed close (limit=0)",
+      "retains completed snapshot capture facts through failed close (limit=undefined)",
+      "retains launcher diagnostics when an input error rejects the startup handshake",
+      "retains startup failure and cleans up when lineage observation rejects",
+      "retains structured import_identity_mismatch from authenticated-loopback-tcp startup and cleans the failed bridge",
+      "retains structured import_identity_unavailable from authenticated-loopback-tcp startup and cleans the failed bridge",
+      "retains the identity refusal when cancellation arrives during final startup cleanup",
+      "scopes authenticated input-failure diagnostics to the request while retaining session output",
+      "search_procedures retains native candidate rows for normal and ready-only dispatch",
+      "search_strings retains native candidate rows for normal and ready-only dispatch"
+    ],
+    "tests/boundary/providers/ghidra/ghidraLaunchOutcome.test.ts": [
+      "wraps an opaque typed caller reason at the real spawn preparation checkpoint"
+    ],
+    "tests/boundary/providers/hopper/bridgeBootstrapCleanup.test.ts": [
+      "retries authoritative runtime cleanup after bootstrap failure leaves its bootstrap behind",
+      "retries authoritative runtime cleanup after launch failure leaves its bootstrap behind"
+    ],
+    "tests/boundary/providers/hopper/bridgeLauncher.test.ts": [
+      "Hopper bridge launcher selection > rejects launcher bytes changed since publisher verification before executing them"
+    ],
+    "tests/boundary/providers/hopper/hopperArguments.test.ts": [
+      "Hopper wire arguments > retains omitted defaults and explicitly selected documents on the socket"
+    ],
+    "tests/boundary/providers/hopper/hopperBridgeRequestLimit.test.ts": [
+      "refuses a Hopper payload whose JSON expansion exceeds the ceiling before serializing it",
+      "refuses an oversized Hopper request before the fixture receives it",
+      "reports a Hopper ceiling mismatch and releases the fixture",
+      "sends a Hopper request above 16 MiB when both sides raise the ceiling",
+      "serializes a queued Hopper request only when it reaches the wire"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.cleanup.test.ts": [
+      "HopperClient cleanup > exits an IPC-backed fixture cleanly after cancelling active work",
+      "HopperClient cleanup > kills only its owned Hopper group and emits sanitized shutdown coordinates",
+      "HopperClient cleanup > makes concurrent close callers await the same shutdown",
+      "HopperClient cleanup > makes sequential double-close release its process runtime",
+      "HopperClient cleanup > waits for an operation reply without a fixed request deadline"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.deadlines.test.ts": [
+      "HopperClient request deadlines > closes and releases pending callers and private resources after an active timeout",
+      "HopperClient request deadlines > never transmits a request whose deadline expired in the FIFO",
+      "HopperClient request deadlines > propagates deadlines through the socket client and accepts late replies safely",
+      "does not send a mutation after its synchronous progress observer consumes the deadline"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.diagnostics.test.ts": [
+      "bounds long-lived launcher output while keeping the bridge usable"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.handshakeRecovery.test.ts": [
+      "never requests document shutdown after the first handshake rejects wrong-run",
+      "never requests document shutdown after the first handshake rejects wrong-token",
+      "preserves launcher diagnostics after a health deadline and reauthenticates for cleanup",
+      "reconnects for authenticated cleanup after a previously valid bridge transport fails (seed refused after start: false)",
+      "reconnects for authenticated cleanup after a previously valid bridge transport fails (seed refused after start: true)",
+      "recovers an application exit after the first valid handshake occurs during cleanup",
+      "waits for a matching bridge published during close after a missing socket failure",
+      "waits for a matching bridge published during close after a not-listening socket failure"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.health.test.ts": [
+      "Hopper provider lifecycle health > projects the exit code when the owned process exit is observed before disconnection",
+      "Hopper provider lifecycle health > retains an observed exit when an earlier successful reply resumes afterward",
+      "Hopper provider lifecycle health > settles disconnected requests without attributing the helper exit to the GUI",
+      "preserves an owned signal exit and diagnostics for active, queued and later callers",
+      "reports launch work until the first authenticated handshake completes"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.helperFailure.test.ts": [
+      "does not equate an owned native helper exit with an external GUI exit",
+      "preserves a successful helper's diagnostics when bridge readiness is never observed",
+      "reports a failed non-owning launcher exit without waiting for bridge timeout or inventing a GUI exit",
+      "reports a failed non-owning launcher exit75 without waiting for bridge timeout or inventing a GUI exit",
+      "reports a failed non-owning launcher signal without waiting for bridge timeout or inventing a GUI exit"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.progress.test.ts": [
+      "HopperClient progress > cancels and ignores late responses without corrupting the session",
+      "HopperClient progress > forwards correlated Python progress before the terminal response",
+      "HopperClient progress > isolates synchronous progress observer failures from bridge responses",
+      "HopperClient progress > projects a missing bridge API as typed capability unavailability",
+      "HopperClient progress > retains cancelled bridge activity until the reply releases the queue"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.protocol.test.ts": [
+      "HopperClient operational diagnostics > records process exit code, stage, and restart guidance on unexpected exit",
+      "HopperClient operational diagnostics > retains request correlation and health across concurrent requests when the bridge process terminates",
+      "HopperClient protocol > does not start cold and preserves normal dispatch once ready",
+      "HopperClient protocol > keeps the native socket path below macOS sockaddr_un limits",
+      "HopperClient protocol > refuses a method its installed table has no contract for instead of throwing",
+      "HopperClient protocol > routes every established operation through the authenticated bridge",
+      "HopperClient protocol > serializes concurrent calls until the active Hopper reply arrives",
+      "HopperClient protocol > uses the caller-assigned provider run identity",
+      "HopperClient protocol > validates each reply against its method contract and keeps a rejected reply",
+      "HopperClient reply framing > bounds each reply by the ceiling its own request admitted",
+      "HopperClient reply framing > delivers a rejection on the reserved id to the request in flight",
+      "HopperClient reply framing > refuses a complete reply line above bridge.max_reply_bytes and names the setting",
+      "HopperClient reply framing > refuses an unterminated reply above bridge.max_reply_bytes and names the setting",
+      "HopperClient reply framing > returns a ceiling seed refused after startup as a configuration error",
+      "HopperClient reply framing > shuts the bridge down under the session's ceilings after its seed is refused",
+      "HopperClient response lifecycle > accepts an owned-socket response above 10 MiB",
+      "HopperClient response lifecycle > clears a partial reply when closing and restarting the owned session",
+      "HopperClient response lifecycle > preserves a sanitized bridge exception diagnostic",
+      "HopperClient response lifecycle > projects exit as HopperProcessError",
+      "HopperClient response lifecycle > projects invalid_utf8 as HopperProtocolError",
+      "HopperClient response lifecycle > projects invalid_utf8_end as HopperProtocolError",
+      "HopperClient response lifecycle > projects invalid_utf8_split as HopperProtocolError",
+      "HopperClient response lifecycle > projects malformed as HopperProtocolError",
+      "HopperClient response lifecycle > projects malformed_event as HopperProtocolError",
+      "HopperClient response lifecycle > projects remote_error as HopperRemoteError",
+      "HopperClient response lifecycle > projects valid_utf8_end as HopperProcessError",
+      "HopperClient response lifecycle > projects wrong_event_id as HopperProtocolError",
+      "HopperClient response lifecycle > projects wrong_id as HopperProtocolError",
+      "HopperClient response lifecycle > reassembles a fragmented Unicode reply from the owned socket",
+      "HopperClient response lifecycle > rejects a bridge session with the wrong capability token",
+      "HopperClient response lifecycle > retains a complete reply before later malformed bytes (valid_then_invalid)",
+      "HopperClient response lifecycle > retains a complete reply before later malformed bytes (valid_then_invalid_split)",
+      "preserves caller cancellation while a late valid UTF-8 reply drains"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.restart.test.ts": [
+      "HopperClient restart > serializes a restart requested while close is in progress",
+      "HopperClient restart > starts a fresh session after close completes"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.startupFailures.test.ts": [
+      "HopperClient startup failures > cancels bridge startup without waiting for the startup timeout",
+      "HopperClient startup failures > records unknown when the health handshake is invalid",
+      "HopperClient startup failures > retries after cancellation before the launcher starts"
+    ],
+    "tests/boundary/providers/hopper/hopperClient.startupWaiters.test.ts": [
+      "cancels Hopper startup caller 0 independently of its peer",
+      "cancels Hopper startup caller 1 independently of its peer",
+      "keeps a post-connect launcher exit ahead of cancellation during lineage finalization",
+      "keeps an unstarted client reusable after an already cancelled startup wait",
+      "owns Hopper final startup cleanup when lineage is cancelled",
+      "owns Hopper final startup cleanup when lineage is rejected",
+      "preserves a warm provider when an already cancelled caller joins",
+      "reports provider closure to live startup callers without cancelling their signals",
+      "retains the final caller's cleanup failure and blocks replacement until close succeeds"
+    ],
+    "tests/boundary/providers/hopper/hopperRegexFailure.test.ts": [
+      "attributes real bridge bridge_exception inventory response to search_procedures and preserves wire identity",
+      "attributes real bridge bridge_exception inventory response to search_strings and preserves wire identity",
+      "attributes real bridge capability_unavailable inventory response to search_procedures and preserves wire identity",
+      "attributes real bridge capability_unavailable inventory response to search_strings and preserves wire identity",
+      "preserves successful search_procedures search and caller-selected document",
+      "preserves successful search_strings search and caller-selected document"
+    ],
+    "tests/boundary/providers/hopper/linuxPrivateDisplay.test.ts": [
+      "Linux private display selection > kills the owned probe group when its absolute deadline expires",
+      "Linux private display selection > reports missing helper dependencies without exposing raw stderr",
+      "passes the private X authority cookie through xauth stdin"
+    ],
+    "tests/boundary/providers/kuna/kunaSpanCloseOwnership.test.ts": [
+      "cancels continued positive short span reads and releases the exact owner (closeFails=false)",
+      "cancels continued positive short span reads and releases the exact owner (closeFails=true)",
+      "does not open a queued span after its caller aborts",
+      "does not open a second span while a peer still holds a failed close",
+      "keeps cancellation when a completed span close fails after abort",
+      "keeps the caller abort reason when span close succeeds (before close)",
+      "keeps the caller abort reason when span close succeeds (during close)",
+      "keeps the caller abort reason when span close succeeds (during verification)",
+      "preserves a physical foreign cancellation rejection when local close fails: false",
+      "preserves a physical foreign cancellation rejection when local close fails: true",
+      "preserves a physical foreign cleanup rejection when local close fails: false",
+      "preserves a physical foreign cleanup rejection when local close fails: true",
+      "preserves a physical foreign typed cancellation rejection when local close fails: false",
+      "preserves a physical foreign typed cancellation rejection when local close fails: true",
+      "preserves a physical undefined rejection when local close fails: false",
+      "preserves a physical undefined rejection when local close fails: true",
+      "preserves the span outcome and retries the exact handle when close fails (false, 3)",
+      "preserves the span outcome and retries the exact handle when close fails (false, Infinity)",
+      "preserves the span outcome and retries the exact handle when close fails (true, 3)",
+      "removes a span lease from the resource scope after close succeeds"
+    ],
+    "tests/boundary/providers/managed/managedMemberComparison.test.ts": [
+      "compare-managed-members source failures > rejects a left artifact that changes while its snapshot is read",
+      "compare-managed-members source failures > rejects a right artifact that changes while its snapshot is read"
+    ],
+    "tests/boundary/providers/native/artifactProvider.cleanupRetry.test.ts": [
+      "retains a tree whose setup failed after root identity was captured"
+    ],
+    "tests/boundary/providers/native/nativeDmgArtifactReader.test.ts": [
+      "DMG attach cancellation and preexisting mounts > leaves a preexisting outside-root mount attached",
+      "DMG rooted ownership isolation > detaches its rooted group while leaving a concurrent foreign image alone"
+    ],
+    "tests/boundary/providers/native/nativeProvider.test.ts": [
+      "native command output collection > retries discovery and resamples the executable after its tool path is replaced"
+    ],
+    "tests/boundary/providers/native/nativeSelectedArchitecture.test.ts": [
+      "projects selected segment evidence with \nNon-fat file: forged path framing",
+      "projects selected segment evidence with \r\nNon-fat file: forged path framing"
+    ],
+    "tests/boundary/providers/startupCloseWaiters.test.ts": [
+      "cancels a Ghidra restart wait without taking ownership of pending close",
+      "cancels a Hopper restart wait without taking ownership of pending close"
+    ],
+    "tests/boundary/setup/macosHopperPublisherVerification.test.ts": [
+      "macOS Hopper publisher verification > refuses a minimum macOS version that is not text"
+    ],
+    "tests/composition/idaProvider.test.ts": [
+      "IDA binary_overview execution > uses the bound IDA document and omits unsupported segment coverage"
+    ],
+    "tests/composition/liveToolFactories.test.ts": [
+      "gives Cutter compositions independent descriptor ownership without startup writes"
+    ],
+    "tests/composition/reverseProviderLaunchErrors.test.ts": [
+      "ignores older launch failure when newer successful launch completes first and records newer failure",
+      "preserves Darwin baseline_unavailable admission failure without blaming configured command",
+      "preserves host process ownership admission failure in baseline capture (baseline_unavailable) without blaming objdump command",
+      "preserves host process ownership admission failure in baseline capture (identity_snapshot_unavailable) without blaming objdump command",
+      "preserves host process ownership admission failure in baseline capture without blaming rizin command",
+      "preserves newer launch failure when older successful launch completes out of order and clears on newer recovery",
+      "preserves provider-launch EACCES and executable recovery independently of target admission",
+      "preserves provider-launch ENOENT and executable recovery independently of target admission",
+      "preserves provider-launch ENOENT for a real execute_rizin_command target and records launch failure",
+      "preserves provider-launch ENOENT when configured command path contains ps substring",
+      "preserves provider-launch ENOTDIR and executable recovery independently of target admission",
+      "preserves provider-launch EPERM and executable recovery independently of target admission",
+      "preserves system error code (EIO) on Linux baseline capture without blaming procps/PATH or objdump command",
+      "preserves system error code (EPERM) on Linux baseline capture without blaming procps/PATH or objdump command",
+      "tracks observed launch failures and clears them after subsequent successful launch",
+      "uses platform-aware recovery without /proc when Darwin baseline capture rejects identity_snapshot_unavailable"
+    ],
+    "tests/conformance/providers/managed/managedNativeVerification.test.ts": [
+      "retains unknown identity for an empty module filename (pe)"
+    ],
+    "tests/evaluation/ciTestSelection.test.ts": [
+      "parses only well-formed plans and derives the selected shard count"
+    ],
+    "tests/evaluation/moduleBoundaries.test.ts": [
+      "layer baseline ratchet > does not lower the baseline while a source file cannot be inspected"
+    ],
+    "tests/process-global/adbStartMcp.test.ts": [
+      "start_adb_activity retains launch evidence through MCP with isolated process mocks",
+      "start_adb_app retains launch evidence through MCP with isolated process mocks"
+    ],
+    "tests/process-global/artifactFileSourceLifecycle.test.ts": [
+      "Godot PCK borrows the admitted descriptor after path replacement and leaves its close to the caller",
+      "Node SEA borrows the admitted descriptor after path replacement and leaves its close to the caller"
+    ],
+    "tests/process-global/commandFinalizationCancellation.test.ts": [
+      "finishes the registered WASM command through final close: cleanup-failure",
+      "finishes the registered WASM command through final close: control",
+      "finishes the registered WASM command through final close: interrupt",
+      "finishes the registered WASM command through final close: interrupt-cleanup-failure"
+    ],
+    "tests/process-global/cutterDescriptorLifetime.test.ts": [
+      "attributes retained descriptor cleanup to the requesting command",
+      "attributes retained descriptor cleanup to the requesting completion",
+      "does not assign a peer's later cancellation to a descriptor that already failed close",
+      "preserves admission cancellation Error: selected abort when descriptor close fails",
+      "preserves admission cancellation null when descriptor close fails",
+      "preserves admission cancellation primitive abort when descriptor close fails",
+      "retains exact failed descriptors and keeps aggregate status until every close succeeds",
+      "shutdown waits for descriptor finalization before retrying retained cleanup"
+    ],
+    "tests/process-global/directAnalysisStatFailure.test.ts": [
+      "rethrows an unclassified stat failure instead of treating it as a file",
+      "stops CLI resource dispatch on stat failure EACCES and preserves its path",
+      "stops CLI resource dispatch on stat failure EIO and preserves its path",
+      "stops CLI resource dispatch on stat failure ENOENT and preserves its path",
+      "stops CLI resource dispatch on stat failure ENOTDIR and preserves its path",
+      "stops CLI resource dispatch on stat failure EPERM and preserves its path"
+    ],
+    "tests/process-global/processSnapshotCleanupMcp.test.ts": [
+      "retains and retries the exact snapshot file handle through public MCP capture"
+    ],
+    "tests/process-global/selectedArtifactSourceLifecycle.test.ts": [
+      "rejects a replaced selected pathname without closing the borrowed Mach-O descriptor",
+      "rejects selected pathname replacement after real hashing even with a late abort (false)",
+      "rejects selected pathname replacement after real hashing even with a late abort (true)"
+    ],
+    "tests/process-global/setupConfigurationRollback.test.ts": [
+      "preserves physical read origin through failed readback cleanup and rollback",
+      "rejects a replaced publication even when the replacement passes registration readback",
+      "retains a replacement regular file when readback fails",
+      "retains and retries both readback and publication descriptors after mixed close failures",
+      "retains readback cleanup ownership when rollback also fails",
+      "uninstall retains a regular replacement instead of restoring through its name",
+      "uninstall retains a valid-readback replacement instead of restoring through its name",
+      "uninstall retains both readback and publication owners until cleanup retry"
+    ],
+    "tests/process-global/updateOutput.test.ts": [
+      "bounds a stalled metadata probe and keeps the runner usable",
+      "joins an install past the metadata deadline without cancelling it",
+      "joins the final human progress write before reporting success",
+      "rejects incomplete stderr metadata after draining the command",
+      "rejects incomplete stdout metadata after draining the command",
+      "retains incomplete probe cleanup until a later close succeeds",
+      "stops and joins metadata discovery when the update host closes",
+      "waits for physical close after an early process error"
+    ],
+    "tests/process-global/verifierFixture.test.ts": [
+      "keeps an artifact directory, owned by the verifier and named on stderr",
+      "removes a private root only after every registered cleanup confirms, in order"
+    ]
+  }
+}

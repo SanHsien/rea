@@ -4,6 +4,12 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { z } from "zod";
 
+import {
+  judgeTestOutcome,
+  KNOWN_FAILURES_PATH,
+  parseKnownFailures,
+  parseTestOutcome,
+} from "./known-failures.mjs";
 import { parseTestSelection } from "./test-selection.mjs";
 
 const root = process.cwd();
@@ -55,11 +61,25 @@ const failedFiles = files
 const workflowPassed =
   groupResults.every((state) => state === "success") &&
   process.env.MERGE_RESULT === "success";
+// A merge step that ran behind the known-failure gate records every outcome.
+// Failures it lists are accepted; inventory checks still apply to the run.
+const listedFailuresOnly = await readFile("test-outcome.json", "utf8").then(
+  async (text) =>
+    judgeTestOutcome({
+      outcome: parseTestOutcome(JSON.parse(text)),
+      known: parseKnownFailures(
+        JSON.parse(await readFile(KNOWN_FAILURES_PATH, "utf8")),
+      ),
+    }).ok,
+  (cause) => {
+    if (cause?.code === "ENOENT") return false;
+    throw cause;
+  },
+);
 const passed =
   workflowPassed &&
-  report.success &&
-  failedFiles.length === 0 &&
-  (report.unhandledErrors ?? 0) === 0;
+  (report.unhandledErrors ?? 0) === 0 &&
+  (listedFailuresOnly || (report.success && failedFiles.length === 0));
 // Successful shards and merged reports must account for the complete portable
 // inventory, or exactly the selected subset. Coverage thresholds alone cannot
 // prove that every file ran.

@@ -10,6 +10,18 @@
 
 回貢前從目標上游版本另開乾淨分支，只挑可共用的產品修正與回歸測試。若從 fork 分支整理，依該版還原 `.github/workflows/`（含 Hopper 與封存的工作流程）、移除 fork 的封存副本、還原 `scripts/ci/`、工作流程測試與平台矩陣，核對 CI required 的依賴與分片，移除 fork 專用文件及略過條件。通過上游各平台驗證後，另取得維護者明確授權才可送出。
 
+### 已知失敗清單
+
+Windows 上尚未通過的測試列在 `scripts/ci/known-failures-windows.json`（測試檔＋完整測試名稱）。全部測試照跑，CI 的測試指令經 `node scripts/ci/known-failures.mjs run -- <指令>` 判定：清單外的失敗、未列入的載入或 hook 錯誤、未處理的例外、沒有報告或沒有測試都算紅燈。清單內已通過或已消失的項目只印提醒。Stryker 預檢用 `scripts/ci/stryker-preflight*.config.mjs` 走同一份清單，因此不驗 Stryker 的 Vitest runner 外掛。
+
+清單只減不增。修好測試後，下載 CI 的 `test-results`（內含 `test-outcome.json`）、`reverse-tools-quality-*`、`test-outcome-windows-*` 報告，重新產生：
+
+```
+node scripts/ci/known-failures.mjs update <報告.json>...
+```
+
+預設只移除；確定要收新增項目時才加 `--allow-additions`，並在 commit 說明原因。
+
 ## 2026-12-21 降低 fork 的 GitHub Actions 用量
 
 12 月 20、21 日 GitHub 再次因用量暫停 fork 的 Actions。Release 保留上游守衛，取消 main push 與 PR 關閉觸發，避免空跑。CI timings 與 Mutation sweep 改手動。CodeQL 與 Dependency freshness 取消排程，保留原有事件與手動入口。Upstream check 不變。

@@ -101,10 +101,12 @@ it.each(["fast", "full"] as const)(
     );
     expect(mutationCommands).toEqual([
       "node scripts/prepare-reverse-tools-mutation.mjs",
-      "npx --no-install stryker run stryker.config.mjs --dryRunOnly",
-      "npx --no-install stryker run stryker.semantics.config.mjs --dryRunOnly",
+      "npx --no-install stryker run scripts/ci/stryker-preflight.config.mjs --dryRunOnly",
+      "npx --no-install stryker run scripts/ci/stryker-preflight-semantics.config.mjs --dryRunOnly",
     ]);
-    const coverage = commands.indexOf("npm run test:coverage:reverse-tools");
+    const coverage = commands.findIndex((command) =>
+      command.includes("npm run test:coverage:reverse-tools"),
+    );
     expect(coverage).toBeGreaterThanOrEqual(0);
     expect(coverage).toBeLessThan(commands.indexOf(mutationCommands[0]!));
 
@@ -245,7 +247,8 @@ it("starts source feedback before build and requires both groups without waiving
   expect(
     jobs["test-source"]?.steps?.some(
       (step) =>
-        step.run === "npm run test:fast -- --reporter=default --reporter=blob",
+        step.run ===
+        "node scripts/ci/known-failures.mjs run -- npm run test:fast -- --reporter=default --reporter=blob",
     ),
   ).toBe(true);
   const required = fileURLToPath(
