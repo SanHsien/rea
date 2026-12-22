@@ -12,6 +12,11 @@ import {
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 
 const execute = promisify(execFile);
+const windows = process.platform === "win32";
+const packCommand = windows
+  ? join(process.env.SystemRoot!, "System32", "tar.exe")
+  : "zip";
+const packFlag = windows ? "-acf" : "-q";
 const producer = fileURLToPath(
   new URL("../../../scripts/ci/static-check-report.mjs", import.meta.url),
 );
@@ -55,8 +60,8 @@ it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
       const archive = join(root, "reports.zip");
       const pack = () =>
         execute(
-          "zip",
-          ["-q", archive, "oxlint.json", "static-task-context.json"],
+          packCommand,
+          [packFlag, archive, "oxlint.json", "static-task-context.json"],
           { cwd: reports },
         );
       await pack();
@@ -130,8 +135,8 @@ it("uses the same repository path admission for archived and compared diagnostic
       }),
     );
     await execute(
-      "zip",
-      ["-q", archive, "oxlint.json", "static-task-context.json"],
+      packCommand,
+      [packFlag, archive, "oxlint.json", "static-task-context.json"],
       {
         cwd: root,
       },
@@ -206,9 +211,9 @@ it.each([3.5, 100, 0])(
     );
     const archive = join(root, "reports.zip");
     await execute(
-      "zip",
+      packCommand,
       [
-        "-q",
+        packFlag,
         archive,
         "oxlint.json",
         "jscpd/jscpd-report.json",
@@ -227,7 +232,11 @@ it.each([3.5, 100, 0])(
     const duplicates = evidence.diagnostics.filter(
       ({ kind }) => kind === "jscpd",
     );
-    if (threshold === 0) expect(duplicates.length).toBeGreaterThan(0);
+    if (threshold === 0)
+      expect(duplicates).toContainEqual({
+        kind: "jscpd",
+        paths: ["src/first.ts", "src/second.ts"],
+      });
     else expect(duplicates).toEqual([]);
   },
 );
