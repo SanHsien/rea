@@ -1,3 +1,4 @@
+import { systemTar } from "../../fixtures/systemTar.js";
 import { execFile } from "node:child_process";
 import {
   access,
@@ -73,7 +74,7 @@ async function fixture(source: string = validSource, omitHopper = false) {
     await writeFile(path, member === hopper ? source : "fixture\n");
   }
   const tarball = join(directory, "packed bridges.tgz");
-  await exec("tar", ["-czf", tarball, "-C", staging, "package"]);
+  await exec(systemTar, ["-czf", tarball, "-C", staging, "package"]);
   return { workspace, tarball, packedFiles, commands };
 }
 

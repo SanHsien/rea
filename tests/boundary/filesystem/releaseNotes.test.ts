@@ -1,3 +1,4 @@
+import { ghFixtureEnvironment } from "../../fixtures/ghFixture.js";
 import {
   access,
   chmod,
@@ -265,6 +266,7 @@ async function fixture() {
       cwd: directory,
       env: {
         ...process.env,
+        ...ghFixtureEnvironment(bin),
         PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
       },
     });

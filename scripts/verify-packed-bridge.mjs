@@ -24,7 +24,7 @@ export async function verifyPackedBridge({ tarball, packedFiles, commands }) {
   // Read the packed source without extracting into the caller's leased root.
   // Only the interpreter's standard library is needed; caller-local modules
   // and site startup hooks must not replace the parser or execute here.
-  await commands.exec("python3", [
+  await commands.exec(process.platform === "win32" ? "python" : "python3", [
     "-I",
     "-S",
     "-c",
