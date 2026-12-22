@@ -1,3 +1,4 @@
+import { ghFixtureEnvironment } from "../../fixtures/ghFixture.js";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -377,6 +378,7 @@ function runReporter(fixture: Awaited<ReturnType<typeof createFixture>>) {
     cwd: fixture.directory,
     env: {
       ...process.env,
+      ...ghFixtureEnvironment(fixture.fakeBin),
       PATH: `${fixture.fakeBin}${delimiter}${process.env.PATH ?? ""}`,
       CI_REPOSITORY: "example/rea",
       CI_JOB_TIMINGS_DIRECTORY: fixture.outputDirectory,

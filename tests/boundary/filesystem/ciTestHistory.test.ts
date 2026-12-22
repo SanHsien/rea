@@ -1,3 +1,4 @@
+import { ghFixtureEnvironment } from "../../fixtures/ghFixture.js";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,20 +78,21 @@ async function invoke(
   const fakeGh = join(fakeBin, "gh");
   await writeFile(
     fakeGh,
-    [
-      "#!/bin/sh",
-      'printf \'%s\\n\' "$*" >> "$GH_API_CALLS"',
-      'if [ "$GH_API_ERROR" = "true" ]; then exit 1; fi',
-      'if [ "$4" = "repos/example/rea/actions/artifacts" ]; then',
-      '  node -e \'const fs=require("node:fs"); const x=JSON.parse(fs.readFileSync(process.env.GH_FIXTURE_RESPONSE,"utf8")); process.stdout.write(JSON.stringify({artifacts:x.artifacts}));\'',
-      'elif [ "$4" = "repos/example/rea/actions/workflows/ci.yml/runs" ]; then',
-      '  node -e \'const fs=require("node:fs"); const x=JSON.parse(fs.readFileSync(process.env.GH_FIXTURE_RESPONSE,"utf8")); process.stdout.write(JSON.stringify({workflow_runs:x.successfulRuns}));\'',
-      "else",
-      '  run_id="${4##*/}"',
-      '  node -e \'const fs=require("node:fs"); const x=JSON.parse(fs.readFileSync(process.env.GH_FIXTURE_RESPONSE,"utf8")); const run=x.runs[Number(process.argv[1])]; if(run===null){console.error("gh: Not Found (HTTP 404)"); process.exit(1);} process.stdout.write(JSON.stringify(run ?? {}));\' "$run_id"',
-      "fi",
-      "",
-    ].join("\n"),
+    String.raw`#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+const endpoint = args[3];
+if (process.env.GH_API_CALLS) fs.appendFileSync(process.env.GH_API_CALLS, args.join(" ") + "\n");
+if (process.env.GH_API_ERROR === "true") process.exit(1);
+const raw = fs.readFileSync(process.env.GH_FIXTURE_RESPONSE, "utf8");
+const x = JSON.parse(raw);
+if (endpoint === "repos/example/rea/actions/artifacts") process.stdout.write(JSON.stringify({artifacts:x.artifacts}));
+else if (endpoint === "repos/example/rea/actions/workflows/ci.yml/runs") process.stdout.write(JSON.stringify({workflow_runs:x.successfulRuns}));
+else {
+ const run = x.runs[Number(endpoint.split("/").at(-1))];
+ if (run === null) {console.error("gh: Not Found (HTTP 404)");process.exit(1);}
+ process.stdout.write(JSON.stringify(run ?? {}));
+}`,
   );
   await chmod(fakeGh, 0o755);
   const node24 = dirname(process.execPath);
@@ -98,6 +100,7 @@ async function invoke(
     cwd: directory,
     env: {
       ...process.env,
+      ...ghFixtureEnvironment(fakeBin),
       PATH: [fakeBin, node24, process.env.PATH ?? ""].join(delimiter),
       GH_FIXTURE_RESPONSE: fixture,
       GH_API_CALLS: calls,

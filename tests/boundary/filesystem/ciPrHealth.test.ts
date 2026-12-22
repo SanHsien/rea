@@ -1,3 +1,4 @@
+import { ghFixtureEnvironment } from "../../fixtures/ghFixture.js";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -423,6 +424,7 @@ it("public CLI uses only GET and produces a report from fixture GitHub responses
     cwd: fixture.directory,
     env: {
       ...process.env,
+      ...ghFixtureEnvironment(fixture.fakeBin),
       PATH: `${fixture.fakeBin}${delimiter}${process.env.PATH ?? ""}`,
       CI_REPOSITORY: "owner/rea",
       CI_REPOSITORY_ID: "11",

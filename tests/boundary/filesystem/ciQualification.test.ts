@@ -1,5 +1,6 @@
+import { ghFixtureEnvironment } from "../../fixtures/ghFixture.js";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
@@ -88,23 +89,24 @@ async function admissionFixture(
   const gh = join(bin, "gh");
   await writeFile(
     gh,
-    [
-      "#!/bin/sh",
-      'if [ "$GH_API_ERROR" = "true" ]; then exit 1; fi',
-      'case "$*" in',
-      '  *actions/artifacts*) cat "$GH_FIXTURE_RESPONSE" ;;',
-      "  *actions/runs/7*) node -e 'const x=require(process.env.GH_FIXTURE_RESPONSE); process.stdout.write(JSON.stringify(x.run))' ;;",
-      "  *) exit 2 ;;",
-      "esac",
-      "",
-    ].join("\n"),
+    String.raw`#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+const endpoint = args[3];
+if (process.env.GH_API_CALLS) fs.appendFileSync(process.env.GH_API_CALLS, args.join(" ") + "\n");
+if (process.env.GH_API_ERROR === "true") process.exit(1);
+const raw = fs.readFileSync(process.env.GH_FIXTURE_RESPONSE, "utf8");
+if (endpoint.includes("actions/artifacts")) process.stdout.write(raw);
+else if (endpoint.includes("actions/runs/7")) process.stdout.write(JSON.stringify(JSON.parse(raw).run));
+else process.exit(2);`,
   );
   await chmod(gh, 0o755);
   const output = join(directory, "github-output");
   await writeFile(output, "");
   const env = {
     ...process.env,
-    PATH: `${bin}:${process.env.PATH ?? ""}`,
+    ...ghFixtureEnvironment(bin),
+    PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
     GH_FIXTURE_RESPONSE: fixturePath,
     GH_API_ERROR: String(options.apiError ?? false),
     CI_REPOSITORY: repository,
