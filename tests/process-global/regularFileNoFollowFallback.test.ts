@@ -1,7 +1,12 @@
+import * as fs from "node:fs/promises";
 import { readFile, symlink } from "node:fs/promises";
 import { join } from "node:path";
 
 import { expect, it, vi } from "vitest";
+
+vi.mock("node:fs/promises", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:fs/promises")>()),
+}));
 
 vi.mock("node:fs", async (importOriginal) => {
   const original = await importOriginal<typeof import("node:fs")>();
@@ -56,4 +61,30 @@ it("rejects a symlink when O_NOFOLLOW is unavailable and still follows when requ
   } finally {
     await followed.close();
   }
+});
+
+it("reports a symbolic link observed after a fallback open", async () => {
+  const root = await createTestTempDirectory("rea-nofollow-leaf-");
+  const selected = join(root, "entry");
+  await fs.writeFile(selected, "regular when opened");
+  const metadata = await fs.lstat(selected);
+  // Inject a changed leaf after the real descriptor opens, even without symlink privilege.
+  const probe = vi
+    .spyOn(fs, "lstat")
+    .mockResolvedValueOnce(
+      Object.assign(metadata, { isSymbolicLink: () => true }),
+    );
+  try {
+    await expect(
+      openRegularFile(selected, { symlinks: "reject" }),
+    ).rejects.toMatchObject({
+      name: "RejectedRegularFileSymlink",
+      code: "ELOOP",
+      path: selected,
+      message: expect.stringContaining("symbolic link"),
+    });
+  } finally {
+    probe.mockRestore();
+  }
+  await fs.unlink(selected);
 });

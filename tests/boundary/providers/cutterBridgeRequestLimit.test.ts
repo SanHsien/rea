@@ -1,3 +1,4 @@
+import { PrivateRuntimeRoot } from "../../../src/process/PrivateRuntimeRoot.js";
 import { bridgeMaxRequestBytesRecovery } from "../../../src/config/bridgeMaxRequestBytes.js";
 import { createServer } from "node:net";
 import { chmod, readFile, writeFile } from "node:fs/promises";
@@ -26,6 +27,14 @@ const SESSION = "00000000-0000-4000-8000-000000000001";
 const TOKEN = "bridge-token-0123456789abcdef";
 
 const privateDirectory = async (): Promise<string> => {
+  if (process.platform === "win32") {
+    // Native discovery requires the current user and SYSTEM private DACL.
+    const runtime = await PrivateRuntimeRoot.create({
+      prefix: "rea-cutter-request-limit-",
+    });
+    onTestFinished(() => runtime.close());
+    return runtime.path;
+  }
   const directory = await createTestTempDirectory("rea-cutter-request-limit-");
   await chmod(directory, 0o700);
   return directory;
