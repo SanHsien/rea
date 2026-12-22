@@ -791,6 +791,11 @@
       "keeps the deepest admitted XML view encodable with the same Python representation",
       "matches the ECMAScript whitespace set for XML-valid characters and preserves other text"
     ],
+    "tests/boundary/providers/ghidra/ghidraClient.test.ts": [
+      "reconnects a dropped preauthentication loopback socket within the original startup deadline",
+      "retains a completed bounded MZ comparison through failed close (cancel=false)",
+      "retains a completed bounded MZ comparison through failed close (cancel=true)"
+    ],
     "tests/boundary/providers/ghidra/ghidraLaunchOutcome.test.ts": [
       "wraps an opaque typed caller reason at the real spawn preparation checkpoint"
     ],
