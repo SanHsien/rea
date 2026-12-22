@@ -60,9 +60,9 @@ it("opts only the Noble binary-layout toolchain into the Ubuntu Azure archive fa
   expect(archiveSteps.map(({ run }) => run).join("\n")).toContain(
     "apt-get -o Acquire::Retries=2 -o Acquire::Languages=none --error-on=any update",
   );
-  const layout = (await workflow("real-binary-layout.yml")).jobs[
-    "real-binary-layout"
-  ];
+  const layout = (
+    await workflow("../upstream-workflows/real-binary-layout.yml")
+  ).jobs["real-binary-layout"];
   expect(layout?.["runs-on"]).toBe("ubuntu-24.04");
   expect(layout?.["timeout-minutes"]).toBe(25);
   const toolchain = steps
@@ -83,7 +83,10 @@ it("opts only the Noble binary-layout toolchain into the Ubuntu Azure archive fa
   ).toEqual([{ uses: archive }]);
   expect(
     steps
-      .parse((await workflow("real-signal-recording.yml")).jobs.sigrok?.steps)
+      .parse(
+        (await workflow("../upstream-workflows/real-signal-recording.yml")).jobs
+          .sigrok?.steps,
+      )
       .filter((step) => step.uses === archive),
   ).toEqual([{ uses: archive }]);
   expect(
@@ -108,8 +111,9 @@ it.skipIf(process.platform === "win32").each([
     const steps = z
       .array(z.object({ run: z.string().optional() }))
       .parse(
-        (await workflow("real-recorded-crash.yml")).jobs["real-recorded-crash"]
-          ?.steps,
+        (await workflow("../upstream-workflows/real-recorded-crash.yml")).jobs[
+          "real-recorded-crash"
+        ]?.steps,
       );
     const provision = steps.find((step) =>
       step.run?.includes("python3-venv gcc libc6-dev strace gdb"),
@@ -548,17 +552,8 @@ it("binds provider build reuse to the current run while keeping standalone dispa
   });
   const consumers = [
     "browser",
-    "binary_layout",
-    "evm",
-    "apk_signature",
-    "javascript_recovery",
-    "recorded_crash",
-    "web_network",
     "web_runtime",
     "web_source_map",
-    "agentenv",
-    "packet_capture",
-    "signal_recording",
     "go_binary",
     "ghidra_bridge",
   ];
@@ -571,13 +566,24 @@ it("binds provider build reuse to the current run while keeping standalone dispa
   // producer must still run, without selecting the portable test shards.
   expect(new Set(buildTerms)).toEqual(
     new Set(
-      ["code", ...consumers].map(
-        (scope) => `needs.changes.outputs.${scope} == 'true'`,
-      ),
+      [
+        "code",
+        "apple",
+        "packet_capture",
+        "signal_recording",
+        "binary_layout",
+        "evm",
+        "apk_signature",
+        "javascript_recovery",
+        "recorded_crash",
+        "web_network",
+        "agentenv",
+        ...consumers,
+      ].map((scope) => `needs.changes.outputs.${scope} == 'true'`),
     ),
   );
   expect(jobs["test-shard"]?.if).toBe(
-    "needs.changes.outputs.code == 'true' || needs.changes.outputs.apple == 'true'",
+    "needs.changes.outputs.code == 'true' || needs.changes.outputs.apple == 'true' || needs.changes.outputs.packet_capture == 'true' || needs.changes.outputs.signal_recording == 'true' || needs.changes.outputs.binary_layout == 'true' || needs.changes.outputs.evm == 'true' || needs.changes.outputs.apk_signature == 'true' || needs.changes.outputs.javascript_recovery == 'true' || needs.changes.outputs.recorded_crash == 'true' || needs.changes.outputs.web_network == 'true' || needs.changes.outputs.agentenv == 'true'",
   );
   await assertProviderCacheCallers(jobs, consumers);
   const action = z
@@ -732,7 +738,7 @@ it("keeps fast feedback separate from complete qualification and release proof",
   expect(fast?.run).not.toContain("--coverage");
   expect(full?.if).toBe("needs.changes.outputs.tier == 'full'");
   const proof = ci.jobs["package-e2e"]?.steps?.find(
-    (step) => step.with?.name === "verified-release-package",
+    (step) => step.with?.name === "verified-windows-package",
   );
   expect(proof?.if).toContain("needs.changes.outputs.tier == 'full'");
   expect(proof?.if).toContain("matrix.platform == 'win32'");
@@ -794,10 +800,10 @@ it.each([
       ["sqlite", "sqlite-runtime"],
       ["workflows", "static"],
       ["ghidra_bridge", "ghidra_bridge"],
-      ["agentenv", "agentenv"],
+      ["agentenv", "test-shard"],
       ["python", "python"],
-      ["packet_capture", "packet_capture"],
-      ["signal_recording", "signal_recording"],
+      ["packet_capture", "test-shard"],
+      ["signal_recording", "test-shard"],
     ] as const) {
       // GitHub exposes only direct dependencies in the required job's needs context.
       const needs: Record<
@@ -814,7 +820,8 @@ it.each([
           ),
           tier: "fast",
           test_mode: "full",
-          code: "true",
+          // Isolate scopes sharing the code shard from the independent code gate.
+          code: lane === "test-shard" ? "false" : "true",
           [scope]: selected,
         },
       };
@@ -1068,6 +1075,15 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
       full: ["windows-native-build", "package-e2e"],
     },
     package: { fast: ["windows-curated"], full: ["windows-curated"] },
+    packet_capture: { fast: ["test-shard"], full: ["test-shard"] },
+    signal_recording: { fast: ["test-shard"], full: ["test-shard"] },
+    binary_layout: { fast: ["test-shard"], full: ["test-shard"] },
+    evm: { fast: ["test-shard"], full: ["test-shard"] },
+    apk_signature: { fast: ["test-shard"], full: ["test-shard"] },
+    javascript_recovery: { fast: ["test-shard"], full: ["test-shard"] },
+    recorded_crash: { fast: ["test-shard"], full: ["test-shard"] },
+    web_network: { fast: ["test-shard"], full: ["test-shard"] },
+    agentenv: { fast: ["test-shard"], full: ["test-shard"] },
     apple: { fast: ["test-shard"], full: ["test-shard"] },
     fixtures: {
       fast: ["conformance-fixtures"],
@@ -1079,7 +1095,7 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
     },
     docs: { fast: ["docs"], full: ["docs"] },
     workflows: { fast: ["static"], full: ["static"] },
-    python: { fast: ["python"], full: ["static-deep"] },
+    python: { fast: ["python"], full: ["python"] },
     reverse_tools: {
       fast: ["reverse-tools-quality"],
       full: ["reverse-tools-quality"],
@@ -1087,18 +1103,9 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
     sqlite: { fast: ["sqlite-runtime"], full: ["sqlite-runtime"] },
     ...Object.fromEntries(
       [
-        "packet_capture",
-        "signal_recording",
         "browser",
-        "binary_layout",
-        "evm",
-        "apk_signature",
-        "javascript_recovery",
-        "recorded_crash",
-        "web_network",
         "web_runtime",
         "web_source_map",
-        "agentenv",
         "go_binary",
         "nativeaot",
         "ghidra_bridge",

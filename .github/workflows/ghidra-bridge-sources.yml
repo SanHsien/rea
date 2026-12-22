@@ -35,7 +35,10 @@ env:
 jobs:
   ghidra-bridge-sources:
     name: Compile packaged Ghidra bridge sources
-    runs-on: ubuntu-24.04
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 30
     env:
       GHIDRA_RELEASE_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
@@ -71,6 +74,10 @@ jobs:
           java_home_variable="JAVA_HOME_${GHIDRA_JAVA_MAJOR}_X64"
           test -n "${!java_home_variable}"
           JAVA_HOME="${!java_home_variable}" npm run verify:ghidra:bridge-sources -- --verified-sdk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-native-controls
+          path: native/windows/build/
       - name: Install locked dependencies for loader relocation regression
         run: npm ci
       - uses: ./.github/actions/portable-build-cache
@@ -96,7 +103,7 @@ jobs:
           probe_root="${RUNNER_TEMP}/rea-arm-context"
           mkdir -p "${probe_root}/project"
           printf '\036\377\057\341\160\107\000\000' > "${probe_root}/arm-thumb.bin"
-          timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless" "${probe_root}/project" ArmContext \
+          timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/project" ArmContext \
             -import "${probe_root}/arm-thumb.bin" -loader BinaryLoader -processor ARM:LE:32:v7 \
             -noanalysis -readOnly -deleteProject \
             -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra;${GITHUB_WORKSPACE}/bridge/ghidra" \
@@ -107,7 +114,7 @@ jobs:
           mkdir -p "${probe_root}/mips-project"
           # MIPS32 addiu v0,a0,3; MIPS16 li v0,90. These bytes are never executed.
           printf '\003\000\202\044\132\152\000\000' > "${probe_root}/mips.bin"
-          timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless" "${probe_root}/mips-project" MipsContext \
+          timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/mips-project" MipsContext \
             -import "${probe_root}/mips.bin" -loader BinaryLoader -processor MIPS:LE:32:default \
             -noanalysis -readOnly -deleteProject \
             -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra;${GITHUB_WORKSPACE}/bridge/ghidra" \
@@ -136,7 +143,7 @@ jobs:
             local name="$1" language="$2"
             shift 2
             mkdir -p "${probe_root}/${name}-project"
-            timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless" "${probe_root}/${name}-project" Decode \
+            timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/${name}-project" Decode \
               -import "${probe_root}/${name}.bin" -loader BinaryLoader -loader-baseAddr 0x1000 \
               -processor "${language}" -noanalysis -readOnly -deleteProject \
               -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra" \
@@ -168,7 +175,7 @@ jobs:
             printf '\000\020\000\000\000\000\000\000' # 0x1040: slot = 0x1000
           } > "${probe_root}/computed-call.bin"
           test "$(wc -c < "${probe_root}/computed-call.bin")" -eq 72
-          timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless" "${probe_root}/project" ComputedCall \
+          timeout 180s "${GHIDRA_INSTALL_DIR}/support/analyzeHeadless.bat" "${probe_root}/project" ComputedCall \
             -import "${probe_root}/computed-call.bin" -loader BinaryLoader -loader-baseAddr 0x1000 \
             -processor x86:LE:64:default -noanalysis -readOnly -deleteProject \
             -scriptPath "${GITHUB_WORKSPACE}/tests/conformance/ghidra;${GITHUB_WORKSPACE}/bridge/ghidra" \

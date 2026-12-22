@@ -1,3 +1,4 @@
+import { systemTar } from "../../fixtures/systemTar.js";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -23,7 +24,7 @@ async function fixture(
   const directory = await createTestTempDirectory("rea-native-download-");
   const archivePath = join(directory, "fixture.tar.gz");
   await writeFile(join(directory, "mitmdump"), "fixture native profile\n");
-  await executeWorkflowFixture("tar", [
+  await executeWorkflowFixture(systemTar, [
     "-czf",
     archivePath,
     "-C",
@@ -73,7 +74,7 @@ async function fixture(
       parse(
         await readFile(
           new URL(
-            "../../../.github/workflows/real-web-network-captures.yml",
+            "../../../.github/upstream-workflows/real-web-network-captures.yml",
             import.meta.url,
           ),
           "utf8",

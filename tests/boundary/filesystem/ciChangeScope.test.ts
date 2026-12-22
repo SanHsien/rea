@@ -1798,6 +1798,16 @@ it.each([
 ])(
   "routes %s through the selector without a duplicate PR trigger",
   async (scope, name) => {
+    const archived = [
+      "binary_layout",
+      "evm",
+      "apk_signature",
+      "javascript_recovery",
+      "recorded_crash",
+      "web_network",
+      "agentenv",
+    ].includes(scope);
+    const directory = archived ? "upstream-workflows" : "workflows";
     const workflow = z
       .object({
         on: z
@@ -1807,7 +1817,10 @@ it.each([
       .parse(
         parse(
           await readFile(
-            new URL(`../../../.github/workflows/${name}.yml`, import.meta.url),
+            new URL(
+              `../../../.github/${directory}/${name}.yml`,
+              import.meta.url,
+            ),
             "utf8",
           ),
         ),
@@ -1831,6 +1844,13 @@ it.each([
           ),
         ),
       );
+    if (archived) {
+      expect(ci.jobs[scope]).toBeUndefined();
+      expect(ci.jobs["test-shard"]?.if).toContain(
+        `needs.changes.outputs.${scope} == 'true'`,
+      );
+      return;
+    }
     expect(ci.jobs[scope]).toMatchObject({
       uses: `./.github/workflows/${name}.yml`,
       if: `needs.changes.outputs.${scope} == 'true'`,
@@ -1857,14 +1877,17 @@ it.each(["evm", "browser"])(
       },
       static: { result: "success" },
       test: { result: "success" },
-      evm: { result: "skipped" },
+      "test-shard": { result: "skipped" },
       browser: { result: "skipped" },
     };
     const run = (result: string) =>
       execFileAsync(process.execPath, [command], {
         env: {
           ...process.env,
-          CI_JOBS: JSON.stringify({ ...jobs, [scope]: { result } }),
+          CI_JOBS: JSON.stringify({
+            ...jobs,
+            [scope === "evm" ? "test-shard" : scope]: { result },
+          }),
         },
       });
     await expect(run("success")).resolves.toMatchObject({ stderr: "" });
@@ -2280,8 +2303,11 @@ it("runs the browser request journey in the real browser lane", async () => {
   const commands = workflow.jobs["real-browser"]?.steps?.map(
     (step) => step.run,
   );
-  expect(commands).toContain("npm run verify:browser");
-  expect(commands).toContain("node scripts/verify-browser-request.mjs");
+  expect(commands).toContain("npm run build:cached");
+  expect(commands).toContain("./scripts/ci/windows-browser.ps1 real-browser");
+  expect(commands).toContain(
+    "./scripts/ci/windows-browser.ps1 browser-request",
+  );
 });
 
 it("owns every explicit native-host test path with the lane that runs it", async () => {

@@ -407,16 +407,16 @@ it("runs the existing onboarding and Python producer guards from their selected 
   expect(deep?.steps.some((step) => step.run === "npm run check:ci:deep")).toBe(
     true,
   );
-  expect(scripts["check:ci:deep"]).toContain("npm run test:python");
+  expect(scripts["check:ci:deep"]).not.toContain("npm run test:python");
   expect(scripts["check:ci:fast"]).toBe(
     "node scripts/run-exclusive.mjs artifacts npm run check:ci:fast:tasks",
   );
   expect(scripts["check:ci:fast:tasks"]).toBe(
     "node scripts/run-turbo.mjs run typecheck lint format:check",
   );
-  expect(scripts["test:python"]).toBe("python3 scripts/run-python-tests.py");
+  expect(scripts["test:python"]).toBe("python scripts/run-python-tests.py");
   expect(jobs.python.if).toContain("outputs.python == 'true'");
-  expect(jobs.python.if).toContain("tier == 'fast'");
+  expect(jobs.python.if).toBe("needs.changes.outputs.python == 'true'");
   const downloadCache = jobs.python.steps.findIndex(
     (step) => step.uses === "./.github/actions/npm-cache",
   );

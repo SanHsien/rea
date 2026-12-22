@@ -202,7 +202,7 @@ it.each([
   "keeps required case validation in %s",
   (workflow, job, lane, limits, cleanup) => {
     const file = new URL(
-      `../../.github/workflows/${workflow}`,
+      `../../.github/upstream-workflows/${workflow}`,
       import.meta.url,
     );
     const parsed = z

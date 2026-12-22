@@ -52,12 +52,15 @@ jobs:
         with:
           build_cache_artifact: ${{ inputs.build_cache_artifact }}
       - name: Install the pinned compiler into an isolated fixture directory
-        run: npm install --prefix "$RUNNER_TEMP/rea-web-source-map-compiler" --no-audit --no-fund --package-lock=false esbuild@0.25.10
-      - run: npm run verify:browser:source-maps
+        run: npm install --prefix "$GITHUB_WORKSPACE/.cache/rea-web-source-map-compiler" --no-audit --no-fund --package-lock=false esbuild@0.25.10
+      - run: npm run build:cached
+      - shell: pwsh
+        run: ./scripts/ci/windows-browser.ps1 browser-source-maps
         env:
+          REA_RUNNER_ENVIRONMENT: ${{ runner.environment }}
           # Retain browser launch argv/PID/stderr and CDP protocol traffic in the
           # verifier's captured CLI failure diagnostics without changing its
           # deadline or retrying.
           DEBUG: pw:browser,pw:protocol
           REA_BROWSER_EXECUTABLE: C:\Program Files\Google\Chrome\Application\chrome.exe
-          REA_WEB_SOURCE_MAP_COMPILER: ${{ runner.temp }}/rea-web-source-map-compiler/node_modules/esbuild/lib/main.js
+          REA_WEB_SOURCE_MAP_COMPILER: ${{ github.workspace }}/.cache/rea-web-source-map-compiler/node_modules/esbuild/lib/main.js

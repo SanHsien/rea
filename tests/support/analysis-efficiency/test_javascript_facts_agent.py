@@ -45,7 +45,7 @@ export const PrivateRuntimeRoot = { async create(options) {
   };
   return root;
 }};
-'''.replace('ORIGINAL_ROOT', json.dumps(original_root)).replace('CONFIG', json.dumps(config)))
+'''.replace('ORIGINAL_ROOT', json.dumps(original_root)).replace('CONFIG', json.dumps(config)), encoding='utf-8')
         (modules / 'OwnedCommand.js').write_text('''
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -79,21 +79,21 @@ export async function runOwnedCommand(spawn) {
   await writeFile(answer, '{}');
   return snapshot(JSON.stringify({type: 'turn.completed', usage: {input_tokens: 1}}) + '\\n', config.mode === 'nonzero' ? 7 : 0);
 }
-'''.replace('ORIGINAL_COMMAND', json.dumps(original_command)).replace('CONFIG', json.dumps(config)))
+'''.replace('ORIGINAL_COMMAND', json.dumps(original_command)).replace('CONFIG', json.dumps(config)), encoding='utf-8')
         completed = subprocess.run(
             [shutil.which('node'), str(HARNESS), '--repository', str(repository),
              '--artifact', str(root / 'unread.asar'), '--arm', 'view', '--task', 'direct',
              '--output', str(root / 'output')],
-            text=True, capture_output=True, timeout=20,
+            text=True, encoding='utf-8', capture_output=True, timeout=20,
         )
-        workspace = Path((root / 'workspace.txt').read_text())
-        commands = [json.loads(line) for line in (root / 'commands.jsonl').read_text().splitlines()]
+        workspace = Path((root / 'workspace.txt').read_text(encoding='utf-8'))
+        commands = [json.loads(line) for line in (root / 'commands.jsonl').read_text(encoding='utf-8').splitlines()]
         return completed, root / 'output', workspace, commands
 
     def test_records_observed_cli_version_and_closes_successful_workspace(self):
         result, output, workspace, commands = self.run_harness('success')
         self.assertEqual(result.returncode, 0, result.stderr)
-        trial = json.loads((output / 'trial.json').read_text())
+        trial = json.loads((output / 'trial.json').read_text(encoding='utf-8'))
         self.assertEqual(trial['cli_version'], 'codex-cli 0.999.0')
         self.assertEqual(commands[0], ['--version'])
         self.assertEqual(len(commands), 2)
@@ -104,7 +104,7 @@ export async function runOwnedCommand(spawn) {
             with self.subTest(mode=mode):
                 result, output, workspace, commands = self.run_harness(mode)
                 self.assertNotEqual(result.returncode, 0)
-                failure = json.loads((output / 'failure.json').read_text())
+                failure = json.loads((output / 'failure.json').read_text(encoding='utf-8'))
                 self.assertEqual(failure['phase'], 'cli-version')
                 self.assertEqual(commands, [['--version']])
                 self.assertFalse((output / 'trial.json').exists())
@@ -115,7 +115,7 @@ export async function runOwnedCommand(spawn) {
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('OwnedCommandFailure', result.stderr)
         self.assertIn('primary fixture command failure', result.stderr)
-        failure = json.loads((output / 'failure.json').read_text())
+        failure = json.loads((output / 'failure.json').read_text(encoding='utf-8'))
         self.assertTrue(workspace.is_dir())
         self.assertEqual(failure['retained_workspace'], str(workspace))
         self.assertEqual(failure['cleanup_result'], {'cleaned': False, 'reason': 'fixture-denied'})
@@ -124,7 +124,7 @@ export async function runOwnedCommand(spawn) {
         self.assertTrue(failure['collection_failure'])
         self.assertTrue(failure['stdout_truncated'])
         self.assertTrue(failure['diagnostic_truncated'])
-        self.assertEqual((output / 'partial-events.jsonl').read_text(), 'partial-é\n')
+        self.assertEqual((output / 'partial-events.jsonl').read_text(encoding='utf-8'), 'partial-é\n')
 
     def test_failure_recording_error_preserves_primary_and_owned_workspace(self):
         result, _, workspace, _ = self.run_harness('recording-failure')
@@ -141,23 +141,23 @@ export async function runOwnedCommand(spawn) {
         self.assertIn('Verifier cleanup failed', result.stderr)
         self.assertIn('primary fixture command failure', result.stderr)
         self.assertIn('fixture root cleanup failure', result.stderr)
-        self.assertEqual(json.loads((output / 'failure.json').read_text())['reason'], 'timeout')
+        self.assertEqual(json.loads((output / 'failure.json').read_text(encoding='utf-8'))['reason'], 'timeout')
 
     def test_ordinary_timeout_releases_workspace_and_preserves_partial_output(self):
         result, output, workspace, _ = self.run_harness('timeout')
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(workspace.exists())
-        failure = json.loads((output / 'failure.json').read_text())
+        failure = json.loads((output / 'failure.json').read_text(encoding='utf-8'))
         self.assertEqual(failure['reason'], 'timeout')
         self.assertFalse(failure['cleanup_owner_retained'])
         self.assertEqual(failure['phase'], 'agent-trial')
         self.assertEqual(failure['cli_version'], 'codex-cli 0.999.0')
-        self.assertEqual((output / 'partial-events.jsonl').read_text(), 'partial-é\n')
+        self.assertEqual((output / 'partial-events.jsonl').read_text(encoding='utf-8'), 'partial-é\n')
 
     def test_nonzero_command_remains_an_incomplete_trial_after_cleanup(self):
         result, output, workspace, _ = self.run_harness('nonzero')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(json.loads((output / 'trial.json').read_text())['exit_code'], 7)
+        self.assertEqual(json.loads((output / 'trial.json').read_text(encoding='utf-8'))['exit_code'], 7)
         self.assertFalse(workspace.exists())
 
     def test_cleanup_time_cancellation_keeps_completed_trial_and_reports_cancelled(self):

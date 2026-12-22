@@ -55,6 +55,13 @@ class CoreContextTests(unittest.TestCase):
         pwndbg.aglib.vmmap.get = maps
         modules = {module.__name__: module for module in [
             gdb, pwndbg, pwndbg.aglib, pwndbg.aglib.vmmap, pwndbg.lib, pwndbg.lib.version]}
+        if sys.platform == "win32":
+            # The synthetic GDB exposes fixed POSIX limits for the report.
+            limits = {"as": 768 * 1024 * 1024, "cpu": 30, "file": output_bytes}
+            modules["resource"] = types.SimpleNamespace(
+                RLIMIT_AS="as", RLIMIT_CPU="cpu", RLIMIT_FSIZE="file",
+                getrlimit=lambda key: (limits[key], limits[key]),
+            )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             stage = root / "debugger"

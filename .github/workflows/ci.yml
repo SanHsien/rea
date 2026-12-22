@@ -277,7 +277,7 @@ jobs:
   python:
     name: Python producer tests
     needs: [changes, windows-native-build]
-    if: needs.changes.outputs.python == 'true' && needs.changes.outputs.tier == 'fast'
+    if: needs.changes.outputs.python == 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -342,7 +342,7 @@ jobs:
   test-shard:
     name: Test shard (${{ matrix.shard }})
     needs: [changes, build]
-    if: needs.changes.outputs.code == 'true' || needs.changes.outputs.apple == 'true'
+    if: needs.changes.outputs.code == 'true' || needs.changes.outputs.apple == 'true' || needs.changes.outputs.packet_capture == 'true' || needs.changes.outputs.signal_recording == 'true' || needs.changes.outputs.binary_layout == 'true' || needs.changes.outputs.evm == 'true' || needs.changes.outputs.apk_signature == 'true' || needs.changes.outputs.javascript_recovery == 'true' || needs.changes.outputs.recorded_crash == 'true' || needs.changes.outputs.web_network == 'true' || needs.changes.outputs.agentenv == 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -447,6 +447,7 @@ jobs:
     # even when a workflow-only edit selects the lane without portable tests.
     if: >-
       needs.changes.outputs.code == 'true' ||
+      needs.changes.outputs.apple == 'true' ||
       needs.changes.outputs.browser == 'true' ||
       needs.changes.outputs.binary_layout == 'true' ||
       needs.changes.outputs.evm == 'true' ||
@@ -715,7 +716,7 @@ jobs:
     name: Source-built conformance fixtures
     needs: [changes, static]
     if: needs.changes.outputs.fixtures == 'true'
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -727,6 +728,7 @@ jobs:
     needs: [changes, static]
     if: >-
       needs.changes.outputs.code == 'true' ||
+      needs.changes.outputs.apple == 'true' ||
       needs.changes.outputs.browser == 'true' ||
       needs.changes.outputs.binary_layout == 'true' ||
       needs.changes.outputs.evm == 'true' ||
@@ -879,18 +881,19 @@ jobs:
       - run: npm run verify:windows-native:artifact
       - name: Verify NativeAOT diagnostic applicability on this host
         run: npm run test:focused -- tests/evaluation/package/nativeAotDiagnostics.test.ts
-      - run: npm run verify:package
+      - run: npm run build:cached
+      - run: node scripts/verify-windows-package.mjs
         env:
           npm_config_cache: ${{ steps.npm-cache.outputs.path }}
-          REA_VERIFIED_PACKAGE_DIRECTORY: ${{ needs.changes.outputs.tier == 'full' && matrix.platform == 'win32' && matrix.architecture == 'x64' && '.cache/verified-package' || '' }}
+          REA_WINDOWS_PACKAGE_DIRECTORY: ${{ needs.changes.outputs.tier == 'full' && matrix.platform == 'win32' && matrix.architecture == 'x64' && '.cache/verified-package' || '' }}
       - name: Verify real Node Inspector discovery and observation
         timeout-minutes: 10
         run: npm run verify:inspector
-      - name: Retain the exact qualified release package
+      - name: Retain the tested Windows package (not for publication)
         if: needs.changes.outputs.tier == 'full' && matrix.platform == 'win32' && matrix.architecture == 'x64'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: verified-release-package
+          name: verified-windows-package
           path: .cache/verified-package/
           include-hidden-files: true
           if-no-files-found: error
@@ -1155,66 +1158,6 @@ jobs:
       build_cache_artifact: rea-build-cache
       remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
 
-  binary_layout:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.binary_layout == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-binary-layout.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  evm:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.evm == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-evm-interface.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  apk_signature:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.apk_signature == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-apk-signature.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  javascript_recovery:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.javascript_recovery == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-javascript-recovery.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  recorded_crash:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.recorded_crash == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-recorded-crash.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  web_network:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.web_network == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-web-network-captures.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
   web_runtime:
     needs: [changes, static, build]
     if: needs.changes.outputs.web_runtime == 'true'
@@ -1231,36 +1174,6 @@ jobs:
     secrets:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     uses: ./.github/workflows/real-web-source-map.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  agentenv:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.agentenv == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-agentenv.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  packet_capture:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.packet_capture == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-packet-capture.yml
-    with:
-      build_cache_artifact: rea-build-cache
-      remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
-
-  signal_recording:
-    needs: [changes, static, build]
-    if: needs.changes.outputs.signal_recording == 'true'
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-    uses: ./.github/workflows/real-signal-recording.yml
     with:
       build_cache_artifact: rea-build-cache
       remote_cache_write: ${{ inputs.remote_cache_write == true || (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) }}
@@ -1312,8 +1225,6 @@ jobs:
         build,
         reverse-tools-quality,
         python,
-        packet_capture,
-        signal_recording,
         test-shard,
         test-source,
         sqlite-runtime,
@@ -1325,15 +1236,8 @@ jobs:
         windows-curated,
         docs,
         browser,
-        binary_layout,
-        evm,
-        apk_signature,
-        javascript_recovery,
-        recorded_crash,
-        web_network,
         web_runtime,
         web_source_map,
-        agentenv,
         go_binary,
         nativeaot,
         ghidra_bridge,

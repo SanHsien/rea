@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { supportedClients } from "../dist/application/SupportedClients.js";
@@ -280,6 +280,11 @@ try {
     environment,
   });
 
+  const destination = process.env.REA_WINDOWS_PACKAGE_DIRECTORY;
+  if (destination) {
+    await mkdir(destination, { recursive: true });
+    await copyFile(tarball, join(destination, "package.tgz"));
+  }
   report = {
     ok: true,
     platform: process.platform,

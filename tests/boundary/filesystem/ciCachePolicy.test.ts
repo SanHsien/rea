@@ -736,7 +736,7 @@ it("passes the npm cache owner's selected path to package installation", async (
   );
   expect(steps[cacheIndex]?.id).toBe("npm-cache");
   const consumerIndex = steps.findIndex(
-    (step) => step.run === "npm run verify:package",
+    (step) => step.run === "node scripts/verify-windows-package.mjs",
   );
   expect(consumerIndex).toBeGreaterThan(cacheIndex);
   expect(

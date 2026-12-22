@@ -20,6 +20,9 @@ def load_capture():
         "mitmproxy.io": fake_io,
         "mitmproxy.io.tnetstring": fake_io.tnetstring,
     }
+    if sys.platform == "win32":
+        # Projection never sets POSIX process limits. Any unexpected call must fail.
+        stand_ins["resource"] = types.ModuleType("resource")
     spec = importlib.util.spec_from_file_location(
         "rea_mitmproxy_capture", os.path.join(os.path.dirname(__file__), "capture.py")
     )

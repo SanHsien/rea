@@ -19,8 +19,14 @@ const outputRoot = resolve(
   process.env.REA_CONFORMANCE_BUILD ?? join(root, "build/conformance"),
 );
 const hostPlatform = platform();
-if (hostPlatform !== "darwin" && hostPlatform !== "linux")
-  throw new Error("Conformance fixtures support macOS and Linux hosts");
+if (
+  hostPlatform !== "darwin" &&
+  hostPlatform !== "linux" &&
+  hostPlatform !== "win32"
+)
+  throw new Error(
+    "Conformance fixtures support Windows, macOS and Linux hosts",
+  );
 
 await rm(outputRoot, { recursive: true, force: true });
 await mkdir(outputRoot, { recursive: true });
@@ -29,7 +35,9 @@ const architecture = arch();
 const toolchain =
   hostPlatform === "darwin"
     ? await macToolchain(architecture)
-    : await linuxToolchain();
+    : hostPlatform === "win32"
+      ? await windowsToolchain()
+      : await linuxToolchain();
 const symbolPrefix = hostPlatform === "darwin" ? "_" : "";
 const fixtures = [];
 
@@ -193,6 +201,8 @@ async function build(input) {
       };
     }),
   );
+  if (hostPlatform === "win32")
+    input.arguments[input.arguments.length - 1] += ".exe";
   await exec(compiler, input.arguments, { maxBuffer: 20 * 1024 * 1024 });
   const artifactPath = input.arguments.at(-1);
   if (typeof artifactPath !== "string")
@@ -233,6 +243,15 @@ async function macToolchain(architecture) {
       "-g",
       "-fno-inline",
     ],
+  };
+}
+
+async function windowsToolchain() {
+  const compiler = process.env.CC ?? "gcc";
+  return {
+    compiler,
+    version: firstLine((await exec(compiler, ["--version"])).stdout),
+    common: ["-O0", "-g", "-fno-inline", "-fno-omit-frame-pointer"],
   };
 }
 

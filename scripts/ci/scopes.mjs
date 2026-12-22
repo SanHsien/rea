@@ -759,17 +759,16 @@ export const CI_LANES = {
   python: {
     paths: PATH_SCOPES.python,
     earlyAll: true,
-    required: { fast: ["python"], full: ["static-deep"] },
+    required: { fast: ["python"], full: ["python"] },
   },
-  packet_capture: sameJobs(PATH_SCOPES.packet_capture, ["packet_capture"], {
+  packet_capture: sameJobs(PATH_SCOPES.packet_capture, ["test-shard"], {
     testInputs: true,
     earlyInputs: CAPTURE_SHARED_INPUTS,
   }),
-  signal_recording: sameJobs(
-    PATH_SCOPES.signal_recording,
-    ["signal_recording"],
-    { testInputs: true, earlyInputs: CAPTURE_SHARED_INPUTS },
-  ),
+  signal_recording: sameJobs(PATH_SCOPES.signal_recording, ["test-shard"], {
+    testInputs: true,
+    earlyInputs: CAPTURE_SHARED_INPUTS,
+  }),
   reverse_tools: sameJobs(
     PATH_SCOPES.reverse_tools,
     ["reverse-tools-quality"],
@@ -779,17 +778,17 @@ export const CI_LANES = {
     testInputs: true,
   }),
   browser: sameJobs(PATH_SCOPES.browser, ["browser"]),
-  binary_layout: sameJobs(PATH_SCOPES.binary_layout, ["binary_layout"]),
-  evm: sameJobs(PATH_SCOPES.evm, ["evm"]),
-  apk_signature: sameJobs(PATH_SCOPES.apk_signature, ["apk_signature"]),
+  binary_layout: sameJobs(PATH_SCOPES.binary_layout, ["test-shard"]),
+  evm: sameJobs(PATH_SCOPES.evm, ["test-shard"]),
+  apk_signature: sameJobs(PATH_SCOPES.apk_signature, ["test-shard"]),
   javascript_recovery: sameJobs(PATH_SCOPES.javascript_recovery, [
-    "javascript_recovery",
+    "test-shard",
   ]),
-  recorded_crash: sameJobs(PATH_SCOPES.recorded_crash, ["recorded_crash"]),
-  web_network: sameJobs(PATH_SCOPES.web_network, ["web_network"]),
+  recorded_crash: sameJobs(PATH_SCOPES.recorded_crash, ["test-shard"]),
+  web_network: sameJobs(PATH_SCOPES.web_network, ["test-shard"]),
   web_runtime: sameJobs(PATH_SCOPES.web_runtime, ["web_runtime"]),
   web_source_map: sameJobs(PATH_SCOPES.web_source_map, ["web_source_map"]),
-  agentenv: sameJobs(PATH_SCOPES.agentenv, ["agentenv"]),
+  agentenv: sameJobs(PATH_SCOPES.agentenv, ["test-shard"]),
   nativeaot: sameJobs(PATH_SCOPES.nativeaot, ["nativeaot"]),
   ghidra_bridge: sameJobs(PATH_SCOPES.ghidra_bridge, ["ghidra_bridge"]),
   go_binary: sameJobs(PATH_SCOPES.go_binary, ["go_binary"]),

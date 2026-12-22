@@ -51,6 +51,9 @@ jobs:
       - uses: ./.github/actions/portable-build-cache
         with:
           build_cache_artifact: ${{ inputs.build_cache_artifact }}
-      - run: npm run verify:browser:runtime
+      - run: npm run build:cached
+      - shell: pwsh
+        run: ./scripts/ci/windows-browser.ps1 browser-runtime
         env:
+          REA_RUNNER_ENVIRONMENT: ${{ runner.environment }}
           REA_BROWSER_EXECUTABLE: C:\Program Files\Google\Chrome\Application\chrome.exe

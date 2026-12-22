@@ -55,10 +55,15 @@ jobs:
       - uses: ./.github/actions/portable-build-cache
         with:
           build_cache_artifact: ${{ inputs.build_cache_artifact }}
-      - run: npm run verify:browser
+      - run: npm run build:cached
+      - shell: pwsh
+        run: ./scripts/ci/windows-browser.ps1 real-browser
         env:
+          REA_RUNNER_ENVIRONMENT: ${{ runner.environment }}
           REA_BROWSER_EXECUTABLE: C:\Program Files\Google\Chrome\Application\chrome.exe
-      # The preceding verifier builds the runtime used by this request journey.
-      - run: node scripts/verify-browser-request.mjs
+      # The build step provides the runtime used by this request journey.
+      - shell: pwsh
+        run: ./scripts/ci/windows-browser.ps1 browser-request
         env:
+          REA_RUNNER_ENVIRONMENT: ${{ runner.environment }}
           REA_BROWSER_EXECUTABLE: C:\Program Files\Google\Chrome\Application\chrome.exe

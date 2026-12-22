@@ -9,7 +9,10 @@ permissions:
 
 jobs:
   android-metadata:
-    runs-on: ubuntu-24.04
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -32,7 +35,7 @@ jobs:
             tests/conformance/android/ReaJadxMetadataRegression.java \
             tests/conformance/android/ReaJadxExternalReferencesRegression.java
           "$JAVA_HOME/bin/java" -Xmx512m -XX:ActiveProcessorCount=2 \
-            -classpath "$classes:$jar" ReaJadxMetadataRegression \
+            -classpath "$classes;$jar" ReaJadxMetadataRegression \
             "$android_root/ApiDemos-debug.apk" \
             "$GITHUB_WORKSPACE/tests/fixtures/android/static-initializers" \
             "$classes" "$GITHUB_WORKSPACE/tests/fixtures/android/direct-invokes" \
@@ -40,7 +43,7 @@ jobs:
           grep -F 'RAW_CLASS_SELECTOR_REGRESSION_PASS nested=true metadata=true references=true' \
             "$android_root/metadata.log"
           "$JAVA_HOME/bin/java" -Xmx512m -XX:ActiveProcessorCount=2 \
-            -classpath "$classes:$jar" ReaJadxExternalReferencesRegression \
+            -classpath "$classes;$jar" ReaJadxExternalReferencesRegression \
             "$GITHUB_WORKSPACE/tests/fixtures/android/external-invokes" "$classes" \
             | tee "$android_root/external-references.log"
           grep -F 'EXTERNAL_REFERENCE_REGRESSION_PASS prototypes=2 using_nodes=3 sites=4' \

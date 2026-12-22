@@ -35,7 +35,11 @@ const [
 
 const execute = promisify(execFile);
 const root = process.cwd();
-const nativePath = resolve(root, "build/conformance/c");
+const nativePath = resolve(
+  root,
+  "build/conformance",
+  process.platform === "win32" ? "c.exe" : "c",
+);
 const fixtureRoot = resolve(root, "tests/conformance/readiness");
 const javascriptPath = join(fixtureRoot, "javascript-cli");
 const electronPath = join(fixtureRoot, "electron");

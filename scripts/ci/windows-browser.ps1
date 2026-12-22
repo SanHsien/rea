@@ -1,0 +1,32 @@
+param([Parameter(Mandatory)][ValidateSet('real-browser','browser-request','browser-runtime','browser-source-maps')][string]$Journey)
+$ErrorActionPreference = 'Stop'
+if ($env:REA_RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+    throw 'Only supported on disposable GitHub-hosted Windows runners'
+}
+# Chrome and the verifier must both run with a genuine standard user token.
+$name = 'rea' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+$password = ConvertTo-SecureString ([guid]::NewGuid().ToString('N') + 'aA9!') -AsPlainText -Force
+$user = New-LocalUser -Name $name -Password $password
+try {
+    if ($user.SID -notin (Get-LocalGroupMember -SID 'S-1-5-32-545').SID) {
+        Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $user
+    }
+    $credential = [pscredential]::new("$env:COMPUTERNAME\$name", $password)
+    $workspace = $env:GITHUB_WORKSPACE
+    icacls.exe $workspace /grant "*$($user.SID.Value):(OI)(CI)M" | Out-Null
+    if ($LASTEXITCODE) { throw 'Could not grant access to the checkout' }
+    $granted = $true
+    $scratch = Join-Path $workspace ".cache\$name"
+    New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+    $child = Start-Process -Environment @{ TEMP = $scratch; TMP = $scratch; HOME = $scratch } -FilePath (Get-Command node.exe).Source -Credential $credential -LoadUserProfile -WorkingDirectory $workspace -WindowStyle Hidden -ArgumentList "scripts/verify-$Journey.mjs" -PassThru -Wait
+    if ($child.ExitCode -ne 0) { throw "$Journey exited with $($child.ExitCode)" }
+} finally {
+    try {
+        if ($granted) {
+            icacls.exe $workspace /remove:g "*$($user.SID.Value)" | Out-Null
+            if ($LASTEXITCODE) { throw 'Could not remove workspace grant' }
+        }
+    } finally {
+        Remove-LocalUser -SID $user.SID
+    }
+}

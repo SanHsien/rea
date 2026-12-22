@@ -27,7 +27,12 @@ if (manifest.platform !== process.platform)
     `Conformance manifest platform ${manifest.platform} does not match ${process.platform}`,
   );
 const root = dirname(manifestPath);
-const fileMarker = manifest.platform === "darwin" ? "Mach-O" : "ELF";
+const fileMarker =
+  manifest.platform === "win32"
+    ? "PE32+ executable"
+    : manifest.platform === "darwin"
+      ? "Mach-O"
+      : "ELF";
 // Both GNU and LLVM nm define -j as names-only output, one symbol per line.
 const nmArguments =
   manifest.platform === "darwin" ? ["-gU", "-j"] : ["-g", "-j"];

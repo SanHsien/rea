@@ -19,14 +19,17 @@ env:
 jobs:
   windows-native-artifact:
     name: Build Windows bridge security boundary
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
-      - name: Install the cross compiler used by the Windows native lane
-        uses: ./.github/actions/windows-cross-compiler
+      - name: Verify Windows MinGW target
+        run: g++ -dumpmachine | grep -Fx x86_64-w64-mingw32
       - run: npm run build:windows-native
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -43,10 +46,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: linux
-            runner: [self-hosted, cutter-upstream, linux]
-          - platform: macOS
-            runner: [self-hosted, cutter-upstream, macOS]
           - platform: Windows
             runner: [self-hosted, cutter-upstream, Windows]
     steps:

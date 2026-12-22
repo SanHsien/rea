@@ -13,7 +13,12 @@ const hostLabels: Partial<Record<NodeJS.Platform, string>> = {
 };
 const hostLabel = hostLabels[process.platform];
 const preparationBudget =
-  process.platform === "darwin" ? resolveSwiftcCompileTimeoutMs() : 0;
+  process.platform === "darwin"
+    ? resolveSwiftcCompileTimeoutMs()
+    : // Windows loads the native command owner and starts a second Node CLI.
+      process.platform === "win32"
+      ? 45000
+      : 0;
 
 processTest.skipIf(hostLabel === undefined)(
   "enforces workflow platform labels before contacting Cutter",
@@ -25,7 +30,7 @@ processTest.skipIf(hostLabel === undefined)(
     const labels = workflow.jobs["cutter-upstream"].strategy.matrix.include.map(
       (entry: { platform: string }) => entry.platform,
     );
-    expect(labels).toEqual(["linux", "macOS", "Windows"]);
+    expect(labels).toEqual(["Windows"]);
     const root = await createTestTempDirectory("rea-cutter-platform-");
     // A private absent directory proves actual discovery without contacting a user's bridge.
     const bridgeDirectory = join(root, "absent-bridge");
@@ -55,7 +60,9 @@ processTest.skipIf(hostLabel === undefined)(
       expect(stderr).toContain("Open upstream Cutter with the REA plugin");
       expect(stderr).toContain("no_live_bridge_found");
     }
-    const other = labels.find((label: string) => label !== hostLabel);
+    const other = Object.values(hostLabels).find(
+      (label) => label !== hostLabel,
+    );
     expect(other).toBeDefined();
     expect(await check(other)).toContain(
       "Cutter runner did not match its declared platform",

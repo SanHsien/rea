@@ -8,7 +8,7 @@ export const LARGE_FIXTURE_COUNT = 1_205;
 export const parseConformanceFixtureManifest = (manifest) => {
   if (
     manifest?.schemaVersion !== 2 ||
-    !["darwin", "linux"].includes(manifest.platform) ||
+    !["darwin", "linux", "win32"].includes(manifest.platform) ||
     !Array.isArray(manifest.fixtures)
   )
     throw new Error(
