@@ -1,7 +1,7 @@
 import { isAborted } from "../domain/analysisErrorCore.js";
 import { lstat, realpath, stat } from "node:fs/promises";
 import fs from "node:fs";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import {
   locateReferenceSourceGitDirectory,
   ReferenceSourceGitDirectoryCancelled,
@@ -222,7 +222,7 @@ const readIgnoreCase = async (
     // isomorphic-git probes readFile() without a path to detect promise APIs.
     if (path === undefined)
       throw new TypeError("Git metadata path is required");
-    const read = await readPolicyFile(path, resources, signal);
+    const read = await readPolicyFile(normalize(path), resources, signal);
     if (!read.ok) {
       readFailure = read.error;
       throw read.error;

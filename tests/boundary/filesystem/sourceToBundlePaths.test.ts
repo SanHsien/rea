@@ -276,9 +276,16 @@ it.each([
     decoy: "pkg/actual/.%2E/src/a.js",
   },
   {
-    mapPath: "pkg#name?/maps/main.js.map",
+    // Windows filenames cannot contain a literal question mark.
+    mapPath:
+      process.platform === "win32"
+        ? "pkg#name%3F/maps/main.js.map"
+        : "pkg#name?/maps/main.js.map",
     source: "../src/a.js",
-    expected: "pkg#name?/src/a.js",
+    expected:
+      process.platform === "win32"
+        ? "pkg#name%3F/src/a.js"
+        : "pkg#name?/src/a.js",
   },
   {
     mapPath: "pkg/maps/main.js.map",
@@ -582,9 +589,13 @@ it.each(["#original.js", "?version.js", "?version.js#original.js"])(
       mkdir(join(current, "maps"), { recursive: true }),
     ]);
     const source = `../src/a.js${suffix}`;
+    // Keep a distinct on-disk decoy for the unchanged URL query on Windows.
+    const decoyPath =
+      "src/a.js" +
+      (process.platform === "win32" ? suffix.replace("?", "%3F") : suffix);
     await Promise.all([
       writeFile(join(previous, "src/a.js"), "export const value = 1;"),
-      writeFile(join(previous, `src/a.js${suffix}`), "export const decoy = 3;"),
+      writeFile(join(previous, decoyPath), "export const decoy = 3;"),
       writeFile(
         join(current, "maps/main.js.map"),
         JSON.stringify({
@@ -613,7 +624,7 @@ it.each(["#original.js", "?version.js", "?version.js#original.js"])(
       }),
     );
     const decoy = comparison.items.find(
-      ({ source_path }) => source_path === `src/a.js${suffix}`,
+      ({ source_path }) => source_path === decoyPath,
     );
     expect(decoy?.current_node_ids).toEqual([]);
     expect(decoy?.candidates).toEqual([]);
@@ -627,7 +638,11 @@ it.each(["#original.js", "?version.js", "?version.js#original.js"])(
 
 it.each([
   { filename: "a#b.js", decoyFilename: "a" },
-  { filename: "a?b.js", decoyFilename: "a" },
+  // Windows forbids literal ? in filenames. Exercise another reserved URL character.
+  {
+    filename: process.platform === "win32" ? "a#query.js" : "a?b.js",
+    decoyFilename: "a",
+  },
   { filename: "a%23b.js", decoyFilename: "a#b.js" },
 ])(
   "preserves the literal UNC filesystem name $filename without selecting a URL decoy",

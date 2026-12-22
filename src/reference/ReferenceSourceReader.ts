@@ -16,7 +16,7 @@ import type {
 } from "./ReferenceSourceReaderTypes.js";
 import {
   isAborted,
-  noFollowOpenSupported,
+  rejectSymlinksSupported,
   prepareRoot,
 } from "./ReferenceSourceReaderValidate.js";
 import { cancelled } from "./ReferenceSourceReaderErrors.js";
@@ -57,7 +57,7 @@ const readSource = async (
   resources: ArtifactResourceScope,
   options: ReferenceSourceReaderOptions,
 ): Promise<ReferenceSourceResult<ReferenceSourceRead>> => {
-  if (!noFollowOpenSupported())
+  if (!rejectSymlinksSupported())
     return err({
       tag: "reference-source-reader",
       code: "unsupported",
