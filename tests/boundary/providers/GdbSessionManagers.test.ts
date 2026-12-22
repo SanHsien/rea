@@ -1,5 +1,6 @@
 import {
   createGdbFixtureOwner,
+  stopFixtureDebugger,
   expectNoUnmodeledGdbCommands,
   FAKE_GDB_SESSION_REPLIES,
   FAKE_GDB_VERSION,
@@ -116,6 +117,7 @@ process.stdin.on("data", (chunk) => {
     await chmod(provider, 0o700);
     const manager = new GdbSessionManager({
       spawnProcess: fixtureOwner.spawnProcess,
+      stopProcess: stopFixtureDebugger,
       platform: "linux",
       environment: { REA_GDB_COMMAND: provider },
     });
@@ -174,6 +176,7 @@ process.stdin.on("data", (chunk) => {
         ).toBe(true);
       const manager = new GdbSessionManager({
         spawnProcess: fixtureOwner.spawnProcess,
+        stopProcess: stopFixtureDebugger,
         platform: "linux",
         environment,
       });
@@ -217,6 +220,7 @@ process.stdin.on("data", (chunk) => {
       await chmod(provider, 0o700);
       const manager = new GdbSessionManager({
         spawnProcess: fixtureOwner.spawnProcess,
+        stopProcess: stopFixtureDebugger,
         platform: "linux",
         environment: { REA_GDB_COMMAND: provider },
       });
@@ -245,6 +249,7 @@ it("starts GDB without applying an invalid console output limit", async () => {
   };
   const manager = new GdbSessionManager({
     spawnProcess: owner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment,
   });
@@ -326,6 +331,7 @@ process.stdin.on("data", (chunk) => {
   await chmod(provider, 0o700);
   const manager = new GdbSessionManager({
     spawnProcess: owner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment: { REA_GDB_COMMAND: provider },
   });

@@ -2,6 +2,7 @@ import {
   ProviderProcessSupervisor,
   spawnOwnedProviderProcess,
 } from "../../../src/process/ProviderProcess.js";
+import { stopOwnedDebuggerProcess } from "../../../src/process/ownedDebuggerSession.js";
 import { OwnedDebuggerCleanupError } from "../../../src/process/ownedDebuggerCleanupError.js";
 import { readFile } from "node:fs/promises";
 import { expect } from "vitest";
@@ -133,7 +134,16 @@ export const createGdbFixtureOwner = (
 ) => {
   const processes = new Set<ProviderProcessSupervisor>();
   const spawnProcess: typeof spawnOwnedProviderProcess = async (options) => {
-    const launched = await spawnOwnedProviderProcess(options);
+    // Windows does not dispatch executable scripts via their shebang.
+    const launched = await spawnOwnedProviderProcess(
+      process.platform === "win32" && options.command.endsWith(".mjs")
+        ? {
+            ...options,
+            command: process.execPath,
+            arguments: [options.command, ...options.arguments],
+          }
+        : options,
+    );
     processes.add(
       new ProviderProcessSupervisor(
         { ...launched, ownsProcessLifetime: true },
@@ -179,3 +189,9 @@ export const createGdbFixtureOwner = (
   };
   return { spawnProcess, cleanup };
 };
+
+// These Node fixtures model a Linux debugger with no real inferior.
+export const stopFixtureDebugger: typeof stopOwnedDebuggerProcess = (
+  session,
+  name,
+) => stopOwnedDebuggerProcess(session, name, { platform: "linux" });

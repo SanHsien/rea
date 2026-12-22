@@ -30,15 +30,13 @@ import {
 import { DEFAULT_DEBUGGER_MAX_COMMAND_OUTPUT_BYTES } from "../../../src/domain/analysisResourceLimits.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { runWithAnalysisOperationSnapshot } from "../../../src/domain/analysisOperationSnapshot.js";
-import {
-  stopOwnedDebuggerProcess,
-  type OwnedDebuggerStopResult,
-} from "../../../src/process/ownedDebuggerSession.js";
+import { type OwnedDebuggerStopResult } from "../../../src/process/ownedDebuggerSession.js";
 import { spawnFailure } from "../../support/process/spawnFailure.js";
 import { parseLinuxProcessStat } from "../../../src/process/LinuxProcessStat.js";
 import {
   answerFakeGdbStartup,
   createGdbFixtureOwner,
+  stopFixtureDebugger,
   fakeGdbVersionStream,
   expectGdbSessionStarted,
   fakeGdbStartupPreamble,
@@ -474,7 +472,7 @@ it("retains failed startup ownership when stop rejects and resolves it on retry"
   const manager = managerWithFakeSpawner(fake.spawnProcess, {
     stopProcess: async (session, name) => {
       if (!recovered) throw new Error("startup stop rejected");
-      return stopOwnedDebuggerProcess(session, name);
+      return stopFixtureDebugger(session, name);
     },
   });
   const started = await manager.start();
@@ -535,7 +533,7 @@ it("preserves cancellation and cleanup details when startup stop is uncertain", 
             code: "stop-failed",
             reason: "simulated startup cancellation cleanup uncertainty",
           }
-        : stopOwnedDebuggerProcess(session, name);
+        : stopFixtureDebugger(session, name);
     },
   });
 
@@ -1684,6 +1682,8 @@ const managerWithFakeSpawner = (
   const manager = new GdbSessionManager({
     platform: "linux",
     spawnProcess,
+    // The fake child models Linux signals even on a Windows test host.
+    stopProcess: stopFixtureDebugger,
     verifyInferiorOutputSink: async () => undefined,
     ...options,
     environment: { REA_GDB_COMMAND: "fake-gdb", ...options.environment },
@@ -1732,6 +1732,7 @@ const managerFor = async (
 ): Promise<GdbSessionManager> => {
   const manager = new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment: { REA_GDB_COMMAND: await createProvider(body) },
     ...options,
@@ -1773,6 +1774,7 @@ it("rejects a pre-cancelled GDB start and an unconfigured executable", async () 
   cancelled.abort(reason);
   const startResult = await new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
   }).start(cancelled.signal);
   expect(startResult.ok).toBe(false);
@@ -1785,6 +1787,7 @@ it("rejects a pre-cancelled GDB start and an unconfigured executable", async () 
   nullReasonController.abort(null);
   const nullReasonResult = await new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
   }).start(nullReasonController.signal);
   expect(nullReasonResult.ok).toBe(false);
@@ -1792,6 +1795,7 @@ it("rejects a pre-cancelled GDB start and an unconfigured executable", async () 
 
   const missing = await new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment: { REA_GDB_COMMAND: join(tmpdir(), "does-not-exist-gdb") },
   }).start();
@@ -1821,6 +1825,7 @@ ${responsiveProvider()}
 `);
   const manager = new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment: { REA_GDB_COMMAND: provider },
   });
@@ -1850,7 +1855,7 @@ it("retains ownership when GDB startup fails before its prompt and stop is incom
           reason: "simulated stop uncertainty",
         };
       }
-      return stopOwnedDebuggerProcess(session, name);
+      return stopFixtureDebugger(session, name);
     },
   });
   managers.push(manager);
@@ -1901,7 +1906,7 @@ it.each([
               code: "stop-failed",
               reason: "simulated startup stop uncertainty",
             }
-          : stopOwnedDebuggerProcess(session, name);
+          : stopFixtureDebugger(session, name);
       },
     });
 
@@ -2036,6 +2041,7 @@ it("returns startup timeout when the MI prompt never arrives", async () => {
   );
   const manager = new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment: { REA_GDB_COMMAND: provider },
     startupTimeoutMs: 20,
@@ -2137,7 +2143,7 @@ it("retains startup timeout without partial evidence when cleanup is uncertain",
             code: "stop-failed",
             reason: "simulated startup timeout cleanup uncertainty",
           }
-        : stopOwnedDebuggerProcess(session, name);
+        : stopFixtureDebugger(session, name);
     },
   });
   managers.push(manager);
@@ -2212,6 +2218,7 @@ it("handles a start signal that becomes aborted during listener registration", a
   });
   const manager = new GdbSessionManager({
     spawnProcess: fixtureOwner.spawnProcess,
+    stopProcess: stopFixtureDebugger,
     platform: "linux",
     environment: { REA_GDB_COMMAND: provider },
   });
@@ -3432,7 +3439,7 @@ it("retains a session when closing cannot confirm the debugger process stopped",
           code: "stop-failed",
           reason: "simulated close uncertainty",
         };
-      return stopOwnedDebuggerProcess(session, name);
+      return stopFixtureDebugger(session, name);
     },
   });
   managers.push(manager);
@@ -3486,18 +3493,21 @@ it.each([new Error("simulated stop failure"), "simulated stop failure"])(
       platform: "linux",
       environment: {
         REA_GDB_COMMAND: provider,
-        REA_DEBUGGER_COMMAND_DEADLINE_MS: "25",
       },
       stopProcess: async (session, name) => {
         stopCalls += 1;
         if (stopCalls === 1) throw failure;
-        return stopOwnedDebuggerProcess(session, name);
+        return stopFixtureDebugger(session, name);
       },
     });
     managers.push(manager);
     const started = await expectGdbSessionStarted(manager);
 
-    const timedOut = await manager.execute(started.value.session_id, "stall");
+    // Apply the short deadline to the stalled command, not the startup handshake.
+    const timedOut = await runWithAnalysisOperationSnapshot(
+      { revision: 1, overrides: { "debugger.command_deadline_ms": 25 } },
+      () => manager.execute(started.value.session_id, "stall"),
+    );
 
     expect(timedOut.ok).toBe(false);
     if (!timedOut.ok) {
@@ -3522,7 +3532,7 @@ it("retains caller cancellation and cleanup authority after active-command stop 
     stopProcess: async (session, name) => {
       stopCalls += 1;
       if (stopCalls === 1) throw cleanupFailure;
-      return stopOwnedDebuggerProcess(session, name);
+      return stopFixtureDebugger(session, name);
     },
   });
   const started = await expectGdbSessionStarted(manager);
@@ -4227,7 +4237,7 @@ it.each(["incomplete", "rejected"] as const)(
         }
         // That simulated verification stands for later stops of the session.
         if (stopCalls > 3) return { status: "already_exited" };
-        return stopOwnedDebuggerProcess(session, name);
+        return stopFixtureDebugger(session, name);
       },
     });
     const started = await expectGdbSessionStarted(manager);
@@ -4361,7 +4371,7 @@ it("reports command timeout when an incomplete stop cannot confirm process exit"
           code: "stop-failed",
           reason: "simulated timeout stop uncertainty",
         };
-      return stopOwnedDebuggerProcess(session, name);
+      return stopFixtureDebugger(session, name);
     },
   });
   const started = await expectGdbSessionStarted(manager);
