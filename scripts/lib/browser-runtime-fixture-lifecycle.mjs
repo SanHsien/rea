@@ -63,6 +63,9 @@ export async function startRuntimeFixtureBrowser(executable, initialUrl) {
         "--no-default-browser-check",
         "--disable-background-networking",
         "--disable-component-update",
+        // Branded Chrome ships component extensions whose service worker has no
+        // browser context, which breaks Playwright CDP attachment.
+        "--disable-component-extensions-with-background-pages",
         "--disable-dev-shm-usage",
         "--disable-sync",
         "--metrics-recording-only",
