@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { phaseGate } from "../../support/lifecycleHarness.js";
@@ -31,7 +31,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     ...actual,
     open: async (...args: Parameters<typeof actual.open>) => {
       const handle = await actual.open(...args);
-      if (fault.enabled && String(args[0]).endsWith("/x86.ldefs")) {
+      if (fault.enabled && basename(String(args[0])) === "x86.ldefs") {
         fault.opens++;
         const close = handle.close.bind(handle);
         handle.close = async () => {
