@@ -1,3 +1,4 @@
+import { systemTar } from "../../fixtures/systemTar.js";
 import { execFile } from "node:child_process";
 import {
   chmod,
@@ -37,6 +38,9 @@ import {
 } from "../../../src/domain/desktop/appBuild.fixture.js";
 
 const execute = promisify(execFile);
+// Git Bash and native Python both accept drive-qualified forward slashes.
+const scriptPathFor = (root: string, path: string) =>
+  join(root, path).replaceAll("\\", "/");
 
 /** Run a rendered download install as the computer would, with its absolute folders moved under `root`. */
 const runDownloadInstall = async (
@@ -46,8 +50,8 @@ const runDownloadInstall = async (
   const environment = join(root, "env");
   const moved = (content: string) =>
     content
-      .replaceAll("/opt/rea-apps", join(root, "opt/rea-apps"))
-      .replaceAll("/usr/local/share", join(root, "local-share"));
+      .replaceAll("/opt/rea-apps", scriptPathFor(root, "opt/rea-apps"))
+      .replaceAll("/usr/local/share", scriptPathFor(root, "local-share"));
   for (const file of bundle.files) {
     const path = file.path.replace(`envs/${bundle.name}/`, "");
     if (typeof file.content !== "string" || path === file.path) continue;
@@ -111,7 +115,10 @@ describe("download install scripts", () => {
       root,
     );
 
-    const appRun = join(root, "opt/rea-apps/drawio/squashfs-root/AppRun");
+    const appRun = scriptPathFor(
+      root,
+      "opt/rea-apps/drawio/squashfs-root/AppRun",
+    );
     expect(
       await readFile(join(root, "local-share/applications/drawio.desktop"), {
         encoding: "utf8",
@@ -125,7 +132,11 @@ describe("download install scripts", () => {
       ),
     ).toBe(true);
     // The session user runs what root extracted.
-    expect((await stat(appRun)).mode & 0o055).toBe(0o055);
+    if (process.platform === "win32") {
+      expect((await execute("sh", [appRun])).stdout).toBe("draw.io\n");
+    } else {
+      expect((await stat(appRun)).mode & 0o055).toBe(0o055);
+    }
     expect(await exists(image)).toBe(false);
   });
 
@@ -163,7 +174,10 @@ describe("download install scripts", () => {
         root,
       );
 
-      const appRun = join(root, "opt/rea-apps/drawio/squashfs-root/AppRun");
+      const appRun = scriptPathFor(
+        root,
+        "opt/rea-apps/drawio/squashfs-root/AppRun",
+      );
       expect(
         await readFile(
           join(root, "local-share/applications/drawio.desktop"),
@@ -179,7 +193,7 @@ describe("download install scripts", () => {
     await mkdir(dirname(program), { recursive: true });
     await writeFile(program, "#!/bin/sh\necho notes\n");
     await chmod(program, 0o755);
-    await execute("tar", [
+    await execute(systemTar, [
       "-cJf",
       join(root, "env/vendor/app.tar"),
       "-C",
@@ -191,7 +205,7 @@ describe("download install scripts", () => {
       root,
     );
 
-    const installed = join(
+    const installed = scriptPathFor(
       root,
       "opt/rea-apps/org.example.Notes/notes-2.0/bin/notes",
     );
@@ -205,7 +219,7 @@ describe("download install scripts", () => {
     expect(await exists(join(root, "env/vendor/app.tar"))).toBe(false);
 
     const missing = await stage("rea-tarball-program-");
-    await execute("tar", [
+    await execute(systemTar, [
       "-cJf",
       join(missing, "env/vendor/app.tar"),
       "-C",
@@ -227,7 +241,7 @@ describe("download install scripts", () => {
 it("preserves Exec key spacing and line endings while removing TryExec", async () => {
   const root = await stage("rea-appimage-spaced-");
   const image = join(root, "env/vendor/app.AppImage");
-  const source = join(root, "source.desktop");
+  const source = scriptPathFor(root, "source.desktop");
   await writeFile(
     source,
     '[Desktop Entry]\r\nExec = drawio %U\r\n  TryExec =drawio\r\n\r\n[Desktop Action New]\r\nExec="drawio" --new-window',
@@ -242,7 +256,10 @@ it("preserves Exec key spacing and line endings while removing TryExec", async (
     root,
   );
 
-  const appRun = join(root, "opt/rea-apps/drawio/squashfs-root/AppRun");
+  const appRun = scriptPathFor(
+    root,
+    "opt/rea-apps/drawio/squashfs-root/AppRun",
+  );
   expect(
     await readFile(
       join(root, "local-share/applications/drawio.desktop"),
@@ -256,7 +273,7 @@ it("preserves Exec key spacing and line endings while removing TryExec", async (
 it("installs the effective AppImage launcher and action keys while keeping extension fields", async () => {
   const root = await stage("rea-appimage-effective-entry-");
   const image = join(root, "env/vendor/app.AppImage");
-  const source = join(root, "source.desktop");
+  const source = scriptPathFor(root, "source.desktop");
   const desktop = [
     "[Desktop Entry]",
     "Type=Application",
@@ -294,7 +311,10 @@ it("installs the effective AppImage launcher and action keys while keeping exten
     root,
   );
 
-  const appRun = join(root, "opt/rea-apps/drawio/squashfs-root/AppRun");
+  const appRun = scriptPathFor(
+    root,
+    "opt/rea-apps/drawio/squashfs-root/AppRun",
+  );
   expect(
     await readFile(
       join(root, "local-share/applications/drawio.desktop"),
@@ -419,7 +439,7 @@ it.each([
       if (problem === null) await writeFile(join(payloadDir, link), entrypoint);
       await symlink(link, join(payloadDir, "rea.mjs"));
     }
-    await execute("tar", [
+    await execute(systemTar, [
       "-cJf",
       join(root, "node-amd64.tar.xz"),
       "-C",
@@ -427,7 +447,7 @@ it.each([
       `node-v${BUILD_NODE_VERSION}-linux-x64`,
     ]);
     const archive = join(root, "rea-payload.tar");
-    await execute("tar", [
+    await execute(systemTar, [
       "-cf",
       archive,
       "-C",
@@ -480,9 +500,9 @@ it.each([
       localPayload,
     );
     const script = text(bundle.files, "envs/mousepad/install-rea.sh")
-      .replaceAll("/opt/rea", join(root, "opt/rea"))
-      .replaceAll("/usr/local/bin", join(root, "bin"));
-    await mkdir(join(root, "bin"), { recursive: true });
+      .replaceAll("/opt/rea", scriptPathFor(root, "opt/rea"))
+      .replaceAll("/usr/local/bin", scriptPathFor(root, "bin"));
+    await mkdir(scriptPathFor(root, "bin"), { recursive: true });
     const scriptPath = join(root, "install-rea.sh");
     await writeFile(scriptPath, script);
     const installed = execute("sh", [scriptPath], { cwd: root });
@@ -566,7 +586,7 @@ describe("installed launch paths", () => {
       const applications = join(root, "share/applications");
       await mkdir(applications, { recursive: true });
       const desktop = join(applications, "typora.desktop");
-      const bin = join(root, "bin");
+      const bin = scriptPathFor(root, "bin");
       await mkdir(bin, { recursive: true });
       const app = join(bin, "typora");
       await writeFile(app, '#!/bin/sh\nprintf "%s\\n" "$REA_TEST_ENV" "$@"\n', {
@@ -590,7 +610,7 @@ describe("installed launch paths", () => {
         bundle.files,
         "envs/typora/prepare-electron-launch.sh",
       )
-        .replaceAll("/opt/rea", join(root, "opt/rea"))
+        .replaceAll("/opt/rea", scriptPathFor(root, "opt/rea"))
         .replaceAll("/usr/local/bin", bin);
       const scriptPath = join(root, "prepare-electron-launch.sh");
       await writeFile(scriptPath, script);
