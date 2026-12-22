@@ -28,10 +28,10 @@ export const sameFile = (left: BigIntStats, right: BigIntStats): boolean =>
 export const isAborted = (signal?: AbortSignal): boolean =>
   signal?.aborted === true;
 
-export const rejectSymlinksSupported = (): boolean =>
+export const rejectSymlinksSupported = (platform: NodeJS.Platform): boolean =>
   // On Windows openRegularFile checks the held descriptor against lstat
   // and rejects links or changed identities before the reader consumes bytes.
-  process.platform === "win32" ||
+  platform === "win32" ||
   (Number.isSafeInteger(constants.O_NOFOLLOW) && constants.O_NOFOLLOW !== 0);
 
 /** A directory's identity admission: its metadata, or why it was refused. */

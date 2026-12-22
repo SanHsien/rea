@@ -1,3 +1,4 @@
+import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { compareUnicodeCodePoints } from "../domain/unicodeCodePointOrder.js";
 import { err, ok } from "../domain/result.js";
 import {
@@ -57,7 +58,7 @@ const readSource = async (
   resources: ArtifactResourceScope,
   options: ReferenceSourceReaderOptions,
 ): Promise<ReferenceSourceResult<ReferenceSourceRead>> => {
-  if (!rejectSymlinksSupported())
+  if (!rejectSymlinksSupported(HOST_PLATFORM.platform))
     return err({
       tag: "reference-source-reader",
       code: "unsupported",
