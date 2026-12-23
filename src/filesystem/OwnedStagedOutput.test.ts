@@ -54,3 +54,11 @@ it("keeps a foreign file whose ID differs only beyond number precision", async (
   });
   await expect(fs.access(content)).resolves.toBeUndefined();
 });
+
+it("stays serializable while cleanup retains it", async () => {
+  const directory = await createTestTempDirectory("rea-staged-json-");
+  const output = await OwnedStagedOutput.create(directory);
+
+  expect(JSON.parse(JSON.stringify(output))).toEqual({ directory });
+  await output.close();
+});

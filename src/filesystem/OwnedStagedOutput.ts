@@ -29,10 +29,15 @@ export class OwnedStagedOutput {
   #closed = false;
   #identityFailure: unknown;
 
+  // Private at runtime: reports serialize retained owners, and JSON rejects bigint.
+  readonly #directoryIdentity: Identity | undefined;
+
   private constructor(
     readonly directory: string,
-    private readonly directoryIdentity: Identity | undefined,
-  ) {}
+    directoryIdentity: Identity | undefined,
+  ) {
+    this.#directoryIdentity = directoryIdentity;
+  }
 
   static async create(directory: string): Promise<OwnedStagedOutput> {
     try {
@@ -169,7 +174,7 @@ export class OwnedStagedOutput {
   }
 
   async #verifiedDirectory(): Promise<void> {
-    if (this.directoryIdentity === undefined)
+    if (this.#directoryIdentity === undefined)
       throw new StagedOutputError(
         "directory_unverified",
         { directory: this.directory },
@@ -179,7 +184,7 @@ export class OwnedStagedOutput {
     if (
       !directory.isDirectory() ||
       directory.isSymbolicLink() ||
-      !sameIdentity(directory, this.directoryIdentity)
+      !sameIdentity(directory, this.#directoryIdentity)
     )
       throw new StagedOutputError("directory_identity_changed", {
         directory: this.directory,
