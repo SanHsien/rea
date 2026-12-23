@@ -43,10 +43,7 @@ if (
 const required = reused ? ["changes"] : ["changes", "static", "test"];
 if (outputs.tier === "full") required.push("static-deep");
 for (const scope of selectedScopes)
-  required.push(
-    ...((testMode === "selected" && CI_LANES[scope].selectedTests) ||
-      CI_LANES[scope].required[outputs.tier]),
-  );
+  required.push(...CI_LANES[scope].required[outputs.tier]);
 const failed = [...new Set(required)].filter(
   (name) => jobs[name]?.result !== "success",
 );

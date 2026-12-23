@@ -44,22 +44,16 @@ const files = report.files.map(({ name, durationMs, state }) => {
     throw new Error(`Test report path is outside the checkout: ${name}`);
   return { name: path.split(sep).join("/"), durationMs, state };
 });
-// Keep group outcomes intact: an unavailable group is not a completed failure.
-const groupResults = [
+// An unavailable shard group is not a completed failure.
+const shardsCompleted = ["success", "failure"].includes(
   process.env.SHARD_RESULT,
-  ...(process.env.SOURCE_REQUIRED === "true"
-    ? [process.env.SOURCE_RESULT]
-    : []),
-];
-const groupsCompleted = groupResults.every((state) =>
-  ["success", "failure"].includes(state),
 );
 const failedFiles = files
   .filter(({ state }) => state === "failed")
   .map(({ name }) => name)
   .sort();
 const workflowPassed =
-  groupResults.every((state) => state === "success") &&
+  process.env.SHARD_RESULT === "success" &&
   process.env.MERGE_RESULT === "success";
 // A merge step that ran behind the known-failure gate records every outcome.
 // Failures it lists are accepted; inventory checks still apply to the run.
@@ -135,7 +129,7 @@ const failureDetails =
       ]
     : [];
 const summary = [
-  groupsCompleted
+  shardsCompleted
     ? "## Merged test diagnostics"
     : "## Partial test diagnostics",
   "",
@@ -146,9 +140,6 @@ const summary = [
       ]
     : []),
   `Shard result: ${process.env.SHARD_RESULT ?? "unknown"}; merge result: ${process.env.MERGE_RESULT ?? "unknown"}.`,
-  ...(process.env.SOURCE_REQUIRED === "true"
-    ? [`Source result: ${process.env.SOURCE_RESULT ?? "unknown"}.`]
-    : []),
   ...(failureDetails.length > 0
     ? ["", "```text", ...failureDetails, "```", ""]
     : []),

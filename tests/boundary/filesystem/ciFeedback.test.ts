@@ -199,7 +199,7 @@ it("retains available quality diagnostics after failure without keeping canceled
   expect(options["if-no-files-found"]).toBe("warn");
 });
 
-it("starts source feedback before build and requires both groups without waiving missing jobs", async () => {
+it("runs source then built feedback in every fast shard without waiving missing jobs", async () => {
   const jobs = await workflow();
   expect(
     jobs.static?.steps?.find(
@@ -239,18 +239,20 @@ it("starts source feedback before build and requires both groups without waiving
   expect(contextIndex).toBeGreaterThanOrEqual(0);
   expect(checkIndex).toBeGreaterThan(contextIndex);
   expect(uploadIndex).toBeGreaterThan(checkIndex);
-  expect(jobs["test-source"]?.needs).toEqual([
-    "changes",
-    "windows-native-build",
-  ]);
   expect(jobs["test-shard"]?.needs).toEqual(["changes", "build"]);
-  expect(
-    jobs["test-source"]?.steps?.some(
-      (step) =>
-        step.run ===
-        "node scripts/ci/known-failures.mjs run -- npm run test:fast -- --reporter=default --reporter=blob",
-    ),
-  ).toBe(true);
+  const shardSteps = jobs["test-shard"]?.steps ?? [];
+  const sourceIndex = shardSteps.findIndex(
+    (step) =>
+      step.run ===
+      "node scripts/ci/known-failures.mjs run --report test-outcome-source.json -- npm run test:fast -- --reporter=default --reporter=blob --shard=${{ matrix.shard }}",
+  );
+  const builtIndex = shardSteps.findIndex(
+    (step) =>
+      step.run ===
+      "node scripts/ci/known-failures.mjs run -- npm run test:built -- --reporter=default --reporter=blob --shard=${{ matrix.shard }}",
+  );
+  expect(sourceIndex).toBeGreaterThanOrEqual(0);
+  expect(builtIndex).toBeGreaterThan(sourceIndex);
   const required = fileURLToPath(
     new URL("../../../scripts/ci/required.mjs", import.meta.url),
   );
@@ -280,8 +282,8 @@ it("starts source feedback before build and requires both groups without waiving
         string,
         { result: string; outputs?: Record<string, string> }
       > = { ...needs, changes: { result: "success", outputs } };
-      if (result === "missing") delete context["test-source"];
-      else context["test-source"] = { result };
+      if (result === "missing") delete context["test-shard"];
+      else context["test-shard"] = { result };
       const run = execute(process.execPath, [required], {
         env: {
           ...process.env,
@@ -289,15 +291,12 @@ it("starts source feedback before build and requires both groups without waiving
           CI_QUALIFICATION_DIRECTORY: "",
         },
       });
-      if (
-        result === "success" ||
-        (tier === "full" && ["skipped", "missing"].includes(result))
-      )
+      if (result === "success")
         await expect(run).resolves.toMatchObject({ stderr: "" });
       else
         await expect(run).rejects.toMatchObject({
           code: 1,
-          stderr: expect.stringContaining("test-source"),
+          stderr: expect.stringContaining("test-shard"),
         });
     }
   }
@@ -431,8 +430,8 @@ it("merges source and built reports exactly once using the workflow's shard matr
         .string()
         .min(1)
         .parse(
-          jobs[group === "source" ? "test-source" : "test-shard"]?.steps?.find(
-            (step) => step.env?.VITEST_BLOB_LABEL,
+          jobs["test-shard"]?.steps?.find((step) =>
+            step.run?.includes(group === "source" ? "test:fast" : "test:built"),
           )?.env?.VITEST_BLOB_LABEL,
         ),
     ]),
@@ -443,13 +442,12 @@ it("merges source and built reports exactly once using the workflow's shard matr
     config,
     `export default { test: { maxWorkers: 1, projects: [${["source", "built"].map((name) => `{ test: { name: "${name}", globals: true, include: ["${name}*.test.js"] } }`).join(",")}] } };`,
   );
-  const files = [
-    "source.test.js",
-    ...Array.from(
+  const files = ["source", "built"].flatMap((group) =>
+    Array.from(
       { length: shards.length },
-      (_, index) => `built-${index}.test.js`,
+      (_, index) => `${group}-${index}.test.js`,
     ),
-  ];
+  );
   for (const file of files)
     await writeFile(
       join(root, file),
@@ -459,37 +457,37 @@ it("merges source and built reports exactly once using the workflow's shard matr
     new URL("../../../node_modules/vitest/vitest.mjs", import.meta.url),
   );
   const blobs = new Map<string, Buffer>();
-  const runs = [
-    { group: "source", shard: [] },
-    ...shards.map((shard) => ({ group: "built", shard: [`--shard=${shard}`] })),
-  ];
-  for (const { group, shard } of runs) {
-    await execute(
-      process.execPath,
-      [
-        vitest,
-        "run",
-        "--config",
-        config,
-        "--project",
-        group,
-        "--reporter=blob",
-        ...shard,
-      ],
-      {
-        cwd: root,
-        env: { ...process.env, VITEST_BLOB_LABEL: labels[group]! },
-        timeout: 20_000,
-      },
-    );
-    for (const filename of await readdir(join(root, ".vitest/blob"))) {
+  for (const shard of shards) {
+    // One hosted job runs both groups into the same report directory.
+    for (const group of ["source", "built"])
+      await execute(
+        process.execPath,
+        [
+          vitest,
+          "run",
+          "--config",
+          config,
+          "--project",
+          group,
+          "--reporter=blob",
+          `--shard=${shard}`,
+        ],
+        {
+          cwd: root,
+          env: { ...process.env, VITEST_BLOB_LABEL: labels[group]! },
+          timeout: 20_000,
+        },
+      );
+    const reports = await readdir(join(root, ".vitest/blob"));
+    expect(reports).toHaveLength(2);
+    for (const filename of reports) {
       expect(blobs.has(filename)).toBe(false);
       blobs.set(filename, await readFile(join(root, ".vitest/blob", filename)));
     }
     // Separate hosted jobs start with independent report directories.
     await rm(join(root, ".vitest/blob"), { recursive: true });
   }
-  expect(blobs.size).toBe(runs.length);
+  expect(blobs.size).toBe(2 * shards.length);
   await mkdir(join(root, ".vitest/blob"), { recursive: true });
   for (const [filename, bytes] of blobs)
     await writeFile(join(root, ".vitest/blob", filename), bytes);

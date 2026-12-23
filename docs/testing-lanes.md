@@ -741,8 +741,8 @@ Missing, untrusted, or non-ancestor history selects the fast Linux x64
 baseline: portable checks and the Linux runtime lane. The lookup is
 bounded to the last 100 successful push runs; lookup failures broaden selection.
 Pull requests run their selected tests, or the complete suite when selection
-falls back; main pushes run the source group and every fast built shard, without coverage
-instrumentation in this fast tier. Ordinary PR matrices cancel remaining
+falls back; main pushes run each fast shard's source slice and then its built slice,
+without coverage instrumentation in this fast tier. Ordinary PR matrices cancel remaining
 shards after the first failure. Main,
 `ci:full`, scheduled, manual, and release qualification retain every shard's
 results after a failure. Available failed-shard reports remain diagnostic only:

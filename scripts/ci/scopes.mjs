@@ -741,11 +741,9 @@ export const CI_LANES = {
   code: {
     paths: [],
     required: {
-      fast: ["build", "test-shard", "test-source"],
+      fast: ["build", "test-shard"],
       full: ["build", "test-shard"],
     },
-    // A selected PR subset runs its source tests in the test-shard groups.
-    selectedTests: ["build", "test-shard"],
   },
   runtime: sameJobs([], ["windows-native-build", "package-e2e"]),
   package: sameJobs(PATH_SCOPES.package, ["windows-curated"], {

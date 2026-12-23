@@ -1471,8 +1471,8 @@ The PR falls back to the complete fast suite when it cannot decide:
 
 A selection runs as one `Test shard (k/n)` job per group of up to 50 files, at
 most eight jobs, using exact file identity (`scripts/ci/test-group.mjs selected`).
-The separate `Source tests` job does not run, because the groups include the
-selected source tests. The `Classify changes` summary gives the mode and its
+The fast-suite source step in each shard does not run, because the groups
+include the selected source tests. The `Classify changes` summary gives the mode and its
 reason.
 
 The required checks still report on every PR and fail closed:

@@ -394,7 +394,6 @@ it("holds native and provider fan-out behind static validation while portable fe
     "python",
     "build",
     "test-shard",
-    "test-source",
     "test",
     "docs",
     "required",
@@ -731,8 +730,13 @@ it("keeps fast feedback separate from complete qualification and release proof",
   const shards = ci.jobs["test-shard"]?.steps ?? [];
   const fast = shards.find((step) => step.run?.includes("npm run test:built"));
   const full = shards.find((step) => step.run?.includes("test:ci:shard:run"));
+  const source = shards.find((step) => step.run?.includes("npm run test:fast"));
+  expect(source?.if).toBe(
+    "needs.changes.outputs.code == 'true' && needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'",
+  );
+  // A failed source step still leaves the shard's built tests to run.
   expect(fast?.if).toBe(
-    "needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'",
+    "!cancelled() && (success() || steps.source.outcome == 'failure') && needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'",
   );
   expect(fast?.run).toContain("--reporter=blob");
   expect(fast?.run).not.toContain("--coverage");
@@ -964,9 +968,12 @@ it("runs a selected PR subset in planner-owned groups and still gates it", async
   expect(jobs["test-shard"]?.strategy).toMatchObject({
     matrix: { shard: "${{ fromJSON(needs.changes.outputs.test_shards) }}" },
   });
-  expect(jobs["test-source"]).toMatchObject({
-    if: expect.stringContaining("needs.changes.outputs.test_mode == 'full'"),
-  });
+  expect(
+    z
+      .array(z.object({ id: z.string().optional(), if: z.string().optional() }))
+      .parse(jobs["test-shard"]?.steps)
+      .find((step) => step.id === "source")?.if,
+  ).toContain("needs.changes.outputs.test_mode == 'full'");
   const selected = z
     .array(
       z.object({
@@ -1030,7 +1037,6 @@ it("runs a selected PR subset in planner-owned groups and still gates it", async
       },
     );
   const ran = { build: "success", "test-shard": "success" };
-  // A selected subset skips the separate source job.
   await expect(gate({}, ran)).resolves.toMatchObject({ stderr: "" });
   for (const [name, result] of [
     ["test-shard", "skipped"],
@@ -1041,10 +1047,6 @@ it("runs a selected PR subset in planner-owned groups and still gates it", async
       code: 1,
       stderr: expect.stringContaining(name),
     });
-  // The complete fast suite still requires its source job.
-  await expect(gate({ test_mode: "full" }, ran)).rejects.toMatchObject({
-    stderr: expect.stringContaining("test-source"),
-  });
   // Only a fast pull-request plan with code changes may select tests.
   for (const [outputs, event] of [
     [{ test_mode: undefined }, "pull_request"],
@@ -1067,7 +1069,7 @@ it("binds each canonical lane to its explicit fast and full workflow jobs", asyn
   // gate decision, rather than silently assuming that its job has the same name.
   const expected: Record<string, { fast: string[]; full: string[] }> = {
     code: {
-      fast: ["build", "test-shard", "test-source"],
+      fast: ["build", "test-shard"],
       full: ["build", "test-shard"],
     },
     runtime: {

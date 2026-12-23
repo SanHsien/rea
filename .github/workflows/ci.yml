@@ -302,43 +302,6 @@ jobs:
       - run: npm run test:prepare
       - run: npm run test:python
 
-  test-source:
-    name: Source tests
-    needs: [changes, windows-native-build]
-    # A selected PR subset runs its source tests in the selected test jobs.
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
-      - name: Cache npm package downloads
-        id: npm-cache
-        uses: ./.github/actions/npm-cache
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: windows-native-controls
-          path: native/windows/build/
-      - run: npm ci
-      - name: Run source tests without waiting for build
-        run: node scripts/ci/known-failures.mjs run -- npm run test:fast -- --reporter=default --reporter=blob
-        env:
-          VITEST_BLOB_LABEL: source
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
-        with:
-          name: vitest-report-source
-          overwrite: true
-          path: .vitest/blob/*
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 7
-
   test-shard:
     name: Test shard (${{ matrix.shard }})
     needs: [changes, build]
@@ -354,8 +317,8 @@ jobs:
       fail-fast: ${{ github.event_name == 'pull_request' && needs.changes.outputs.tier == 'fast' }}
       matrix:
         # scripts/ci/test-selection.mjs owns the shard counts: six fast
-        # built shards, six full-qualification shards with coverage, or one
-        # job per group of a selected PR subset.
+        # shards (source k/6, then built k/6), six full-qualification shards
+        # with coverage, or one job per group of a selected PR subset.
         shard: ${{ fromJSON(needs.changes.outputs.test_shards) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -375,8 +338,19 @@ jobs:
         run: node scripts/ci/known-failures.mjs run -- npm run test:ci:shard:run -- --shard=${{ matrix.shard }}
         env:
           REA_CI_TEST_HISTORY: .cache/ci-test-history/test-results.json
+      # A selected PR subset runs its source tests in its selected group.
+      - name: Run source tests for fast feedback
+        id: source
+        if: needs.changes.outputs.code == 'true' && needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'
+        run: node scripts/ci/known-failures.mjs run --report test-outcome-source.json -- npm run test:fast -- --reporter=default --reporter=blob --shard=${{ matrix.shard }}
+        env:
+          VITEST_BLOB_LABEL: source
+          REA_CI_TEST_HISTORY: .cache/ci-test-history/test-results.json
+      # Source failures must not hide the built results of the same shard.
       - name: Run built-dependent tests for fast feedback
-        if: needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'
+        if: >-
+          !cancelled() && (success() || steps.source.outcome == 'failure') &&
+          needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'
         run: node scripts/ci/known-failures.mjs run -- npm run test:built -- --reporter=default --reporter=blob --shard=${{ matrix.shard }}
         env:
           VITEST_BLOB_LABEL: built
@@ -391,7 +365,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
-          name: vitest-report-built-${{ strategy.job-index }}
+          name: vitest-report-shard-${{ strategy.job-index }}
           path: .vitest/blob/*
           include-hidden-files: true
           if-no-files-found: error
@@ -590,7 +564,7 @@ jobs:
 
   test:
     name: Portable tests
-    needs: [changes, test-source, test-shard]
+    needs: [changes, test-shard]
     if: ${{ !cancelled() && needs.changes.outputs.tier != 'reused' }}
     runs-on: windows-latest
     defaults:
@@ -617,9 +591,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: >-
           !cancelled() && needs.changes.outputs.code == 'true' &&
-          (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure' ||
-           (needs.changes.outputs.tier == 'fast' &&
-            (needs.test-source.result == 'success' || needs.test-source.result == 'failure')))
+          (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure')
         with:
           path: .vitest/blob
           pattern: vitest-report-*
@@ -649,8 +621,7 @@ jobs:
         if: >-
           !cancelled() && needs.changes.outputs.code == 'true' &&
           needs.changes.outputs.tier == 'fast' &&
-          (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure' ||
-           needs.test-source.result == 'success' || needs.test-source.result == 'failure')
+          (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure')
         run: >-
           node scripts/ci/known-failures.mjs run --
           npm exec -- vitest --merge-reports
@@ -664,8 +635,6 @@ jobs:
         if: needs.changes.outputs.code == 'true' && !cancelled()
         env:
           SHARD_RESULT: ${{ needs.test-shard.result }}
-          SOURCE_REQUIRED: ${{ needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full' }}
-          SOURCE_RESULT: ${{ needs.test-source.result }}
           MERGE_RESULT: ${{ needs.changes.outputs.tier == 'full' && steps.merge.outcome || steps.merge-fast.outcome }}
           CI_VERIFY_TEST_INVENTORY: "true"
           CI_TEST_SELECTION: ${{ needs.changes.outputs.test_selection }}
@@ -692,10 +661,7 @@ jobs:
           success() &&
           needs.changes.outputs.code == 'true' &&
           needs.test-shard.result == 'success' &&
-          (
-            needs.changes.outputs.tier == 'full' ||
-            (needs.changes.outputs.tier == 'fast' && needs.test-source.result == 'success')
-          ) &&
+          needs.changes.outputs.test_mode == 'full' &&
           github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
           (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -711,12 +677,9 @@ jobs:
         env:
           CODE_REQUIRED: ${{ needs.changes.outputs.code }}
           SHARD_RESULT: ${{ needs.test-shard.result }}
-          SOURCE_REQUIRED: ${{ needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full' }}
-          SOURCE_RESULT: ${{ needs.test-source.result }}
         run: |
           if [ "${CODE_REQUIRED}" = "true" ]; then
-            test "${SHARD_RESULT}" = "success" || exit 1
-            test "${SOURCE_REQUIRED}" != "true" || test "${SOURCE_RESULT}" = "success"
+            test "${SHARD_RESULT}" = "success"
           fi
 
   conformance-fixtures:
@@ -1246,7 +1209,6 @@ jobs:
         reverse-tools-quality,
         python,
         test-shard,
-        test-source,
         sqlite-runtime,
         test,
         conformance-fixtures,

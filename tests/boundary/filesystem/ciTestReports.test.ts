@@ -30,8 +30,6 @@ const executeTimingReport = async (
       ...process.env,
       SHARD_RESULT: "success",
       MERGE_RESULT: "success",
-      SOURCE_REQUIRED: "false",
-      SOURCE_RESULT: "",
       CI_VERIFY_TEST_INVENTORY: "false",
       CI_TEST_SELECTION: "",
       ...environment,
@@ -108,23 +106,13 @@ it("merges available failed-shard diagnostics and skips unavailable shard report
   );
   const command = steps[gate]?.run;
   if (command === undefined) throw new Error("Missing shard result gate");
-  for (const tier of ["fast", "full"]) {
-    for (const shard of ["success", "failure", "cancelled", "skipped", ""]) {
-      for (const source of ["success", "failure", "cancelled", "skipped", ""]) {
-        const check = execute("bash", ["-c", command], {
-          env: {
-            ...process.env,
-            CODE_REQUIRED: "true",
-            SHARD_RESULT: shard,
-            SOURCE_REQUIRED: String(tier === "fast"),
-            SOURCE_RESULT: source,
-          },
-        });
-        if (shard === "success" && (tier !== "fast" || source === "success"))
-          await expect(check).resolves.toMatchObject({ stderr: "" });
-        else await expect(check).rejects.toMatchObject({ code: 1 });
-      }
-    }
+  for (const shard of ["success", "failure", "cancelled", "skipped", ""]) {
+    const check = execute("bash", ["-c", command], {
+      env: { ...process.env, CODE_REQUIRED: "true", SHARD_RESULT: shard },
+    });
+    if (shard === "success")
+      await expect(check).resolves.toMatchObject({ stderr: "" });
+    else await expect(check).rejects.toMatchObject({ code: 1 });
   }
   await expect(
     execute("bash", ["-c", command], {
@@ -144,9 +132,7 @@ function conditionValue(
 ) {
   if (!condition) throw new Error("Missing report collection condition");
   return runInNewContext(
-    condition
-      .replaceAll("needs.test-shard", 'needs["test-shard"]')
-      .replaceAll("needs.test-source", 'needs["test-source"]'),
+    condition.replaceAll("needs.test-shard", 'needs["test-shard"]'),
     {
       needs,
       cancelled: () => canceled,
@@ -156,7 +142,7 @@ function conditionValue(
   );
 }
 
-it("collects either fast test group while keeping full reports tied to full shards", async () => {
+it("collects fast and full reports only from shards that ran", async () => {
   const steps = (await workflow()).test.steps;
   const download = steps.find(
     (step) => step.with?.pattern === "vitest-report-*",
@@ -169,36 +155,27 @@ it("collects either fast test group while keeping full reports tied to full shar
   );
   for (const tier of ["fast", "full"]) {
     for (const shard of ["success", "failure", "cancelled", "skipped", ""]) {
-      for (const source of ["success", "failure", "cancelled", "skipped", ""]) {
-        for (const [code, canceled] of [
-          ["true", false],
-          ["true", true],
-          ["false", false],
-          ["false", true],
-        ] as const) {
-          const needs = {
-            changes: { outputs: { code, tier } },
-            "test-shard": { result: shard },
-            "test-source": { result: source },
-          };
-          const builtAvailable = ["success", "failure"].includes(shard);
-          const sourceAvailable = ["success", "failure"].includes(source);
-          const enabled = code === "true" && !canceled;
-          const available =
-            builtAvailable || (tier === "fast" && sourceAvailable);
-          const expected = enabled
-            ? {
-                download: available,
-                fast: tier === "fast" && available,
-                full: tier === "full" && builtAvailable,
-              }
-            : { download: false, fast: false, full: false };
-          expect(conditionValue(download?.if, needs, canceled)).toBe(
-            expected.download,
-          );
-          expect(conditionValue(fast?.if, needs, canceled)).toBe(expected.fast);
-          expect(conditionValue(full?.if, needs, canceled)).toBe(expected.full);
-        }
+      for (const [code, canceled] of [
+        ["true", false],
+        ["true", true],
+        ["false", false],
+        ["false", true],
+      ] as const) {
+        const needs = {
+          changes: { outputs: { code, tier } },
+          "test-shard": { result: shard },
+        };
+        const available =
+          code === "true" &&
+          !canceled &&
+          ["success", "failure"].includes(shard);
+        expect(conditionValue(download?.if, needs, canceled)).toBe(available);
+        expect(conditionValue(fast?.if, needs, canceled)).toBe(
+          available && tier === "fast",
+        );
+        expect(conditionValue(full?.if, needs, canceled)).toBe(
+          available && tier === "full",
+        );
       }
     }
   }
@@ -206,11 +183,6 @@ it("collects either fast test group while keeping full reports tied to full shar
     step.run?.includes("scripts/ci/test-report.mjs"),
   );
   expect(summary?.env?.SHARD_RESULT).toBe("${{ needs.test-shard.result }}");
-  expect(summary?.env?.SOURCE_RESULT).toBe("${{ needs.test-source.result }}");
-  // A selected PR subset runs its source tests in the selected test jobs.
-  expect(summary?.env?.SOURCE_REQUIRED).toBe(
-    "${{ needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full' }}",
-  );
 });
 
 it("requires portable report validation even when the timing report is missing", async () => {
@@ -246,10 +218,8 @@ it("keeps diagnosis available after merge failure and publishes only complete su
   );
   expect(history?.if).toContain("success()");
   expect(history?.if).toContain("needs.test-shard.result == 'success'");
-  expect(history?.if).toContain("needs.changes.outputs.tier == 'full'");
-  expect(history?.if).toContain(
-    "needs.changes.outputs.tier == 'fast' && needs.test-source.result == 'success'",
-  );
+  // A selected subset writes no history file to upload.
+  expect(history?.if).toContain("needs.changes.outputs.test_mode == 'full'");
   expect(history?.if).toContain("github.event_name == 'push'");
   expect(history?.if).toContain(
     "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)",
@@ -459,17 +429,10 @@ it("exports portable timing history and removes it on a failed, partial, or inva
       { name: join(root, "tests/fast.test.ts"), durationMs: 10 },
     ],
   };
-  const run = async (
-    value: unknown,
-    shards = "success",
-    merge = "success",
-    source?: string,
-  ) => {
+  const run = async (value: unknown, shards = "success", merge = "success") => {
     await writeFile(join(root, "test-timings.json"), JSON.stringify(value));
     return executeTimingReport(root, {
       SHARD_RESULT: shards,
-      SOURCE_REQUIRED: String(source !== undefined),
-      SOURCE_RESULT: source ?? "",
       MERGE_RESULT: merge,
     });
   };
@@ -496,22 +459,13 @@ it("exports portable timing history and removes it on a failed, partial, or inva
     await expect(readFile(history)).rejects.toMatchObject({ code: "ENOENT" });
     expect(await readFile(summary, "utf8")).toContain("diagnostic only");
   }
-  await run(report, "success", "success", "success");
-  expect(await readFile(history, "utf8")).toContain('"success":true');
-  for (const [shards, source] of [
-    ["skipped", "success"],
-    ["success", "skipped"],
-    ["success", "cancelled"],
-    ["success", "failure"],
-    ["success", ""],
-  ]) {
+  for (const shards of ["skipped", "cancelled", "failure", ""]) {
     await run(report);
-    await run(report, shards, "success", source);
+    await run(report, shards, "success");
     await expect(readFile(history)).rejects.toMatchObject({ code: "ENOENT" });
     const text = await readFile(summary, "utf8");
-    expect(text).toContain(`Source result: ${source}.`);
     expect(text).toContain("diagnostic only");
-    if (shards === "skipped" || source !== "failure")
+    if (shards !== "failure")
       expect(text).toContain("Partial test diagnostics");
   }
   await run(report);
@@ -655,8 +609,6 @@ it("recovers complete module costs from real blob reports without executing test
   );
   const partial = await executeTimingReport(root, {
     SHARD_RESULT: "skipped",
-    SOURCE_REQUIRED: "true",
-    SOURCE_RESULT: "success",
   });
   expect(partial.summary).toContain("Partial test diagnostics");
   expect(partial.summary).toContain("sample.test.js");
@@ -734,8 +686,6 @@ it("caps the failed file list and limits partial diagnostics to reported modules
   );
   const { summary, stdout } = await executeTimingReport(root, {
     SHARD_RESULT: "skipped",
-    SOURCE_REQUIRED: "true",
-    SOURCE_RESULT: "failure",
     MERGE_RESULT: "failure",
   });
   expect(summary).toContain("Partial test diagnostics");
