@@ -1,5 +1,12 @@
 # CI 修復紀錄
 
+## 2026-12-25 plist 5.0.1 與授權清單
+
+- plist 5.0.1 拒絕無效的物件位移與 trailer，三個測試因此失敗。移植上游 morluto/rea `029ad60f4` 的 `binaryPlistMaterializer` 與測試修正，本機 plist 相關測試通過。
+- 依賴更新後未重產授權文件，`docs:check` 失敗。重產 `npm-dependencies.txt`，並從核對過雜湊的套件檔更新 parse5、entities、plist 的授權聲明。
+- domutils 高風險警示：`css-select` 5.2.2 只有 release-please 的 `node-html-parser` 使用。上層沒有相容的新版，因此用 `overrides` 指定 domutils 4.1.0，並實測選擇器查詢正常。`node-html-parser` 改用 css-select 6 以上時移除。
+- minimatch 中風險警示仍由 frida 帶入，維持 `.github/dependency-deferrals.json` 的延後理由。
+
 ## 2026-12-23 Windows 分支驗證
 
 [第一輪](https://github.com/SanHsien/rea/actions/runs/51094392403) 的 Git Bash tar 將磁碟機代號當作遠端主機。`169db37a15` 指定 Windows 系統 tar，[第二輪](https://github.com/SanHsien/rea/actions/runs/51095997177) 已通過原生建置。第二輪為 44 個 job，28 成功、14 失敗、2 跳過。六片合併共 50,622 通過、1,350 失敗、3,607 跳過。

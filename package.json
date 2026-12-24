@@ -433,7 +433,8 @@
       "minimatch": "11.0.19"
     },
     "css-select": {
-      "css-what": "8.1.0"
+      "css-what": "8.1.0",
+      "domutils": "4.1.0"
     },
     "typed-rest-client": {
       "qs": "6.16.1"
