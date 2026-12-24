@@ -140,7 +140,11 @@ export const stopOwnedChildProcess = async (
   if (await waitForExit(child, graceMs)) return;
   if (child.exitCode !== null || child.signalCode !== null) return;
   signalChild(child, "SIGKILL");
-  if (await waitForExit(child, graceMs)) return;
+  // fork patch (SanHsien/rea): a loaded Windows runner can report the exit of a
+  // terminated process well after the ordinary grace period.
+  const killGraceMs =
+    process.platform === "win32" && graceMs >= 1_000 ? 15_000 : graceMs;
+  if (await waitForExit(child, killGraceMs)) return;
   throw new Error(`${label} ${String(child.pid)} did not exit after SIGKILL`);
 };
 

@@ -6,6 +6,8 @@
 - 依賴更新後未重產授權文件，`docs:check` 失敗。重產 `npm-dependencies.txt`，並從核對過雜湊的套件檔更新 parse5、entities、plist 的授權聲明。
 - domutils 高風險警示：`css-select` 5.2.2 只有 release-please 的 `node-html-parser` 使用。上層沒有相容的新版，因此用 `overrides` 指定 domutils 4.1.0，並實測選擇器查詢正常。`node-html-parser` 改用 css-select 6 以上時移除。
 - minimatch 中風險警示仍由 frida 帶入，維持 `.github/dependency-deferrals.json` 的延後理由。
+- `main` 的 Windows 測試第 2 組：測試工具強制結束子行程後只等 1 秒，忙碌的 runner 上會誤判未結束。Windows 改等最多 15 秒，仍未結束照樣失敗。
+- 依賴新鮮度：41 項延後紀錄過期。逐項對照上游 7.1.0 的釘版後重新延後，隨 7.1.0 同步處理。
 
 ## 2026-12-23 Windows 分支驗證
 

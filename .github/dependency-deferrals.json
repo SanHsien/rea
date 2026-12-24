@@ -1,11 +1,11 @@
 {
   "@babel/parser": {
-    "deferredLatest": "8.1.3",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 8.0.4）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "8.1.9",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 8.1.5，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@babel/types": {
-    "deferredLatest": "8.1.3",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 8.0.4）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "8.1.8",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 8.1.5，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@bufbuild/protobuf": {
     "deferredLatest": "2.17.0",
@@ -16,36 +16,36 @@
     "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 1.7.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
   },
   "@electron/asar": {
-    "deferredLatest": "4.3.2",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 4.2.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "4.3.4",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 4.3.4，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@modelcontextprotocol/client": {
-    "deferredLatest": "2.4.0",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "2.6.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 2.4.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@modelcontextprotocol/server": {
-    "deferredLatest": "2.4.0",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "2.6.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 2.4.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@stryker-mutator/core": {
-    "deferredLatest": "10.1.1",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "10.2.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 10.1.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@stryker-mutator/typescript-checker": {
-    "deferredLatest": "10.1.1",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "10.2.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 10.1.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@stryker-mutator/vitest-runner": {
-    "deferredLatest": "10.1.1",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "10.2.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 10.1.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@toon-format/toon": {
     "deferredLatest": "4.4.0",
     "reason": "2026-11-23 同步 rea-agents-6.10.1 後新落後（reviewed 2026-11-23，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 2.3.1，registry 最新 4.4.0（跨兩個 major，輸出格式相容性待上游評估）；釘版跟隨上游，不自行升級；npm audit 為 0。"
   },
   "@types/node": {
-    "deferredLatest": "26.6.6",
-    "reason": "2026-11-06 評估：依 fork 隨上游正式版本同步的既有政策保留精確釘版；Node 型別需與上游工具鏈一併驗證，不改執行期支援範圍。僅延後 26.6.6，registry 超過此版即重新評估；本次未驗證新版相容性。"
+    "deferredLatest": "26.6.12",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 26.6.11，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@types/semver": {
     "deferredLatest": "7.8.0",
@@ -56,48 +56,48 @@
     "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
   },
   "@vitest/coverage-v8": {
-    "deferredLatest": "5.1.1",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 5.0.3）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "5.1.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 5.1.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "@zip.js/zip.js": {
-    "deferredLatest": "2.25.0",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 2.15.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "2.28.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 2.25.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "canonicalize": {
     "deferredLatest": "5.1.0",
     "reason": "跨 major（3→5）；序列化結果影響證據雜湊，需上游先評估。 本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
   },
   "cborg": {
-    "deferredLatest": "7.0.0",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 6.1.3）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "7.0.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 7.0.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "evmole": {
-    "deferredLatest": "0.10.1",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 0.9.3）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "0.10.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 0.10.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "frida": {
-    "deferredLatest": "17.32.1",
-    "reason": "2026-12-19：Dependabot #9、#25 仍限於 frida 使用的 minimatch 10.2.6。17.32.1 仍要求 ^10.0.1，升級無法修補。外掛打包拒絕執行期 override。待 frida 移除依賴或支援修補版後重評，見 ROADMAP.md。"
+    "deferredLatest": "17.32.3",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 17.31.1，隨 7.1.0 同步採用。minimatch 的中風險警示由此套件帶入，17.32.3 尚未驗證原生模組相容性，隨上游同步處理。"
   },
   "ignore": {
-    "deferredLatest": "7.0.16",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 7.0.6）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "7.0.18",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 7.0.17，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "isomorphic-git": {
-    "deferredLatest": "1.44.19",
-    "reason": "2026-11-24 重新延後（registry 在 2026-11-22 評估後又發佈 1.44.19；reviewed 2026-11-24，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 1.38.7；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "1.45.16",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 1.45.3，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "jscpd": {
-    "deferredLatest": "5.4.3",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 5.0.12）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "5.4.4",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 5.4.3，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "knip": {
-    "deferredLatest": "6.48.0",
-    "reason": "2026-11-23 同步 rea-agents-6.10.1 後新落後（reviewed 2026-11-23，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 6.39.0，registry 最新 6.48.0（開發用工具，未驗證新版對 knip.json 規則的影響）；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "6.58.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 6.50.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "lint-staged": {
-    "deferredLatest": "17.6.2",
-    "reason": "2026-11-23 同步 rea-agents-6.10.1 後新落後（reviewed 2026-11-23，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 16.4.0，registry 最新 17.6.2（major 升級，開發用工具，pre-commit 行為未驗證）；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "17.7.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 17.7.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "lossless-json": {
     "deferredLatest": "4.3.4",
@@ -108,68 +108,68 @@
     "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 6.3.2）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
   },
   "oxfmt": {
-    "deferredLatest": "0.80.0",
-    "reason": "2026-11-24 重新延後（registry 在 2026-11-22 評估後又發佈 0.80.0；reviewed 2026-11-24，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 0.72.0；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "0.84.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 0.82.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "oxlint": {
-    "deferredLatest": "1.95.0",
-    "reason": "2026-11-23 重新延後（registry 在 2026-11-22 評估後又發佈 1.95.0；reviewed 2026-11-23，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：上游 rea-agents-6.10.1 釘 1.87.0；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "1.99.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 1.97.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "oxlint-tsgolint": {
-    "deferredLatest": "7.0.2008",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 7.0.2005）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "7.1.2000",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 7.0.2009，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "parse5": {
     "deferredLatest": "8.1.1",
     "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 8.0.1）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
   },
   "playwright-core": {
-    "deferredLatest": "1.65.1",
-    "reason": "2026-11-23 已隨同步帶入上游 rea-agents-6.10.1 的釘版 1.64.1（reviewed 2026-11-23，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：registry 最新 1.65.1 尚未驗證相容性；釘版跟隨上游，不自行升級；npm audit 為 0。"
+    "deferredLatest": "1.66.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 1.65.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "plist": {
-    "deferredLatest": "5.1.2",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 5.0.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "6.0.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 5.1.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "release-please": {
-    "deferredLatest": "17.11.2",
-    "reason": "scripts/lib/release-proposal.mjs（由 scripts/prepare.mjs 呼叫）套用 patches/release-please+17.3.0.patch 前會檢查版本必須是 17.3.0，升級需上游一併更新 patch。本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-28 隨 rea-agents-6.8.0 同步評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "17.13.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 17.11.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "rolldown": {
-    "deferredLatest": "1.3.3",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 1.2.12）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "1.6.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 1.4.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "smol-toml": {
     "deferredLatest": "1.9.1",
     "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
   },
   "stream-chain": {
-    "deferredLatest": "4.4.2",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 4.2.6）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "4.4.3",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 4.4.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "stream-json": {
-    "deferredLatest": "3.9.0",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 3.7.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "3.9.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 3.9.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "tokenx": {
-    "deferredLatest": "2.2.1",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 1.3.0）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "2.4.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 2.3.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "turbo": {
-    "deferredLatest": "2.11.13",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 2.11.7）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "2.11.17",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 2.11.14，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "typescript-termux:typescript@5.9.3": {
-    "deferredLatest": "7.0.2",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "7.1.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 5.9.3。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "typescript6:typescript@6.0.3": {
-    "deferredLatest": "7.0.2",
-    "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+    "deferredLatest": "7.1.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 6.0.3。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "vitest": {
-    "deferredLatest": "5.1.1",
-    "reason": "2026-11-22 重新延後（reviewed 2026-11-22，revisit 2026-12-07，CI 觀察期 2026-12-04 結束後）：upstream unchanged（rea-agents-6.10.1 仍釘 5.0.3）：精確釘版跟隨上游，不自行偏離；npm audit 為 0。"
+    "deferredLatest": "5.1.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 5.1.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   },
   "write-file-atomic": {
     "deferredLatest": "8.0.0",
@@ -178,5 +178,37 @@
   "yaml": {
     "deferredLatest": "2.9.1",
     "reason": "本 fork 的精確釘版跟隨上游 morluto/rea，不自行偏離，升級隨上游同步一併進來（2026-10-25 評估；npm audit 為 0，Dependabot 安全更新仍開啟）。"
+  },
+  "@fast-check/vitest": {
+    "deferredLatest": "0.6.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 0.6.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "cross-spawn": {
+    "deferredLatest": "8.0.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 8.0.0，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "diff": {
+    "deferredLatest": "10.0.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 9.0.0。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "markdown-it": {
+    "deferredLatest": "15.2.1",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 15.0.3。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "tsrs": {
+    "deferredLatest": "7.1.0",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 7.1.0-rc.1，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "tsx": {
+    "deferredLatest": "4.23.16",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 4.23.15。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "typescript": {
+    "deferredLatest": "7.1.2",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 7.0.2。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
+  },
+  "ws": {
+    "deferredLatest": "8.23.4",
+    "reason": "2026-12-25 重新延後：上游 7.1.0 已改釘 8.23.2，隨 7.1.0 同步採用。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
   }
 }
