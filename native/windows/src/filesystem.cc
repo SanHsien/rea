@@ -607,9 +607,18 @@ void closeRuntime(Runtime& root) {
       continue;
     }
     const auto path = frame.path + L"\\" + name;
-    auto child = openRelative(frame.directory.get(), name,
-                              DELETE | FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
-                              FILE_SHARE_READ | FILE_SHARE_DELETE, 0, path);
+    Handle child;
+    try {
+      child = openRelative(frame.directory.get(), name,
+                           DELETE | FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
+                           FILE_SHARE_READ | FILE_SHARE_DELETE, 0, path);
+    } catch (const Failure& failure) {
+      // An earlier attempt can leave a child delete-pending behind a reader's
+      // handle. Once that handle closes, the entry can vanish between its
+      // enumeration and this open. A missing child needs no further cleanup.
+      if (failure.win32 == ERROR_FILE_NOT_FOUND) continue;
+      throw;
+    }
     FILE_ATTRIBUTE_TAG_INFO info{};
     require(GetFileInformationByHandleEx(child.get(), FileAttributeTagInfo, &info, sizeof(info)), "Read cleanup object tag failed", path);
     if ((info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0)

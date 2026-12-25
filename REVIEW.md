@@ -1,5 +1,13 @@
 # CI 修復紀錄
 
+## 2026-12-25 Windows 私有資料夾清理的時序錯誤
+
+`evmCleanupRetry.test.ts` 在 CI 每次壞不同項目。根因在產品的 `closeRuntime`（`native/windows/src/filesystem.cc`）：
+前一次清理把檔案標成待刪除，讀取端關閉後檔案才消失；若剛好落在「列出」與「開啟」之間，就把 Win32 2（檔案不存在）當成清理失敗。
+現在只有這個錯誤碼視為已清完，其他錯誤照樣回報。上游 `main` 尚無相同修正。
+
+本機以同一編譯器對照，各跑 5 次：修正前隨機失敗 6 次，修正後 0 次。已知失敗清單因此刪掉 3 項；`valid-cancel-close-failure` 仍固定失敗，保留在清單。
+
 ## 2026-12-25 plist 5.0.1 與授權清單
 
 - plist 5.0.1 拒絕無效的物件位移與 trailer，三個測試因此失敗。移植上游 morluto/rea `029ad60f4` 的 `binaryPlistMaterializer` 與測試修正，本機 plist 相關測試通過。
