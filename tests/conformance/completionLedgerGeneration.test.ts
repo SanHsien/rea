@@ -173,6 +173,27 @@ describe("completion verifier report validation", () => {
     ).toBe(false);
   });
 
+  it("accepts a Windows run whose jobs verify their own cleanup", () => {
+    const input = report();
+    expect(
+      completionVerifierReportSchema.safeParse({
+        ...input,
+        verifier_run: {
+          ...input.verifier_run,
+          process_lineage: {
+            status: "unavailable",
+            observed_at: "2026-07-22T10:00:00.000Z",
+            launcher_pid: input.verifier_run.verifier_pid,
+            launcher_parent_pid: input.verifier_run.parent_pid,
+            process_group_id: null,
+            reason: "Windows has no process snapshot",
+            cleanup_authority: "native-job-objects",
+          },
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it("rejects malformed verified descendant lineage", () => {
     const input = report();
     expect(

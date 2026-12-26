@@ -64,6 +64,7 @@ const verifierRunSchema = z
         launcher_parent_pid: z.int().nonnegative(),
         process_group_id: z.int().positive().nullable(),
         reason: z.string().min(1),
+        cleanup_authority: z.literal("native-job-objects").optional(),
       }),
     ]),
   })
