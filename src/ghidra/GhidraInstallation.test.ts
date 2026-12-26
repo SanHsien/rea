@@ -1402,14 +1402,14 @@ describe("Ghidra configuration paths", () => {
 
 describe("Ghidra Windows path semantics", () => {
   it.each([
-    ["linux", "C:\\jdk", true],
-    ["darwin", "C:\\jdk", true],
+    ["linux", "C:\\jdk", false],
+    ["darwin", "C:\\jdk", false],
     ["win32", "C:\\jdk", true],
     ["linux", "\\jdk", false],
     ["darwin", "\\jdk", false],
     ["win32", "\\jdk", true],
   ] as const)(
-    "treats Windows drive letters as absolute on all hosts and rooted paths only on Windows (%s %s)",
+    "treats Windows drive-letter and rooted paths as absolute only on Windows (%s %s)",
     async (platform, javaHome, expectedAbsolute) => {
       const probed: string[] = [];
       const result = await inspectGhidraInstallation(

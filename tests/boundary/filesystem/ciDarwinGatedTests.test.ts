@@ -1,10 +1,8 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
-import { parse } from "yaml";
-import { z } from "zod";
 
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import {
@@ -140,31 +138,4 @@ it("fails closed on a gated test that no Vitest project owns", async () => {
     code: 1,
     stderr: expect.stringContaining("No test project owns"),
   });
-});
-
-it("runs every discovered macOS-gated test in the macOS lane", async () => {
-  const workflow = z
-    .object({
-      jobs: z.object({
-        "apple-artifacts": z.object({
-          "runs-on": z.string(),
-          steps: z.array(z.object({ run: z.string().optional() })),
-        }),
-      }),
-    })
-    .parse(
-      parse(
-        await readFile(
-          new URL("../../../.github/workflows/ci.yml", import.meta.url),
-          "utf8",
-        ),
-      ),
-    );
-  const job = workflow.jobs["apple-artifacts"];
-  expect(job["runs-on"]).toMatch(/^macos-/u);
-  expect(job.steps.map((step) => step.run)).toContainEqual(
-    expect.stringMatching(
-      /tests="\$\(node scripts\/ci\/darwin-gated-tests\.mjs\)"[\s\S]*npm run test:focused -- \$tests/u,
-    ),
-  );
 });

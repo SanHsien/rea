@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { access, readdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -185,6 +185,8 @@ describe("Hex-Rays query line", () => {
         [
           "-I",
           "-S",
+          "-X",
+          "utf8",
           "-c",
           [
             "import ast, json, sys",
@@ -447,7 +449,7 @@ describe("Hex-Rays IDA MCP session", () => {
       expect(open?.name).toBe("open_database");
       expect(open?.args.set_current).toBe(false);
       expect(open?.args.path).not.toBe(target.path);
-      expect(String(open?.args.path)).toContain(root);
+      expect(String(open?.args.path)).toContain(basename(root)); // Windows TEMP may be an 8.3 name
       // Every read is the fixed bridge; no other tool can reach the database.
       const reads = producer.calls.filter(
         ({ name }) => !["open_database", "list_databases"].includes(name),

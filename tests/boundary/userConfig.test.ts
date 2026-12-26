@@ -61,7 +61,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
         collision.swap = undefined;
         await swap(path);
       }
-      return actual.lstat(path);
+      return actual.lstat(...args);
     },
   };
 });

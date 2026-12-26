@@ -1102,11 +1102,11 @@ it("retains a capability failure when its injected owned runner also reports inc
     if (first.ok) throw new Error("Expected the capability failure");
     expect(first.error._tag).toBe("AnalysisCapabilityUnavailableError");
     expect(first.error).toBeInstanceOf(AnalysisCapabilityUnavailableError);
-    // The selected executable, as the command port resolves it here.
-    const selected = createReverseEngineeringCommandPort(process.env).rizin({
-      path,
-      command: "iI",
-    });
+    // The selected executable, as the fake service's command port resolves it.
+    const selected = createReverseEngineeringCommandPort(
+      process.env,
+      "linux",
+    ).rizin({ path, command: "iI" });
     if (!selected.ok) throw new Error("Expected the configured Rizin command");
     expect(first.error.diagnostics).toEqual({
       source: "owned-runner",

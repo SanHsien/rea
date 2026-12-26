@@ -13,6 +13,7 @@ import { classifyProviderFailure } from "../../../src/providers/classifyProvider
 import { ProviderCleanupError } from "../../../src/domain/providerCleanupError.js";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { ArtifactResourceScope } from "../../../src/resources/ArtifactResourceScope.js";
 import type { StableArtifactFileSystem } from "../../../src/resources/readStableArtifact.js";
@@ -420,7 +421,7 @@ describe("SQLite snapshot streaming copy and destination isolation", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error).toMatchObject({
       code: "ENOENT",
-      path: `${root}/database.snapshot`,
+      path: join(root, "database.snapshot"),
     });
   });
 });
@@ -428,7 +429,7 @@ describe("SQLite snapshot streaming copy and destination isolation", () => {
 describe("SQLite snapshot destination cleanup lifecycle", () => {
   it("retains source and destination handles across write and close failures and retries cleanup", async () => {
     const { database, root, resourceScope, capture } = await fixture();
-    const destinationPath = `${root}/database.snapshot`;
+    const destinationPath = join(root, "database.snapshot");
     let denySourceClose = true;
     let denyDestWrite = true;
     let denyDestClose = true;
@@ -496,7 +497,7 @@ describe("SQLite snapshot destination cleanup lifecycle", () => {
   it("handles cancellation during destination close and retains failed close until retry", async () => {
     for (const failClose of [false, true]) {
       const { database, root, resourceScope, capture } = await fixture();
-      const destinationPath = `${root}/database.snapshot`;
+      const destinationPath = join(root, "database.snapshot");
       const controller = new AbortController();
       let denyDestClose = failClose;
       const fileSystem: StableArtifactFileSystem = {

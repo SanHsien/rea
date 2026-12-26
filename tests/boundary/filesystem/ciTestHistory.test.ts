@@ -91,7 +91,10 @@ if (process.env.GH_API_ERROR === "true") process.exit(1);
 const raw = fs.readFileSync(process.env.GH_FIXTURE_RESPONSE, "utf8");
 const x = JSON.parse(raw);
 if (endpoint === "repos/example/rea/actions/artifacts") process.stdout.write(JSON.stringify({artifacts:x.artifacts}));
-else if (endpoint === "repos/example/rea/actions/workflows/ci.yml/runs") process.stdout.write(JSON.stringify({workflow_runs:x.successfulRuns}));
+else if (endpoint === "repos/example/rea/actions/workflows/ci.yml/runs") {
+ const page = Number(args.find((arg) => arg.startsWith("page="))?.split("=")[1] ?? 1);
+ process.stdout.write(JSON.stringify({workflow_runs:x.successfulRunPages[page - 1] ?? []}));
+}
 else {
  const run = x.runs[Number(endpoint.split("/").at(-1))];
  if (run === null) {console.error("gh: Not Found (HTTP 404)");process.exit(1);}

@@ -97,7 +97,10 @@ jobs:
       - name: Build the runtime for the bridge probes
         run: npm run build:cached
       - name: Check native prototype conflict decoding and frame paths
-        run: node scripts/verify-ghidra-prototype-conflicts.mjs
+        shell: bash
+        run: |
+          java_home_variable="JAVA_HOME_${GHIDRA_JAVA_MAJOR}_X64"
+          JAVA_HOME="${!java_home_variable}" node scripts/verify-ghidra-prototype-conflicts.mjs
       - name: Inspect real ARM, Thumb and MIPS instruction context through the bridge
         shell: bash
         run: |

@@ -34,4 +34,9 @@
 
 ## 5. 驗證
 
-VERIFY_PLACEHOLDER
+- 本機：型別檢查、格式、lint、架構與模組邊界檢查通過；改到的測試檔逐一跑過。
+- GitHub（只有 Windows）：在 `verify/sync-7.2.0` 分支跑完整 `ci.yml`。第一輪 54,000 多項測試有 160 項不在已知失敗清單內。
+  - 75 項已修。多數是測試在 Windows 的寫法：假的 Rizin／objdump 仍去 `PATH` 找真的程式、假的 `lstat` 丟掉大整數選項、路徑用 `/` 比對。另有三項是合併時漏改（時間紀錄的假 `gh`、發版流程檢查、多餘的 `code-suggester` 覆寫）。
+  - 85 項登記為 Windows 已知失敗。逐項看過原因：需要 POSIX 指令或 shell、需要 Rizin 或 macOS 工具、檢查檔案權限位元，或期待 POSIX 的錯誤代碼。沒有發現產品在 Windows 的新錯誤。
+- 已知失敗清單合計 697 項。清單只容許已列出的失敗，新的失敗仍會讓 CI 變紅。
+- 第二輪結果以 `main` 上這次同步提交的 CI 為準。

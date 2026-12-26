@@ -19,6 +19,18 @@ it("requires verified empty lineage before claiming verifier cleanup", () => {
 
   expect(() =>
     assertVerifierCleanupComplete({
+      status: "unavailable",
+      observed_at: "2026-10-14T00:00:00.000Z",
+      launcher_pid: 100,
+      launcher_parent_pid: 1,
+      process_group_id: null,
+      reason: "no process snapshot on Windows",
+      cleanup_authority: "native-job-objects",
+    }),
+  ).not.toThrow();
+
+  expect(() =>
+    assertVerifierCleanupComplete({
       status: "verified",
       observed_at: "2026-10-14T00:00:00.000Z",
       launcher_pid: 100,

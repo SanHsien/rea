@@ -206,7 +206,14 @@ export class TestReverseEngineeringService extends ReverseEngineeringService {
       ...rest,
       environment,
       commands:
-        options.commands ?? createReverseEngineeringCommandPort(environment),
+        options.commands ??
+        // Windows finds a bare command on PATH before it reaches the process
+        // boundary, so a fake would need the real tool installed there.
+        ((run !== undefined || runOwned !== undefined) &&
+        environment.REA_OBJDUMP_COMMAND === undefined &&
+        environment.REA_RIZIN_COMMAND === undefined
+          ? createReverseEngineeringCommandPort(environment, "linux")
+          : createReverseEngineeringCommandPort(environment)),
       ...(run !== undefined
         ? { processes: { lookup, runOwned: ownedFakeCommand(run) } }
         : runOwned !== undefined

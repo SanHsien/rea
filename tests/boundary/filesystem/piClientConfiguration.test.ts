@@ -552,17 +552,17 @@ it.runIf(process.platform === "win32")(
       PI_CODING_AGENT_DIR: join(projectDirectory.toLowerCase(), ".pi"),
     });
     if (matchingPi === undefined) throw new Error("missing Pi client");
-    expect(
-      await readEffectiveClientRegistrationConfiguration(
-        matchingPi,
-        undefined,
-        "win32",
-        { projectDirectory },
-      ),
-    ).toMatchObject({
-      ok: true,
-      value: { scope: "user", launcherScope: "user" },
-    });
+    const effective = await readEffectiveClientRegistrationConfiguration(
+      matchingPi,
+      undefined,
+      "win32",
+      { projectDirectory },
+    );
+    if (!effective.ok) throw new Error(effective.error.detail);
+    // With no project layer the read is the plain user view, which has no scope.
+    expect(effective.value.scope).toBeUndefined();
+    expect(effective.value.configPath).toBe(matchingPi.configPath);
+    expect(effective.value.declarations).toHaveLength(1);
   },
 );
 

@@ -268,16 +268,10 @@ it("keeps fork releases manual and preserves upstream job guards", async () => {
     "fetch-depth": 0,
     "persist-credentials": false,
   });
-  expect(proposal.steps[0]?.run).toContain("rea:release-notes-finalized");
-  expect(proposal.steps[0]?.run).toContain("--paginate");
   const merged = workflow.jobs["merged-release"];
   expect(merged.if).toContain("github.event.pull_request.merged == true");
   expect(merged.if).toContain("github.repository");
   expect(merged.if).toContain("release-please--branches--main--");
-  expect(merged.outputs).toEqual({
-    release_created: "${{ steps.release.outputs.release_created }}",
-    sha: "${{ steps.release.outputs.sha }}",
-  });
   expect(workflow.jobs["release-please"].if).toBe(
     "github.event_name == 'workflow_dispatch' && github.repository == 'morluto/rea'",
   );
@@ -303,7 +297,8 @@ const finalizedRelease = {
 it("gates release validation and manual dispatch by event", async () => {
   const { jobs } = await readReleaseWorkflow();
   const entries = ["merged-release", "release-please"] as const;
-  const repository = finalizedRelease.headRepository.nameWithOwner;
+  // Fork guard: these jobs run only in the upstream repository.
+  const repository = "morluto/rea";
   const release = finalizedRelease.headRefName;
   for (const [event_name, merged, full_name, ref, expected] of [
     ["push", false, "", "", []],

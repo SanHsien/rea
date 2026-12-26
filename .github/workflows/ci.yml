@@ -861,7 +861,7 @@ jobs:
 
   conformance-fixtures:
     name: Source-built conformance fixtures
-    needs: [changes, static]
+    needs: [changes, static, windows-native-build]
     if: needs.changes.outputs.fixtures == 'true'
     runs-on: windows-latest
     timeout-minutes: 10
@@ -873,6 +873,10 @@ jobs:
           node-version-file: .nvmrc
       - name: Cache npm package downloads
         uses: ./.github/actions/npm-cache
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-native-controls
+          path: native/windows/build/
       - run: npm ci
       - name: Verify fixtures from a clean checkout
         run: npm run verify:fixtures
@@ -882,6 +886,7 @@ jobs:
     needs: [changes, static]
     if: >-
       needs.changes.outputs.code == 'true' ||
+      needs.changes.outputs.fixtures == 'true' ||
       needs.changes.outputs.apple == 'true' ||
       needs.changes.outputs.browser == 'true' ||
       needs.changes.outputs.binary_layout == 'true' ||

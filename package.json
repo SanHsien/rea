@@ -451,10 +451,6 @@
     "@stryker-mutator/core": {
       "minimatch": "11.0.19"
     },
-    "code-suggester": {
-      "glob": "14.0.9",
-      "minimatch": "11.0.19"
-    },
     "frida": {
       "minimatch": "11.0.19"
     },

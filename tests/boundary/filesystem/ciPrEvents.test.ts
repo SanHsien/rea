@@ -142,10 +142,11 @@ it("checks out test sources only for fast PRs and history only for revision comp
   for (const [event, full, fullOnPush, schedule, expectedDepth, traceTests] of [
     ["pull_request", false, false, "", 0, true],
     ["pull_request", true, false, "", 1, false],
-    ["push", false, false, "", 1, false],
+    // This fork diffs every main push and has no fast sweep, so both need history.
+    ["push", false, false, "", 0, false],
     ["push", false, true, "", 0, false],
     ["schedule", false, false, fastSweep, 0, false],
-    ["schedule", false, false, "23 3 * * *", 1, false],
+    ["schedule", false, false, "23 3 * * *", 0, false],
     ["workflow_dispatch", false, false, "", 1, false],
   ] as const) {
     const context = {

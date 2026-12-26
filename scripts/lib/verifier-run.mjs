@@ -33,6 +33,7 @@ import { readFile, readdir } from "node:fs/promises";
  *       readonly launcher_parent_pid: number;
  *       readonly process_group_id: number | null;
  *       readonly reason: string;
+ *       readonly cleanup_authority?: "native-job-objects";
  *     }
  * )} VerifierProcessLineage
  */
@@ -146,9 +147,18 @@ export const completeVerifierRun = async (run) => {
 
 /**
  * Require positive process-lineage evidence before claiming cleanup complete.
+ *
+ * Windows has no process snapshot to observe. There each command runs in its
+ * own Job Object, and its owner fails the run when it cannot confirm that the
+ * job is empty. Callers close those owners before this check.
  * @param {VerifierProcessLineage} processLineage
  */
 export const assertVerifierCleanupComplete = (processLineage) => {
+  if (
+    processLineage.status === "unavailable" &&
+    processLineage.cleanup_authority === "native-job-objects"
+  )
+    return;
   if (processLineage.status !== "verified")
     throw new Error(
       `Verifier cleanup could not be verified: ${processLineage.reason}`,
@@ -292,6 +302,7 @@ const observeVerifierLineage = async (run, observedAt) => {
       observedAt,
       null,
       "The verifier has no retained native Job Object lease for lineage observation; provider jobs are verified by their native owners",
+      "native-job-objects",
     );
   try {
     const { members, observerPid } = await processSnapshot();
@@ -367,15 +378,25 @@ const observeVerifierLineage = async (run, observedAt) => {
  * @param {string} observedAt
  * @param {number | null} processGroupId
  * @param {string} reason
+ * @param {"native-job-objects"} [cleanupAuthority]
  * @returns {VerifierProcessLineage}
  */
-const unavailableLineage = (run, observedAt, processGroupId, reason) => ({
+const unavailableLineage = (
+  run,
+  observedAt,
+  processGroupId,
+  reason,
+  cleanupAuthority,
+) => ({
   status: "unavailable",
   observed_at: observedAt,
   launcher_pid: run.verifier_pid,
   launcher_parent_pid: run.parent_pid,
   process_group_id: processGroupId,
   reason,
+  ...(cleanupAuthority === undefined
+    ? {}
+    : { cleanup_authority: cleanupAuthority }),
 });
 
 /** @returns {Promise<{ members: ProcessMember[]; observerPid: number | null }>} */

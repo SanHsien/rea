@@ -18,6 +18,7 @@ def load_capture(resource_module=None):
     fake_mitmproxy.version = types.SimpleNamespace(VERSION="12.3.1")
     fake_io = types.ModuleType("mitmproxy.io")
     fake_io.tnetstring = types.ModuleType("mitmproxy.io.tnetstring")
+    projection_only = resource_module is None and sys.platform == "win32"
     if resource_module is None:
         try:
             import resource as resource_module
@@ -36,7 +37,7 @@ def load_capture(resource_module=None):
         "mitmproxy.io.tnetstring": fake_io.tnetstring,
         "resource": resource_module,
     }
-    if sys.platform == "win32":
+    if projection_only:
         # Projection never sets POSIX process limits. Any unexpected call must fail.
         stand_ins["resource"] = types.ModuleType("resource")
     spec = importlib.util.spec_from_file_location(

@@ -351,8 +351,8 @@ class WebsiteSearchChecks(unittest.TestCase):
             ),
             (
                 "faq/index.html",
-                'hreflang="zh-CN" href="https://rea.tools/zh-CN/faq/"',
-                'hreflang="zh-CN" href="https://[::1/faq/"',
+                'hreflang="zh-TW" href="https://rea.tools/zh-TW/faq/"',
+                'hreflang="zh-TW" href="https://[::1/faq/"',
                 "invalid hreflang URL",
             ),
             (
@@ -827,13 +827,17 @@ class WebsiteTranslationChecks(unittest.TestCase):
         for path in reading_pages(site):
             with self.subTest(page=path.relative_to(site).as_posix()):
                 self.assertFalse(offer_keys & required_messages(ROOT, path, template))
-        suggestions = {"en": (SUGGESTION_OFFER, SUGGESTION_DISMISS), "pt-BR": ('Ver "esta" página', "Fechar"), "bg": ("Вижте", "Затвори")}
-        selector, _ = language_markup(ROOT, "index.html", "en", {"en", "pt-BR"}, suggestions)
+        suggestions = {"en": (SUGGESTION_OFFER, SUGGESTION_DISMISS), "zh-TW": ('查看「"本頁"」', "關閉")}
+        selector, _ = language_markup(ROOT, "index.html", "en", {"en", "zh-TW"}, suggestions)
         links = {node.attrs["data-language"]: node.attrs for node in Document(selector).nodes if "data-language" in node.attrs}
-        self.assertEqual(links["pt-BR"]["data-offer"], 'Ver "esta" página')
-        self.assertEqual(links["pt-BR"]["data-dismiss"], "Fechar")
-        self.assertNotIn("data-offer", links["bg"])  # English fallback edition
-        self.assertNotIn("data-offer", links["de"])  # no label supplied
+        self.assertEqual(links["zh-TW"]["data-offer"], '查看「"本頁"」')
+        self.assertEqual(links["zh-TW"]["data-dismiss"], "關閉")
+        # This fork ships only English and Traditional Chinese, so each remaining
+        # case renders the selector again instead of reading another language.
+        for available, labels in (({"en"}, suggestions), ({"en", "zh-TW"}, {"en": suggestions["en"]})):
+            selector, _ = language_markup(ROOT, "index.html", "en", available, labels)
+            link, = [node.attrs for node in Document(selector).nodes if node.attrs.get("data-language") == "zh-TW"]
+            self.assertNotIn("data-offer", link)
 
     def test_language_inventory_preserves_script_identity(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -905,7 +909,7 @@ class WebsiteTranslationChecks(unittest.TestCase):
     @contextlib.contextmanager
     def translated_project(self):
         with website_project("public", "templates", "locales") as root:
-            inventory = [item for item in languages(ROOT) if item["code"] in {"en", "zh-CN", "ar"}]
+            inventory = [item for item in languages(ROOT) if item["code"] in {"en", "zh-TW"}]
             (root / "website/locales/languages.json").write_text(json.dumps(inventory))
             for item in inventory:
                 destination = root / item["readme"]
@@ -964,7 +968,7 @@ class WebsiteTranslationChecks(unittest.TestCase):
             page = root / "website/public/faq/index.html"
             page.write_text(page.read_text().replace("How do I install REA?", "How do I install REA today?"))
             extract_catalogs(root)
-            path = root / "website/locales/ar/messages.po"
+            path = root / "website/locales/zh-TW/messages.po"
             catalog = polib.pofile(path)
             notice = catalog.find(FALLBACK_NOTICE, msgctxt="runtime")
             translated_notice = notice.msgstr
@@ -972,12 +976,12 @@ class WebsiteTranslationChecks(unittest.TestCase):
             site = root / "website/_site"
             for msgstr, attributes in (
                 ("", 'lang="en" dir="ltr"'),
-                (translated_notice, 'lang="ar" dir="rtl"'),
+                (translated_notice, 'lang="zh-TW" dir="ltr"'),
             ):
                 notice.msgstr = msgstr
                 catalog.save(path)
                 build_translations(root, site)
-                result = (site / "ar/faq/index.html").read_text()
+                result = (site / "zh-TW/faq/index.html").read_text()
                 self.assertIn(f'<aside class="container translation-notice" {attributes}>', result)
 
     def test_broken_placeholders_and_inline_markup_fail_before_replacing_preview(self):
