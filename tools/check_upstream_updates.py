@@ -321,6 +321,23 @@ def history_rewritten(reviewed: str, upstream_ref: str, repo_dir: Path) -> bool:
     )
 
 
+def fetch_reviewed_release(baseline: dict, repo_dir: Path) -> bool:
+    """Fetch the reviewed commit through its tag; ``False`` when upstream no longer tags it.
+
+    A release cut from its own branch never becomes part of the main branch, so on the release
+    track "not reachable from main" alone does not mean that history was rewritten. A fresh
+    clone does not have such a commit either.
+    """
+    raw = run_git(["ls-remote", "--tags", "--", baseline["repo"]], repo_dir)
+    for line in raw.splitlines():
+        sha, _, ref = line.partition("\t")
+        if sha == baseline["reviewed_through"]:
+            tag = ref.removeprefix("refs/tags/").removesuffix("^{}")
+            fetch_upstream_release(baseline, repo_dir, tag)
+            return True
+    return False
+
+
 def shares_history(reviewed: str, repo_dir: Path) -> bool:
     """Does HEAD have any commit in common with the reviewed upstream commit?
 
@@ -1091,7 +1108,10 @@ def gather(args: argparse.Namespace) -> Findings:
     try:
         require_decision_log(baseline, repo_dir)
         branch_ref = fetch_upstream(baseline, repo_dir)
-        if history_rewritten(baseline["reviewed_through"], branch_ref, repo_dir):
+        on_release = baseline.get("track", "commit") == "release"
+        if not (on_release and fetch_reviewed_release(baseline, repo_dir)) and history_rewritten(
+            baseline["reviewed_through"], branch_ref, repo_dir
+        ):
             raise UpstreamCheckError(
                 f"upstream rewrote its history: {baseline['reviewed_through'][:7]} is no longer "
                 f"reachable from upstream {baseline['branch']}. Re-anchor reviewed_through on the "
