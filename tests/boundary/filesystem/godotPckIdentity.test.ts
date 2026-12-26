@@ -45,7 +45,9 @@ it.each(
       if (++validations === 2) {
         controller.abort(reason);
         if (sourceState === "unavailable") throw physical;
-        if (sourceState === "changed") observed.ino += 1;
+        // NTFS file ids exceed 2^53, where adding 1 can round back to the same id.
+        if (sourceState === "changed")
+          observed.ino = observed.ino === 0 ? 1 : 0;
       }
       return observed;
     });

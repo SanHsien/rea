@@ -566,7 +566,7 @@ it.skipIf(process.platform === "win32")(
           async stat() {
             const observed = await handle.stat();
             return Object.assign(Object.create(observed), {
-              ino: observed.ino + 1,
+              ino: observed.ino === 0 ? 1 : 0,
             });
           },
           async close() {

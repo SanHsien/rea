@@ -71,7 +71,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
         metadata.ino =
           typeof metadata.ino === "bigint"
             ? metadata.ino + 1n
-            : metadata.ino + 1;
+            : Number(metadata.ino === 0);
         if (
           failChmodFor.swapFunctionsDevice &&
           basename(String(path)) === "functions"
