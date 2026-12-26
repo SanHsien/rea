@@ -185,7 +185,13 @@ export const readmeFactIssues = async (root) => {
       content: await readFile(join(root, path), "utf8"),
     });
   }
-  const canonicalLinks = readmeLinkTargets(root, canonicalPath, canonical);
+  const canonicalLinks = readmeLinkTargets(
+    root,
+    canonicalPath,
+    canonical,
+    // This fork ships the Traditional Chinese README at the repository root.
+    "zh-TW",
+  );
   const languageInventory = JSON.parse(
     await readFile(join(root, "website/locales/languages.json"), "utf8"),
   );

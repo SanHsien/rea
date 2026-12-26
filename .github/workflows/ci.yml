@@ -402,7 +402,7 @@ jobs:
         # shards (source k/6, then built k/6), six full-qualification shards
         # with coverage, or one job per group of a selected PR subset.
         shard: ${{ fromJSON(needs.changes.outputs.test_shards) }}
-    steps: &portable-shard-steps
+    steps:
       # Include setup in the budget. Leave roughly two minutes of the 30-minute
       # job for process cleanup and diagnostic upload.
       - name: Set fast built shard deadline
