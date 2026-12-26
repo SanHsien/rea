@@ -352,3 +352,21 @@ release-recovery.yml
 - **`test:python` 只由 `python` 工作執行**：從 `check:ci:deep:job` 拿掉，避免完整檢查重跑一次。
 - **覆寫**：上游已把 `css-what`、`domutils`、`vite` 帶到相同或更新的版本，本 fork 的覆寫移除；`glob` 14.0.9 與 `minimatch` 11.0.19 比上游新，保留。
 - **移除 `frida` 底下 `minimatch` 10.x 的例外**：上游 7.2.0 已用覆寫讓 `frida` 改用新版，鎖檔只剩 `minimatch` 11.0.19 一份，不在警示範圍內，例外與對應測試一併刪除。
+
+## 2026-12-26：程式碼掃描警示的判讀
+
+61 筆中 49 筆在測試或測試夾具，只在開發時執行，以 `used in tests` 關閉。其餘 12 筆讀過程式，沒有需要修改的：
+
+| 警示       | 位置                                       | 裁決與理由                                                             |
+| ---------- | ------------------------------------------ | ---------------------------------------------------------------------- |
+| #172       | `SafeOutputTree.ts`                        | 誤報：重新開檔後比對檔案身分，並重算雜湊                               |
+| #169       | `JavaScriptAnalysisWorker.ts`              | 接受：檔案在自己的工作資料夾；有預期雜湊時讀完會比對                   |
+| #166       | `DesktopBuildBundle.ts`                    | 接受：路徑是使用者指定的簽章金鑰，大小檢查只為擋錯檔                   |
+| #167       | `DesktopExportReaders.ts`                  | 接受：讀自己存的截圖，大小檢查只為控制輸出                             |
+| #178       | `updateNotice.ts`                          | 誤報：只把版本查詢結果寫進自己的快取檔                                 |
+| #179       | `analysisErrorPresentation.ts`             | 誤報：只決定錯誤訊息怎麼顯示，沒有權限判斷                             |
+| #126       | `appTaskDraftLineGuards.ts`                | 誤報：只判斷一行是否全是標記，結果不輸出成 HTML                        |
+| #127、#128 | `verify-windows-native.mjs`                | 誤報：刻意只換第一個反斜線，用來測混合分隔符號                         |
+| #133       | `verify-qwen-client.mjs`                   | 誤報：內容先轉成 base64 才放進指令                                     |
+| #122       | `verify-real-ghidra-decompile-timeout.mjs` | 誤報：報告只含數字設定與執行紀錄                                       |
+| #120       | `cache-retention.yml`                      | 誤報：只接受同 repo 預設分支的執行；取出的原始碼只用來算快取鍵，不執行 |
