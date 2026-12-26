@@ -371,9 +371,11 @@ it("gates a real Vitest run with import, hook, test and unhandled failures", asy
     join(root, "node_modules"),
     "junction",
   );
+  // The junction shares the parent runner's node_modules/.vitest-cache. Without a
+  // lockfile here, an enabled module cache would clear it under running tests.
   await writeFile(
     join(root, "vitest.config.mjs"),
-    "export default { test: { globals: true, include: ['*.test.js'] } };\n",
+    "export default { test: { fsModuleCache: false, globals: true, include: ['*.test.js'] } };\n",
   );
   await writeFile(
     join(root, "failing.test.js"),
