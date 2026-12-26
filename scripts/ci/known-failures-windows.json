@@ -747,7 +747,8 @@
       "checks command completion independently of preflight watermark admission: unrelated-receipt"
     ],
     "tests/boundary/providers/GdbCommandQueue.test.ts": [
-      "bounds active and queued GDB commands, including cancelled placeholders"
+      "admits one close past a full GDB command queue and bounds a second concurrent close",
+      "serializes live commands and keeps cancelled placeholders within the GDB queue limit"
     ],
     "tests/boundary/providers/GdbSessionManagers.test.ts": [
       "persistent debugger session managers > recovers GDB commands after either runtime cap is reset to an invalid seed"
