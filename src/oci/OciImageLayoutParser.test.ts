@@ -2071,12 +2071,13 @@ it("keeps malformed index.json as the primary when its handle close fails", asyn
   await writeFile(join(root, "index.json"), "{not json");
   const nativeClose = OwnedFileHandle.prototype.close;
   // Fault only the handle opened on index.json, selected by file identity.
-  const index = await stat(join(root, "index.json"));
+  // Windows file IDs exceed 2^53, so number inodes of two neighbours can be equal.
+  const index = await stat(join(root, "index.json"), { bigint: true });
   const faulted: string[] = [];
   const close = vi
     .spyOn(OwnedFileHandle.prototype, "close")
     .mockImplementation(function (this: OwnedFileHandle) {
-      const opened = fstatSync(this.handle.fd);
+      const opened = fstatSync(this.handle.fd, { bigint: true });
       if (opened.dev === index.dev && opened.ino === index.ino) {
         faulted.push("index.json");
         return Promise.reject(new Error("controlled handle close failure"));

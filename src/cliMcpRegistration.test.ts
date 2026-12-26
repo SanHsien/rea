@@ -1,3 +1,4 @@
+// @module-tag long-running
 import { createRequire } from "node:module";
 import { mkdir, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";

@@ -403,12 +403,13 @@ jobs:
         # with coverage, or one job per group of a selected PR subset.
         shard: ${{ fromJSON(needs.changes.outputs.test_shards) }}
     steps:
-      # Include setup in the budget. Leave roughly two minutes of the 30-minute
-      # job for process cleanup and diagnostic upload.
+      # Include setup in the budget. Leave roughly five minutes of the 60-minute
+      # job for process cleanup and diagnostic upload. Fork: upstream stops at 28
+      # minutes on Linux; the Windows shards here take up to 50.
       - name: Set fast built shard deadline
         if: needs.changes.outputs.tier == 'fast' && needs.changes.outputs.test_mode == 'full'
         id: budget
-        run: echo "deadline=$(( $(date +%s) + 28 * 60 ))" >> "$GITHUB_OUTPUT"
+        run: echo "deadline=$(( $(date +%s) + 55 * 60 ))" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
