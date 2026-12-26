@@ -12,7 +12,7 @@
 
 ## 近期：可以直接動手
 
-- 完成 Windows 全套驗收。依 [CI 失敗紀錄](REVIEW.md) 分別處理產品、測試資料和 runner 權限問題，確認所有分片與 CI required 通過。
+- 偶發失敗：`lldbCallTracerFailures.test.ts` 的「retains journal readback cleanup and sibling facts (read fails: false, root fails: false)」在 CI 出現過，重跑就過。再出現時先查清理順序，不要直接加進已知失敗清單。
 
 - 縮小 Windows 已知失敗清單 `scripts/ci/known-failures-windows.json`；用法見 [決策紀錄](docs/DECISIONS.md)「已知失敗清單」。
 - 測試若用檔案編號挑檔案，要用 `{ bigint: true }`：Windows 編號超過 2^53，一般數字會把相鄰檔案看成同一個。已修 `OciImageLayoutParser`；`jadxArchiveLifecycle`、`referenceSourceImport`、`analysisSnapshot` 等還是舊寫法，碰到時一起改。
