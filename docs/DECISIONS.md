@@ -342,3 +342,13 @@ release-recovery.yml
 - 決定：`.github/dependabot.yml` 的 npm 與 pip 各加一個 `applies-to: security-updates` 群組（`npm-security`、`pip-security`），安全更新每個生態系只開一個 PR、只跑一次 CI；版本更新仍維持 `open-pull-requests-limit: 0`。關閉既有的零散安全 PR，由 Dependabot 重開成合併版。之後執行 `gh workflow enable` 啟用 `CI`。
 - 驗收：啟用後兩週內 `gh api repos/SanHsien/rea/actions/workflows/ci.yml --jq .state` 維持 `active`。
 - 又被停用時：改讓 Dependabot PR 只跑輕量 job（例如以 `github.actor` 判斷跳過多平台矩陣），再啟用；仍不寄 GitHub Support。
+
+## 2026-12-26：同步到上游 `rea-agents-7.2.0`
+
+- 範圍、逐檔處理、驗證結果與沒涵蓋的部分在 [`docs/records/upstream-sync-evaluation-2026-12-26.md`](records/upstream-sync-evaluation-2026-12-26.md)。
+- **撤回 hard link 改名備援**：上游 `TextFileWrite.ts` 遇到檔案系統拒絕 hard link 時直接報錯並說明原因。本 fork 原本改用 rename 重試，但 rename 可能蓋掉同時寫入的檔案，所以改採上游。重新評估條件：維護者的 NTFS 磁碟實際出現這個錯誤。
+- **只在 Linux 或 macOS 跑的新 workflow 不啟用**：`real-rizin.yml`、`real-client-registration.yml` 收到 `.github/upstream-workflows/`，`ci.yml` 不建立對應工作。`labeler.yml`（每小時排程）、`scorecard.yml`、`website-contributors.yml`、`release-abandon.yml`、`real-hopper*.yml` 只服務上游的發佈、社群或自架機器，不帶入。
+- **`ci.yml` 沿用本 fork 的 Windows 版**：六個分片同時跑 source 與 built 測試，不採上游的 `test-shard-broad` 與獨立 source 工作。對應測試檢查本 fork 的工作圖，上游新增的報告與選擇規則測試保留。
+- **`test:python` 只由 `python` 工作執行**：從 `check:ci:deep:job` 拿掉，避免完整檢查重跑一次。
+- **覆寫**：上游已把 `css-what`、`domutils`、`vite` 帶到相同或更新的版本，本 fork 的覆寫移除；`glob` 14.0.9 與 `minimatch` 11.0.19 比上游新，保留。
+- **移除 `frida` 底下 `minimatch` 10.x 的例外**：上游 7.2.0 已用覆寫讓 `frida` 改用新版，鎖檔只剩 `minimatch` 11.0.19 一份，不在警示範圍內，例外與對應測試一併刪除。

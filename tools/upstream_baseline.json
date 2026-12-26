@@ -4,10 +4,10 @@
   "track": "release",
   "release_tag_prefix": "rea-agents-",
   "ticket_cutoff": "release",
-  "reviewed_release": "rea-agents-6.10.1",
-  "reviewed_through": "8bb01b514ac766c0c3ecc8f362bd38186eaec9c2",
-  "reviewed_date": "2026-11-23",
-  "reviewed_pr_through": 12737,
-  "reviewed_issue_through": 12920,
-  "decision_log": "docs/records/upstream-sync-evaluation-2026-11-23.md"
+  "reviewed_release": "rea-agents-7.2.0",
+  "reviewed_through": "b945c9c83362fc49e12082378d09f77b2a386544",
+  "reviewed_date": "2026-12-26",
+  "reviewed_pr_through": 20474,
+  "reviewed_issue_through": 20422,
+  "decision_log": "docs/records/upstream-sync-evaluation-2026-12-26.md"
 }

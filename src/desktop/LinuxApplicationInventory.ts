@@ -48,7 +48,6 @@ import type {
 
 const DESKTOP_ENTRY_MAX_BYTES = 1024 * 1024;
 
-/** The host commands and apt folders the inventory reads; replaceable in tests. */
 export type LinuxInventoryHost = DebianPackageHost;
 
 const LINUX_INVENTORY_HOST: LinuxInventoryHost = {
@@ -58,7 +57,6 @@ const LINUX_INVENTORY_HOST: LinuxInventoryHost = {
 
 type Package = DesktopApplicationInventory["package"];
 
-/** Directories searched for desktop entries, most specific first. */
 const desktopEntryDirectories = (
   environment: LinuxApplicationRequest["environment"],
   home: string,
@@ -77,14 +75,11 @@ const desktopEntryDirectories = (
   );
 };
 
-/** How deep below one applications directory a nested id search may descend. */
 const NESTED_SEARCH_MAX_DEPTH = 4;
-/** How many applicable path probes one applications directory search may issue. */
 const NESTED_SEARCH_MAX_ENTRIES = 4096;
 
 type DesktopPathKind = "file" | "directory" | "other" | "absent";
 
-/** Only missing paths establish absence; failed identity probes remain unresolved. */
 const desktopPathKind = async (
   path: string,
 ): Promise<Result<DesktopPathKind, unknown>> => {
@@ -99,11 +94,6 @@ const desktopPathKind = async (
   }
 };
 
-/**
- * A desktop ID replaces path separators with dashes, while names can also
- * contain dashes. Probe only spellings that encode this ID, rather than
- * enumerating unrelated directories. Each descent consumes part of the ID.
- */
 const findNestedDesktopEntry = async (
   applicationsDirectory: string,
   id: string,
@@ -155,12 +145,33 @@ const findNestedDesktopEntry = async (
   return incomplete ? { truncated: true } : undefined;
 };
 
+const tryExecUnavailable = async (
+  entry: DesktopEntry,
+  request: LinuxApplicationRequest,
+): Promise<string | undefined> => {
+  if (entry.type !== "Application" || !entry.try_exec) return undefined;
+  const found = await resolveProgram(
+    entry.try_exec,
+    request.environment,
+    request.callerDirectory,
+  );
+  return found === undefined ? entry.try_exec : undefined;
+};
+
 const locateDesktopEntry = async (
   request: LinuxApplicationRequest,
   selector: string,
   signal?: AbortSignal,
 ): ReturnType<typeof readDesktopEntry> => {
-  if (isAbsolute(selector)) return readDesktopEntry(selector, null, signal);
+  if (isAbsolute(selector)) {
+    const located = await readDesktopEntry(selector, null, signal);
+    if (!located.ok) return located;
+    const program = await tryExecUnavailable(located.value.entry, request);
+    assertArtifactReadActive(signal);
+    return program === undefined
+      ? located
+      : err({ reason: "executable_not_found", program });
+  }
   const id = selector.endsWith(".desktop") ? selector : `${selector}.desktop`;
   const searched = desktopEntryDirectories(request.environment, request.home);
   for (const directory of searched) {
@@ -172,11 +183,9 @@ const locateDesktopEntry = async (
       return err({ reason: "desktop_entry_search_incomplete", searched });
     let candidate = path;
     if (kind.value !== "file") {
-      // A nested entry in this directory outranks a flat one in a later root.
       const nested = await findNestedDesktopEntry(directory, id, signal);
       assertArtifactReadActive(signal);
       if (nested === undefined) continue;
-      // A bounded search cannot establish absence in this root.
       if (!("path" in nested))
         return err({ reason: "desktop_entry_search_incomplete", searched });
       candidate = nested.path;
@@ -186,10 +195,15 @@ const locateDesktopEntry = async (
       id.slice(0, -".desktop".length),
       signal,
     );
-    if (!located.ok || !located.value.entry.hidden) return located;
+    if (!located.ok) return located;
+    if (!located.value.entry.hidden) {
+      const program = await tryExecUnavailable(located.value.entry, request);
+      assertArtifactReadActive(signal);
+      if (program !== undefined) continue;
+      return located;
+    }
     const { type, malformed_line } = located.value.entry;
     if (type !== "Application") continue;
-    // Claim deletion only after the hidden entry establishes its structure.
     if (malformed_line !== undefined)
       return err({
         reason: "desktop_entry_invalid",
@@ -274,7 +288,6 @@ const launchEnvironment = (
   for (const name of wrapper.unsetEnvironment ?? [])
     delete inheritedEnvironment[name];
   const environment = { ...inheritedEnvironment, ...wrapper.environment };
-  // GNU env's execvp searches the Linux system path when the prefix removes PATH.
   const pathRemoved =
     wrapper.clearEnvironment || wrapper.unsetEnvironment?.includes("PATH");
   const lookupEnvironment =
@@ -284,12 +297,10 @@ const launchEnvironment = (
   return { environment, lookupEnvironment };
 };
 
-/** The launched program as found on PATH and after resolving links. */
 interface ProgramLocation {
   readonly program: string;
   readonly resolved: string | null;
   readonly flatpak: string | null;
-  /** The launched desktop entry and its resolved file; empty for an executable launch. */
   readonly entry: readonly string[];
 }
 
@@ -345,7 +356,6 @@ const electronMarkers = async (
       (cause.cleanup !== undefined || cause.reason === "cancelled")
     )
       throw cause;
-    // Scripts and other non-binary launchers carry no fuse wire.
   }
   const asar = join(dirname(resolved), "resources/app.asar");
   if ((await lstat(asar).catch(() => undefined)) !== undefined)
@@ -368,8 +378,6 @@ const launchCommand = async (
 > => {
   if (request.desktopEntry === undefined) {
     const executable = request.executable ?? "";
-    // Run like a shell would: from the caller's directory, with a relative
-    // path resolved there rather than in the application's working directory.
     return ok({
       argv: [
         executable.includes("/")
@@ -455,7 +463,6 @@ const directLaunchStateHome = (
   packageKind: Package["kind"],
   hostHome: string,
 ): string | undefined => {
-  // Sandbox-managed directories continue to use the host home.
   if (wrapper.kind !== "direct" || packageKind === "snap") return hostHome;
   const launchHome = wrapper.environment.HOME;
   if (launchHome !== undefined && isAbsolute(launchHome)) return launchHome;
@@ -464,7 +471,6 @@ const directLaunchStateHome = (
   return hostHome;
 };
 
-/** Resolve what the request launches, where it came from and where it may keep state. */
 export const inspectLinuxApplication = async (
   request: LinuxApplicationRequest,
   signal?: AbortSignal,
@@ -486,8 +492,6 @@ export const inspectLinuxApplication = async (
   );
   if (!directory.ok) return directory;
   const applicationDirectory = directory.value;
-  // An `env` prefix's assignments are what the program sees: its PATH finds
-  // the program and its XDG folders hold the program's state.
   const { environment, lookupEnvironment } = launchEnvironment(
     wrapper,
     request.environment,
@@ -499,7 +503,6 @@ export const inspectLinuxApplication = async (
   );
   if (found === undefined)
     return err({ reason: "executable_not_found", program: wrapper.program });
-  // The PATH an env prefix sets travels with the launch; the host's own does not.
   if (found.fromRelativeEntry && wrapper.environment.PATH === undefined)
     return err({
       reason: "executable_on_relative_path",

@@ -1,3 +1,4 @@
+import { appendAll } from "../appendAll.js";
 import { posix } from "node:path";
 
 import type { Result } from "../result.js";
@@ -67,6 +68,8 @@ interface LoadedObject {
   readonly loader: LoadedObject | undefined;
 }
 
+const HOST_LOADER_TOKEN =
+  /\$(?:(?:LIB|PLATFORM)(?![A-Za-z0-9_])|\{(?:LIB|PLATFORM)\})/u;
 const ORIGIN_TOKEN = /\$(?:ORIGIN(?![A-Za-z0-9_])|\{ORIGIN\})/gu;
 
 /** Expand only the declaration: dollars in the owner's directory are literal data. */
@@ -93,7 +96,7 @@ const searchDirectories = (object: LoadedObject): readonly string[] => {
   const rpaths: string[] = [];
   if (object.dependencies.runpath === undefined)
     for (let at: LoadedObject | undefined = object; at; at = at.loader)
-      rpaths.push(...expanded(at.path, at.dependencies.rpath));
+      appendAll(rpaths, expanded(at.path, at.dependencies.rpath));
   return [
     ...new Set([
       ...rpaths,
@@ -208,14 +211,9 @@ export const libraryClosure = async (
   const seen = new Set<string>();
   const closure = {
     requiredAliases: [] as LibraryLookupAlias[],
-    libraries: [] as {
-      soname: string;
-      ownershipPath: string;
-      path: string;
-      resolvedPath: string;
-    }[],
+    libraries: [] as LibraryClosure["libraries"][number][],
     missing: [] as string[],
-    unreadable: [] as { path: string; reason: string }[],
+    unreadable: [] as LibraryClosure["unreadable"][number][],
     truncated: false,
   };
   const rootPath = await host.resolvePath(executable.path);
@@ -240,8 +238,9 @@ export const libraryClosure = async (
       // is shared across the closure. Identical source spellings can name two files.
       const expandedRequest = expandOrigin(object.path, soname);
       const unsupported =
-        expandedRequest !== soname &&
-        soname.replace(ORIGIN_TOKEN, "").includes("$");
+        HOST_LOADER_TOKEN.test(soname) ||
+        (expandedRequest !== soname &&
+          soname.replace(ORIGIN_TOKEN, "").includes("$"));
       const direct = !unsupported && expandedRequest.startsWith("/");
       let directPath = direct
         ? resolvedLookups.get(expandedRequest)
@@ -274,7 +273,7 @@ export const libraryClosure = async (
       if (unsupported) {
         closure.unreadable.push({
           path: object.path,
-          reason: `DT_NEEDED ${JSON.stringify(soname)} contains an unsupported dynamic token or dollar expression alongside $ORIGIN`,
+          reason: `DT_NEEDED ${JSON.stringify(soname)} contains an unsupported dynamic token or dollar expression`,
         });
         continue;
       }
@@ -286,19 +285,14 @@ export const libraryClosure = async (
         continue;
       }
       let selected:
-        | {
-            path: string;
-            resolvedPath: string;
-            fileIdentity: string;
+        | (LibraryPath & {
             lookupPath: string;
-            ownershipPath: string;
-            requiredAliases: readonly LibraryLookupAlias[];
             dependencies: Result<ElfDependencies, ElfDependenciesFailure>;
-          }
+          })
         | undefined;
       let unresolved = false;
       // Denied search directories remain behind reachable candidates.
-      let unprobed: { path: string; reason: string } | undefined;
+      let unprobed: LibraryClosure["unreadable"][number] | undefined;
       for await (const {
         path: candidate,
         unprobed: couldNotProbe,

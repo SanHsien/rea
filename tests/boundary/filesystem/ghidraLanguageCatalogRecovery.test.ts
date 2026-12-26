@@ -7,7 +7,10 @@ import { AnalysisProviderRegistry } from "../../../src/application/binary/Analys
 import { composeBinarySession } from "../../../src/application/binary/BinarySessionComposition.js";
 import { parseConfig } from "../../../src/config/parseConfig.js";
 import type { BinaryTarget } from "../../../src/domain/binaryTargetTypes.js";
-import { ghidraProfileInstallationHost } from "../../../src/ghidra/GhidraInstallation.fixture.js";
+import {
+  ghidraProfileInstallationHost,
+  simulatedInstallDirectory,
+} from "../../../src/ghidra/GhidraInstallation.fixture.js";
 import { GhidraProvider } from "../../../src/ghidra/GhidraProvider.js";
 import { silentLogger } from "../../../src/logger.js";
 import { createServer } from "../../../src/server/createServer.js";
@@ -60,9 +63,12 @@ afterEach(() => {
 });
 
 const fixture = async () => {
-  const root = await createTestTempDirectory("rea-ghidra-catalog-close-");
+  const root = await simulatedInstallDirectory("rea-ghidra-catalog-close-");
   const languages = join(root, "Ghidra/Processors/x86/data/languages");
-  const path = join(root, "fixture.exe");
+  const path = join(
+    await createTestTempDirectory("rea-ghidra-catalog-target-"),
+    "fixture.exe",
+  );
   await mkdir(languages, { recursive: true });
   await writeFile(
     join(languages, "x86.ldefs"),

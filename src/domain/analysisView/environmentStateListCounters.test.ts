@@ -6,7 +6,11 @@ import {
 } from "../../../tests/fixtures/analysisView.js";
 import { environmentStateViewOf } from "../../../tests/fixtures/environmentStateWrites.js";
 import { renderQueryList } from "./environmentStateListQuery.js";
-import { renderStateList, type JsonObject } from "./environmentStateRules.js";
+import {
+  recordedItemCount,
+  renderStateList,
+  type JsonObject,
+} from "./environmentStateRules.js";
 
 const vessel = (id: number, status: string): JsonObject => ({
   Id: id,
@@ -15,7 +19,6 @@ const vessel = (id: number, status: string): JsonObject => ({
 });
 const SEEDED = [vessel(1, "Active"), vessel(2, "In Port"), vessel(3, "Active")];
 
-/** A list in a paging envelope that counts its rows beside two page flags. */
 const page = (list: readonly JsonObject[], totalRows = list.length) => ({
   list: [...list],
   pageInfo: {
@@ -27,13 +30,11 @@ const page = (list: readonly JsonObject[], totalRows = list.length) => ({
   },
 });
 
-/** A list beside a top-level total whose member name starts with a slash. */
 const slashed = (list: readonly JsonObject[]) => ({
   list: [...list],
   "/total_count": list.length,
 });
 
-/** Seeded reads, a filtered line, then a create its list read-back counts, each list in `envelope`. */
 const rowsOf = (
   envelope: (list: readonly JsonObject[]) => JsonValue = page,
 ): TimedCaptureRow[] => [
@@ -98,7 +99,6 @@ it("takes no nested member for a counter unless it equals the number listed", ()
       ["GET", "/api/records", { ...page(SEEDED), meta: { total: 99 } }],
     ]),
   );
-  // The mismatched member is excluded while the recorded list keeps its valid counter.
   expect(state.views.find((view) => view.tool === "get_records")).toMatchObject(
     {
       shape: "list",
@@ -178,4 +178,40 @@ it("keeps a direction-only recording on its recorded members instead of learning
     checked_record_ordinals: [0, 1],
   });
   expect(view).not.toHaveProperty("query.parameters.direction");
+});
+
+it("admits non-negative safe integers and rejects fractional, negative or unsafe values in recorded item counts", () => {
+  for (const valid of [
+    0,
+    1,
+    42,
+    Number.MAX_SAFE_INTEGER,
+    "0",
+    "1",
+    "42",
+    String(Number.MAX_SAFE_INTEGER),
+  ])
+    expect(recordedItemCount(valid), String(valid)).toBe(Number(valid));
+
+  for (const invalid of [
+    -1,
+    -42,
+    1.5,
+    Number.NaN,
+    Infinity,
+    -Infinity,
+    "-1",
+    "1.5",
+    "9007199254740992",
+    "999999999999999999999999",
+    null,
+    undefined,
+    [],
+    {},
+    "abc",
+  ])
+    expect(
+      recordedItemCount(invalid as JsonValue),
+      String(invalid),
+    ).toBeUndefined();
 });

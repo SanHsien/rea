@@ -76,6 +76,7 @@ import {
 } from "../domain/runtimeControlUnavailableError.js";
 import { spawnOwnedProviderProcess } from "../process/ProviderProcess.js";
 import { ProviderStartupDeadline } from "../process/ProviderDeadline.js";
+import { darwinOwnershipPrerequisite } from "../providers/ownedProcessAvailability.js";
 import { prepareProcessOwnershipInspection } from "../process/ProcessOwnershipObservation.js";
 import { javaScriptWorkerMemoryLimitBytes } from "../process/JavaScriptWorkerMemoryLimit.js";
 import {
@@ -268,24 +269,25 @@ export class WebBundleAnalysisWorker {
         runtime: "v8",
         onDiagnostic: (event) => {
           if (this.#activeDeadline?.interruption !== undefined) return;
-          if (
-            event.type === "exit" &&
-            (event.code !== 0 || event.signal !== null)
-          ) {
-            const memoryLimitReached =
-              event.snapshot.memoryLimitReached === true;
-            this.#latchFailure({
-              kind: "exit",
-              code: event.code,
-              signal: event.signal,
-              memoryLimitReached,
-              heapExhaustion:
-                memoryLimitReached ||
-                event.snapshot.runtimeExhaustion !== undefined,
-              ...(event.snapshot.runtimeExhaustion === undefined
-                ? {}
-                : { exhaustion: event.snapshot.runtimeExhaustion }),
-            });
+          if (event.type === "exit") {
+            if (event.code !== 0 || event.signal !== null) {
+              const memoryLimitReached =
+                event.snapshot.memoryLimitReached === true;
+              this.#latchFailure({
+                kind: "exit",
+                code: event.code,
+                signal: event.signal,
+                memoryLimitReached,
+                heapExhaustion:
+                  memoryLimitReached ||
+                  event.snapshot.runtimeExhaustion !== undefined,
+                ...(event.snapshot.runtimeExhaustion === undefined
+                  ? {}
+                  : { exhaustion: event.snapshot.runtimeExhaustion }),
+              });
+            }
+            // Recheck the buffer and wait for any final frames on the open pipes.
+            this.#frameSignal.wake("frame");
           } else if (event.type === "output-close") {
             if (
               this.#activeDeadline !== undefined &&
@@ -649,7 +651,11 @@ export class WebBundleAnalysisWorker {
         failure.reason,
         failure.reportedLimits,
         failure.kind === "host-capacity"
-          ? { remediationAction: failure.remediationAction }
+          ? {
+              // Measured host memory, not a selected REA budget.
+              measuredExhaustion: true,
+              remediationAction: failure.remediationAction,
+            }
           : undefined,
       ),
     };
@@ -713,7 +719,7 @@ export class WebBundleAnalysisWorker {
             : new AnalysisOutputError(
                 OPERATION,
                 "Process ownership inspection or worker startup failed",
-                { cause },
+                { cause, ...darwinOwnershipPrerequisite(cause)?.details },
               );
     return retainProcessInspectionCleanup(
       cause,
@@ -817,7 +823,7 @@ export class WebBundleAnalysisWorker {
           { capturedOutput: this.#capturedOutput() },
         );
       }
-      await deadline.wait(10);
+      await this.#frameSignal.wait(deadline.signal);
     }
   }
 
@@ -893,6 +899,7 @@ export class WebBundleAnalysisWorker {
               this.heapMb,
             ),
           });
+          const heapLimit = webBundleHeapLimit(exhaustion);
           return new AnalysisResourceConstraintError(
             OPERATION,
             "memory",
@@ -905,7 +912,12 @@ export class WebBundleAnalysisWorker {
             },
             {
               capturedOutput,
-              limit: webBundleHeapLimit(exhaustion),
+              ...(heapLimit !== undefined
+                ? { limit: heapLimit }
+                : {
+                    remediationAction:
+                      webBundleHeapExhaustedRemediation(exhaustion),
+                  }),
               ...(failure.exhaustion === undefined
                 ? {}
                 : {
@@ -915,7 +927,6 @@ export class WebBundleAnalysisWorker {
                       ),
                     },
                   }),
-              remediationAction: webBundleHeapExhaustedRemediation(exhaustion),
             },
           );
         }

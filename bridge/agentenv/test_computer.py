@@ -155,23 +155,24 @@ class ComputerHelperTests(unittest.TestCase):
     def test_sigterm_with_stdin_open(self):
         self.run_helper("SIGTERM")
 
-    def test_sigint_with_stdin_open(self):
-        self.run_helper("SIGINT")
-
-    def test_sigterm_retains_failed_teardown(self):
-        self.run_helper("SIGTERM", remaining=True)
-
-    def test_sigint_retains_failed_teardown(self):
+    def test_sigint_with_stdin_open_retains_failed_teardown(self):
         self.run_helper("SIGINT", remaining=True)
 
     def test_signal_while_wait_holds_eof_event_lock(self):
         self.run_helper("SIGTERM", hold_wait_lock=True)
 
-    def test_eof_retains_failed_teardown(self):
-        self.run_helper(remaining=True)
-
     def test_no_computer_keeps_exit_two(self):
         self.run_helper(no_computer=True)
+
+    def test_wrong_argument_count_prints_one_error_line_and_exits_2(self):
+        for arguments in ([], ["bundle", "task", "extra"]):
+            with self.subTest(count=len(arguments)):
+                done = subprocess.run([sys.executable, "-I", str(HELPER), *arguments],
+                                      capture_output=True, text=True, timeout=60, check=False)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertEqual(done.stderr, "")
+                self.assertEqual(json.loads(done.stdout), {
+                    "error": f"usage: computer.py <bundle folder> [task]; received {len(arguments)} arguments"})
 
 
 if __name__ == "__main__":

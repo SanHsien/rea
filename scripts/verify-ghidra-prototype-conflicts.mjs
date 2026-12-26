@@ -12,6 +12,7 @@ import {
   ProviderProcessSupervisor,
   spawnOwnedProviderProcess,
 } from "../dist/process/ProviderProcess.js";
+import { ghidraFixtureHome } from "./lib/ghidra-fixture-home.mjs";
 import { verifierFailureReasons } from "./lib/verifier-cleanup.mjs";
 import {
   VerifierFixture,
@@ -126,7 +127,10 @@ const probe = async () => {
     runId: run.run_id,
     expectedCommand: null,
     cwd: scratch,
-    env: { JAVA_HOME: process.env.JAVA_HOME },
+    env: {
+      JAVA_HOME: process.env.JAVA_HOME,
+      ...(await ghidraFixtureHome(join(scratch, "ghidra-home"))),
+    },
     signal: controller.signal,
   });
   supervisor = new ProviderProcessSupervisor(

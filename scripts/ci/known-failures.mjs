@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { fileURLToPath } from "node:url";
 
-import spawn from "cross-spawn";
+import { spawn } from "cross-spawn";
 import { z } from "zod";
 
 export const KNOWN_FAILURES_PATH = fileURLToPath(

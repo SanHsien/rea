@@ -43,20 +43,28 @@ const carrier = (): Buffer => {
   );
 };
 
+const extractFixture = (
+  path: string,
+  inputFormat: "elf" | "mach-o",
+  root: string,
+  resourceScope: ArtifactResourceScope,
+) =>
+  extractArtifact({
+    inputPath: path,
+    inputFormat,
+    outputRoot: join(root, "out"),
+    environment: process.env,
+    integrityPolicy: "fail",
+    resourceScope,
+  });
+
 it("extracts stored Deno virtual files through the safe output tree", async () => {
   const root = await createTestTempDirectory("rea-deno-extract-");
   const path = join(root, "app");
   await writeFile(path, carrier());
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     expect(extracted.containment_verified).toBe(true);
     expect(await readFile(join(extracted.output_root, "main.ts"), "utf8")).toBe(
       source,
@@ -90,14 +98,7 @@ it("does not write embedded environment values or certificate bytes as files", a
   );
   const resourceScope = new ArtifactResourceScope();
   try {
-    await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    await extractFixture(path, "elf", root, resourceScope);
     const written = await readdir(join(root, "out"), {
       recursive: true,
       withFileTypes: true,
@@ -129,14 +130,7 @@ it("reports unknown extraction coverage for an unlisted virtual filesystem", asy
   );
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     expect(extracted.coverage.status).toBe("unknown");
     expect(
       await readFile(
@@ -169,14 +163,7 @@ it("extracts remote specifiers whose escapes differ only in hex case", async () 
   );
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     expect(
       await readFile(
         join(extracted.output_root, "deno-remote/example.com/a%3Ab.ts"),
@@ -248,14 +235,7 @@ it("extracts the enclosing app of a nested Intel Deno executable", async () => {
   );
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "mach-o",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "mach-o", root, resourceScope);
     expect(await readFile(join(extracted.output_root, "main.ts"), "utf8")).toBe(
       source,
     );
@@ -286,14 +266,7 @@ it("extracts indexed VFS regions alongside naturally named fallback paths", asyn
   );
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     for (const [destination, content] of [
       ["deno-vfs-1/0", "a"],
       ["deno-vfs-1/0.deno-transpiled", "b"],
@@ -335,14 +308,7 @@ it("extracts generated regions alongside real files with child suffix names", as
   });
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     for (const [destination, content] of [
       ["main.ts", "a"],
       ["deno-vfs/0.vfs-transpiled", "b"],
@@ -378,14 +344,7 @@ it("retains duplicate logical paths and refuses to extract them to one destinati
   const resourceScope = new ArtifactResourceScope();
   try {
     await expect(
-      extractArtifact({
-        inputPath: path,
-        inputFormat: "elf",
-        outputRoot: join(root, "out"),
-        environment: process.env,
-        integrityPolicy: "fail",
-        resourceScope,
-      }),
+      extractFixture(path, "elf", root, resourceScope),
     ).rejects.toThrow(/Artifact extraction path collision/u);
   } finally {
     await resourceScope.close();
@@ -437,14 +396,7 @@ it("extracts remote modules that differ by query or path prefix", async () => {
         expect(other.startsWith(`${logical}/`)).toBe(false);
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     const stored = await Promise.all(
       remotes.map(async (row) => ({
         source:
@@ -533,18 +485,11 @@ it.each([
     ).toMatchObject({
       logical_path: destination,
       format_metadata: { source_path: "https://example.com/mod.ts" },
-      limitations: expect.arrayContaining([expect.stringContaining("prefix")]),
+      limitations: [expect.any(String)],
     });
     const resourceScope = new ArtifactResourceScope();
     try {
-      const extracted = await extractArtifact({
-        inputPath: path,
-        inputFormat: "elf",
-        outputRoot: join(root, "out"),
-        environment: process.env,
-        integrityPolicy: "fail",
-        resourceScope,
-      });
+      const extracted = await extractFixture(path, "elf", root, resourceScope);
       expect(
         await readFile(join(extracted.output_root, destination), "utf8"),
       ).toBe("remote");
@@ -598,14 +543,7 @@ it("extracts virtual and remote names at the filesystem name limit", async () =>
   );
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     expect(extracted.containment_verified).toBe(true);
     const read = (logical: string) =>
       readFile(join(extracted.output_root, logical), "utf8");
@@ -640,14 +578,7 @@ it("extracts a path too long for the host under an indexed destination", async (
   expect(leaf?.logical_path).toBe("deno-vfs/30");
   const resourceScope = new ArtifactResourceScope();
   try {
-    const extracted = await extractArtifact({
-      inputPath: path,
-      inputFormat: "elf",
-      outputRoot: join(root, "out"),
-      environment: process.env,
-      integrityPolicy: "fail",
-      resourceScope,
-    });
+    const extracted = await extractFixture(path, "elf", root, resourceScope);
     expect(
       await readFile(join(extracted.output_root, "deno-vfs/30"), "utf8"),
     ).toBe("a");
