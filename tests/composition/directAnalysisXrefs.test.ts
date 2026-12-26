@@ -486,7 +486,18 @@ describe("named Ghidra one-shot snapshot replay", () => {
       );
       expect(replay.parameters).toEqual(parameters);
       expect(replay.normalized_result).toEqual(first.normalized_result);
-      expect(replay.limitations).toEqual(first.limitations);
+      // Windows admits the native source before replay, so the replayed lookup
+      // also reports that it came from the snapshot.
+      expect(
+        process.platform === "win32"
+          ? replay.limitations.filter(
+              (limitation) =>
+                !limitation.startsWith(
+                  "Loaded from a local REA analysis snapshot;",
+                ),
+            )
+          : replay.limitations,
+      ).toEqual(first.limitations);
       if (process.platform !== "win32") {
         expect(provider.starts()).toBe(1);
         expect(provider.calls).toEqual(initialCalls);

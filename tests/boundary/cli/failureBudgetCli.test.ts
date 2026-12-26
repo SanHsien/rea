@@ -168,6 +168,9 @@ it("prints a bounded failure's retrieval facts on an interactive terminal", asyn
   // so the saved record's path and paging call stay visible.
   const rendered = text();
   expect(rendered).toContain(`${FAILURE_DELIVERY}:`);
-  expect(rendered).toContain(delivery.next.arguments.source.path);
+  // The rendered path is quoted, so Windows separators are escaped.
+  expect(rendered).toContain(
+    JSON.stringify(delivery.next.arguments.source.path).slice(1, -1),
+  );
   expect(rendered).not.toContain("Error (resource_constraint):");
 });

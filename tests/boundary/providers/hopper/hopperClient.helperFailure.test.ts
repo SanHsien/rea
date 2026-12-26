@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { access, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it as platformIt, onTestFinished } from "vitest";
 
 import { createTestTempDirectory } from "../../../fixtures/temporaryDirectory.js";
 
@@ -21,6 +21,10 @@ import type {
 import { HopperApplicationLauncher } from "../../../../src/hopper/BridgeLauncher.js";
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
 import { acquireHopperTargetLease } from "../../../../src/hopper/HopperLease.js";
+
+// Hopper has no Windows release, and REA rejects a Windows Hopper host. Every
+// case here only waits for a POSIX process handshake until it times out.
+const it = platformIt.skipIf(process.platform === "win32");
 
 // Failure assertions keep the external document unknown. Teardown then publishes
 // this run's authenticated bridge so normal cleanup can release its runtime/lease.
@@ -130,7 +134,7 @@ it("keeps document ownership unknown when an unverified helper reports Spotlight
   });
 });
 
-it.skipIf(process.platform !== "darwin")(
+platformIt.skipIf(process.platform !== "darwin")(
   "releases the runtime and target lease after a provenance-verified Spotlight exit, then retries",
   async () => {
     const directory = await createTestTempDirectory(

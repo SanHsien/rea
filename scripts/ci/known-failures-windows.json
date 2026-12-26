@@ -8,12 +8,6 @@
     "src/apktool/ApktoolWorkspace.lifecycle.test.ts": [
       "preserves a directory inspection failure instead of treating its locale table as absent"
     ],
-    "src/application/ClientConfigRoots.test.ts": [
-      "reads XDG_CONFIG_HOME=\" ~/xdg \" as MCPorter's folder \"/home/user/xdg\"",
-      "reads XDG_CONFIG_HOME=\"\" as xdg-basedir /home/user/.config and the XDG rule /home/user/.config",
-      "reads XDG_CONFIG_HOME=\"relative\" as xdg-basedir relative and the XDG rule /home/user/.config",
-      "reads XDG_CONFIG_HOME=undefined as xdg-basedir /home/user/.config and the XDG rule /home/user/.config"
-    ],
     "src/application/Doctor.configuredScope.test.ts": [
       "doctor configured scope edge cases > keeps Linux launcher presence separate from healthy readiness",
       "doctor configured scope edge cases > keeps Linux launcher presence separate from missing-libraries readiness"
@@ -183,7 +177,9 @@
       "stops Inspector target authorization after the current stat settles"
     ],
     "src/javascript/analysis/JavaScriptAnalysisWorker.startup.test.ts": [
-      "times out a worker whose ready frame never arrives and stops it"
+      "reports the parse phase and stops the worker on timeout",
+      "times out a worker whose ready frame never arrives and stops it",
+      "wakes a silent worker on an owned memory refusal before the deadline"
     ],
     "src/javascript/sourceMaps/SourceMapCommand.test.ts": [
       "drains inherited stderr after a nonzero codec exit",
@@ -319,6 +315,10 @@
     "tests/boundary/cli/javascriptSelfImportRelationships.test.ts": [
       "resolves ESM specifiers containing whitespace using URL text semantics"
     ],
+    "tests/boundary/cli/listProceduresMatchingCli.test.ts": [
+      "list-procedures feeds match-native-functions > produces the inventory the matcher accepts, inline and through a bundle",
+      "match-native-functions inventory refusal > names the inventory producer when a search result is selected"
+    ],
     "tests/boundary/cli/oneShotSnapshotReplayCli.test.ts": [
       "one-shot --snapshot replay disclosure > says when a provider's live answer is saved but will not replay"
     ],
@@ -374,13 +374,8 @@
     ],
     "tests/boundary/filesystem/clientConfigurationDialects.test.ts": [
       "client launcher traversal semantics > recognizes prior exact REA releases while rejecting foreign package commands",
-      "platform-aware client config paths > honors Copilot CLI and Devin platform configuration roots",
       "platform-aware client config paths > honors Grok Build and Grok Bot configuration roots",
-      "platform-aware client config paths > prefers an existing OpenCode JSONC file and honors explicit harness roots",
-      "platform-aware client config paths > resolves VS Code user MCP path for darwin",
-      "platform-aware client config paths > resolves VS Code user MCP path for linux",
-      "platform-aware client config paths > resolves VS Code user MCP path for linux",
-      "platform-aware client config paths > resolves VS Code user MCP path for win32"
+      "platform-aware client config paths > prefers an existing OpenCode JSONC file and honors explicit harness roots"
     ],
     "tests/boundary/filesystem/clientRegistrationStatus.test.ts": [
       "client registration launcher identity > does not use the REA process cwd to resolve a client's relative launcher path"
@@ -875,13 +870,6 @@
     ],
     "tests/boundary/providers/hopper/hopperClient.diagnostics.test.ts": [
       "bounds long-lived launcher output while keeping the bridge usable"
-    ],
-    "tests/boundary/providers/hopper/hopperClient.helperFailure.test.ts": [
-      "does not equate an owned native helper exit with an external GUI exit",
-      "preserves a successful helper's diagnostics when bridge readiness is never observed",
-      "reports a failed non-owning launcher exit without waiting for bridge timeout or inventing a GUI exit",
-      "reports a failed non-owning launcher exit75 without waiting for bridge timeout or inventing a GUI exit",
-      "reports a failed non-owning launcher signal without waiting for bridge timeout or inventing a GUI exit"
     ],
     "tests/boundary/providers/hopper/hopperClient.progress.test.ts": [
       "HopperClient progress > cancels and ignores late responses without corrupting the session",

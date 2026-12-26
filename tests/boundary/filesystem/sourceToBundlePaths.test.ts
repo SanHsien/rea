@@ -580,7 +580,7 @@ it.each(["#original.js", "?version.js", "?version.js#original.js"])(
       (process.platform === "win32" ? suffix.replace("?", "%3F") : suffix);
     await Promise.all([
       writeFile(join(previous, "src/a.js"), "export const value = 1;"),
-      writeFile(join(previous, `src/a.js${suffix}`), "export const decoy = 3;"),
+      writeFile(join(previous, decoyPath), "export const decoy = 3;"),
       writeFile(join(current, "maps/main.js.map"), singleSourceMap(source)),
     ]);
     const { comparison, application } = await compareTrees(previous, current);

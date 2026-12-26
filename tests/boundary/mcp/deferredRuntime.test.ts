@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import {
   cp,
   mkdir,
@@ -871,7 +872,7 @@ register(pathToFileURL(${JSON.stringify(resolver)}).href, import.meta.url);
     const child = spawnSync(
       process.execPath,
       [
-        `--import=${hook}`,
+        `--import=${pathToFileURL(hook).href}`,
         "--input-type=module",
         "--eval",
         `
