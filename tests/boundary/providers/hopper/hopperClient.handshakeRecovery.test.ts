@@ -7,7 +7,7 @@ import { access, rm } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it as platformIt, onTestFinished } from "vitest";
 
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
 import { ok } from "../../../../src/domain/result.js";
@@ -20,6 +20,10 @@ import type {
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
 import { waitFor } from "../../../support/testWait.js";
 import { stopProviderProcessFixture } from "../../../fixtures/providerProcess.js";
+
+// Hopper has no Windows release, and REA rejects a Windows Hopper host. Every
+// case here only waits for a POSIX process handshake until it times out.
+const it = platformIt.skipIf(process.platform === "win32");
 
 // The GUI is a sibling owned by the test, never a descendant owned by REA's helper.
 class ExternalBridgeLauncher implements BridgeLauncher {

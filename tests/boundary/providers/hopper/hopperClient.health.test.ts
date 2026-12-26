@@ -5,7 +5,7 @@ import {
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it as platformIt, onTestFinished } from "vitest";
 import { phaseGate } from "../../../support/lifecycleHarness.js";
 
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
@@ -16,6 +16,10 @@ import type {
 } from "../../../../src/hopper/BridgeLauncher.js";
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
 import { waitFor } from "../../../support/testWait.js";
+
+// Hopper has no Windows release, and REA rejects a Windows Hopper host. Every
+// case here only waits for a POSIX process handshake until it times out.
+const it = platformIt.skipIf(process.platform === "win32");
 
 class ObservedProcess extends EventEmitter {
   readonly stdout = new PassThrough();

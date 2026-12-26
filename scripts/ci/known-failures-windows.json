@@ -876,23 +876,6 @@
     "tests/boundary/providers/hopper/hopperClient.diagnostics.test.ts": [
       "bounds long-lived launcher output while keeping the bridge usable"
     ],
-    "tests/boundary/providers/hopper/hopperClient.handshakeRecovery.test.ts": [
-      "never requests document shutdown after the first handshake rejects wrong-run",
-      "never requests document shutdown after the first handshake rejects wrong-token",
-      "preserves launcher diagnostics after a health deadline and reauthenticates for cleanup",
-      "reconnects for authenticated cleanup after a previously valid bridge transport fails (seed refused after start: false)",
-      "reconnects for authenticated cleanup after a previously valid bridge transport fails (seed refused after start: true)",
-      "recovers an application exit after the first valid handshake occurs during cleanup",
-      "waits for a matching bridge published during close after a missing socket failure",
-      "waits for a matching bridge published during close after a not-listening socket failure"
-    ],
-    "tests/boundary/providers/hopper/hopperClient.health.test.ts": [
-      "Hopper provider lifecycle health > projects the exit code when the owned process exit is observed before disconnection",
-      "Hopper provider lifecycle health > retains an observed exit when an earlier successful reply resumes afterward",
-      "Hopper provider lifecycle health > settles disconnected requests without attributing the helper exit to the GUI",
-      "preserves an owned signal exit and diagnostics for active, queued and later callers",
-      "reports launch work until the first authenticated handshake completes"
-    ],
     "tests/boundary/providers/hopper/hopperClient.helperFailure.test.ts": [
       "does not equate an owned native helper exit with an external GUI exit",
       "preserves a successful helper's diagnostics when bridge readiness is never observed",
@@ -950,17 +933,6 @@
       "HopperClient startup failures > cancels bridge startup without waiting for the startup timeout",
       "HopperClient startup failures > records unknown when the health handshake is invalid",
       "HopperClient startup failures > retries after cancellation before the launcher starts"
-    ],
-    "tests/boundary/providers/hopper/hopperClient.startupWaiters.test.ts": [
-      "cancels Hopper startup caller 0 independently of its peer",
-      "cancels Hopper startup caller 1 independently of its peer",
-      "keeps a post-connect launcher exit ahead of cancellation during lineage finalization",
-      "keeps an unstarted client reusable after an already cancelled startup wait",
-      "owns Hopper final startup cleanup when lineage is cancelled",
-      "owns Hopper final startup cleanup when lineage is rejected",
-      "preserves a warm provider when an already cancelled caller joins",
-      "reports provider closure to live startup callers without cancelling their signals",
-      "retains the final caller's cleanup failure and blocks replacement until close succeeds"
     ],
     "tests/boundary/providers/hopper/hopperRegexFailure.test.ts": [
       "attributes real bridge bridge_exception fallback response to search_procedures and preserves wire identity",

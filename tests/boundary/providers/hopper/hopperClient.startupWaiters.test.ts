@@ -6,7 +6,7 @@ import {
 } from "./hopperClient.fixture.js";
 import { access } from "node:fs/promises";
 
-import { expect, it, vi } from "vitest";
+import { expect, it as platformIt, vi } from "vitest";
 
 import {
   HopperCancelledError,
@@ -18,6 +18,10 @@ import { ProviderRunLineage } from "../../../../src/process/ProviderRunLineage.j
 import { waitForExit } from "../../../support/process/processFixture.js";
 import { waitFor } from "../../../support/testWait.js";
 import { expectRemoved } from "../../../support/expectRemoved.js";
+
+// Hopper has no Windows release, and REA rejects a Windows Hopper host. Every
+// case here only waits for a POSIX process handshake until it times out.
+const it = platformIt.skipIf(process.platform === "win32");
 
 it("preserves a warm provider when an already cancelled caller joins", async () => {
   const launcher = new HopperFixtureLauncher();
