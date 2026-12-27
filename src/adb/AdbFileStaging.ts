@@ -1,5 +1,5 @@
 import { systemCodeFromError } from "../kernel/reportedSystemCode.js";
-import { constants as fsConstants } from "node:fs";
+import { constants as fsConstants, type BigIntStats } from "node:fs";
 import {
   access,
   copyFile,
@@ -525,10 +525,11 @@ export interface PendingOutputDirectoryCleanup {
   readonly lease: AnalysisCleanupLease;
 }
 
+// NTFS file IDs exceed 2^53: as numbers, two different folders can compare equal.
 export interface OutputDirectoryIdentity {
-  readonly dev: number;
-  readonly ino: number;
-  readonly mode: number;
+  readonly dev: bigint;
+  readonly ino: bigint;
+  readonly mode: bigint;
 }
 
 export const removeOwnedOutputDirectory = async (
@@ -539,9 +540,9 @@ export const removeOwnedOutputDirectory = async (
     throw new Error(
       `Cannot verify the created output directory identity; refusing to remove ${path}`,
     );
-  let current: Awaited<ReturnType<typeof lstat>>;
+  let current: BigIntStats;
   try {
-    current = await lstat(path);
+    current = await lstat(path, { bigint: true });
   } catch (cause: unknown) {
     if (cause instanceof Error && Reflect.get(cause, "code") === "ENOENT")
       return;
@@ -584,7 +585,7 @@ export const reservePackageDestinations = async (
     const path = appendCallerPath(packageDirectory, entry.file_name);
     try {
       await mkdir(path);
-      const created = await lstat(path);
+      const created = await lstat(path, { bigint: true });
       if (!created.isDirectory() || created.isSymbolicLink())
         throw new Error(`Could not reserve local filename ${entry.file_name}`);
       reservations.push({
@@ -620,7 +621,7 @@ export const reservePackageDestinations = async (
   }
   for (const reservation of reservations) {
     try {
-      const current = await lstat(reservation.path);
+      const current = await lstat(reservation.path, { bigint: true });
       if (
         !current.isDirectory() ||
         current.isSymbolicLink() ||

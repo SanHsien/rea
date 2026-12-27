@@ -65,29 +65,30 @@ export const securePrivateDirectory = async (
   let primary: unknown;
   let changed = false;
   try {
-    const before = await owner.handle.stat();
-    const named = await lstat(path);
+    // NTFS file IDs exceed 2^53: as numbers, two different folders can compare equal.
+    const before = await owner.handle.stat({ bigint: true });
+    const named = await lstat(path, { bigint: true });
     if (
       !before.isDirectory() ||
       named.isSymbolicLink() ||
-      before.ino === 0 ||
+      before.ino === 0n ||
       before.dev !== named.dev ||
       before.ino !== named.ino ||
       !named.isDirectory()
     )
       throw new RegularFileChangedError(path);
-    const homeFolder = await stat(home);
+    const homeFolder = await stat(home, { bigint: true });
     if (homeFolder.dev === before.dev && homeFolder.ino === before.ino)
       throw new ClientPrivateProfileError(
         `The private profile folder ${path} is the home folder; REA will not make the home folder private. Point the client at its own profile folder; no settings were written.`,
       );
-    changed = (before.mode & 0o777) !== PRIVATE_PROFILE_MODES.directory;
+    changed = (Number(before.mode) & 0o777) !== PRIVATE_PROFILE_MODES.directory;
     checkCancellation();
     if (changed) await owner.handle.chmod(PRIVATE_PROFILE_MODES.directory);
-    const after = await owner.handle.stat();
-    const current = await lstat(path);
+    const after = await owner.handle.stat({ bigint: true });
+    const current = await lstat(path, { bigint: true });
     if (
-      (after.mode & 0o777) !== PRIVATE_PROFILE_MODES.directory ||
+      (Number(after.mode) & 0o777) !== PRIVATE_PROFILE_MODES.directory ||
       current.isSymbolicLink() ||
       !current.isDirectory() ||
       current.dev !== after.dev ||

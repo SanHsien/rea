@@ -1027,7 +1027,7 @@ export class AdbProvider {
     try {
       await mkdir(packageDirectory);
       packageDirectoryCreated = true;
-      const created = await lstat(packageDirectory);
+      const created = await lstat(packageDirectory, { bigint: true });
       if (!created.isDirectory() || created.isSymbolicLink())
         throw new Error(
           `The created package output is not a regular directory: ${packageDirectory}`,
@@ -1947,7 +1947,7 @@ export class AdbProvider {
       let reportedPath: string | null = null;
       let commandFailure: AnalysisError | undefined;
       try {
-        const created = await lstat(stagingDirectory);
+        const created = await lstat(stagingDirectory, { bigint: true });
         if (!created.isDirectory() || created.isSymbolicLink())
           throw new Error(
             `The created bugreport staging output is not a regular directory: ${stagingDirectory}`,
@@ -1988,6 +1988,7 @@ export class AdbProvider {
             : collected;
         const reportedParent = await stat(
           dirname(absoluteCallerPath(reportedPath)),
+          { bigint: true },
         );
         if (
           !reportedParent.isDirectory() ||

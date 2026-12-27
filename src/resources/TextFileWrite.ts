@@ -160,7 +160,7 @@ const writeTextPartsOwned = async (
         );
       if (
         typeof overwrite === "object" &&
-        (await isAnyOf(existing, overwrite.exceptOpenTarget))
+        (await isAnyOf(destination, overwrite.exceptOpenTarget))
       )
         return err(
           new EvidenceFileError("write", "exists", {
@@ -354,13 +354,14 @@ export const fileAccessFailureReason = (
 
 /** Whether `file` is the same file as one of `paths`; unreadable paths match nothing. */
 const isAnyOf = async (
-  file: Stats,
+  file: string,
   paths: readonly string[],
 ): Promise<boolean> => {
+  // NTFS file IDs exceed 2^53: as numbers, two different files can compare equal.
+  const selected = await stat(file, { bigint: true });
   for (const path of paths) {
-    const other = await stat(path).catch(() => undefined);
-    if (other !== undefined && other.dev === file.dev && other.ino === file.ino)
-      return true;
+    const other = await stat(path, { bigint: true }).catch(() => undefined);
+    if (other?.dev === selected.dev && other.ino === selected.ino) return true;
   }
   return false;
 };
