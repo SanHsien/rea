@@ -23,7 +23,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
         : path.endsWith("output.txt")
           ? OUTPUT_ID
           : undefined;
-      if (id !== undefined)
+      if (stats !== undefined && id !== undefined)
         stats.ino = typeof stats.ino === "bigint" ? id : Number(id);
       return stats;
     },
