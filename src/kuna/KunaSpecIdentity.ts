@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Stats } from "node:fs";
+import type { BigIntStats } from "node:fs";
 import { lstat, opendir, readlink, realpath, stat } from "node:fs/promises";
 
 import { z } from "zod";
@@ -240,10 +240,10 @@ const hashFailureReason = (cause: unknown): "unstable" | "unreadable" => {
   return inner instanceof RegularFileChangedError ? "unstable" : "unreadable";
 };
 
-const nodeIdentity = (stats: Stats): string =>
+const nodeIdentity = (stats: BigIntStats): string =>
   `${String(stats.dev)}:${String(stats.ino)}`;
 
-const fileType = (stats: Stats): string => {
+const fileType = (stats: BigIntStats): string => {
   if (stats.isFIFO()) return "fifo";
   if (stats.isSocket()) return "socket";
   if (stats.isBlockDevice()) return "block";
@@ -468,9 +468,9 @@ const considerChild = async (
   state: WalkState,
   options: KunaSpecIdentityOptions,
 ): Promise<KunaSpecUnknownReason | undefined> => {
-  let linked: Stats;
+  let linked: BigIntStats;
   try {
-    linked = await lstat(path);
+    linked = await lstat(path, { bigint: true });
   } catch (cause: unknown) {
     if (fatalIdentityFailure(cause)) throw cause;
     return "unreadable";
@@ -480,7 +480,7 @@ const considerChild = async (
   if (linked.isDirectory())
     return queueDirectory(path, linked, components, depth, state);
   if (linked.isFile())
-    return hashTreeFile(path, linked.size, state, components, options);
+    return hashTreeFile(path, Number(linked.size), state, components, options);
   state.entries.push({
     path: components,
     kind: "other",
@@ -491,7 +491,7 @@ const considerChild = async (
 
 const queueDirectory = (
   directory: string,
-  stats: Stats,
+  stats: BigIntStats,
   components: readonly DirectoryEntryName[],
   depth: number,
   state: WalkState,
@@ -511,9 +511,9 @@ const considerSymlink = async (
   state: WalkState,
   options: KunaSpecIdentityOptions,
 ): Promise<KunaSpecUnknownReason | undefined> => {
-  let followed: Stats;
+  let followed: BigIntStats;
   try {
-    followed = await stat(path);
+    followed = await stat(path, { bigint: true });
   } catch (cause: unknown) {
     if (fatalIdentityFailure(cause)) throw cause;
     if (errorCode(cause) === "ELOOP") return "cycle";
@@ -534,7 +534,13 @@ const considerSymlink = async (
     return queueDirectory(resolved, followed, components, depth, state);
   }
   if (followed.isFile())
-    return hashTreeFile(path, followed.size, state, components, options);
+    return hashTreeFile(
+      path,
+      Number(followed.size),
+      state,
+      components,
+      options,
+    );
   state.entries.push({
     path: components,
     kind: "other",
@@ -593,9 +599,9 @@ const identifySpecTree = async (
 > => {
   if (!isQualifiedCallerPath(root, options.platform))
     return { status: "unknown", reason: "not_absolute" };
-  let rootStats: Stats;
+  let rootStats: BigIntStats;
   try {
-    rootStats = await lstat(root);
+    rootStats = await lstat(root, { bigint: true });
   } catch (cause: unknown) {
     if (fatalIdentityFailure(cause)) throw cause;
     return {
@@ -607,7 +613,7 @@ const identifySpecTree = async (
   if (rootStats.isSymbolicLink()) {
     try {
       directory = await realpath(root);
-      rootStats = await lstat(directory);
+      rootStats = await lstat(directory, { bigint: true });
     } catch (cause: unknown) {
       if (fatalIdentityFailure(cause)) throw cause;
       return {

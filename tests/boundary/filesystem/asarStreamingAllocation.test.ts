@@ -292,14 +292,39 @@ describe("ASAR entry producer identity", () => {
         ? join(`${archive}.unpacked`, "small.js")
         : archive;
       const identity = await lstat(selectedPath);
-      const reader = new AsarArtifactReader(archive);
+      // Windows has no /proc/self/fd. Observe both of the reader's open paths
+      // and verify the rejected metadata never requests another handle.
+      const opened: FileHandle[] = [];
+      const observeOpen = async (path: string, flags: number) => {
+        const file = await openFile(path, flags);
+        opened.push(file);
+        return file;
+      };
+      const reader = new AsarArtifactReader(
+        archive,
+        process.platform === "win32"
+          ? { openFile: observeOpen, openUnpackedFile: observeOpen }
+          : {},
+      );
 
       try {
         const entries = await collectEntries(reader);
         const entry = entries.find(({ path }) => path === "small.js");
         if (entry === undefined) throw new Error("Expected ASAR file entry");
         expect(entry.unpacked).toBe(unpacked);
-        expect(await matchingDescriptorCount(identity)).toBe(0);
+        const initialOpens = opened.length;
+        if (process.platform === "win32") {
+          expect(initialOpens).toBeGreaterThan(0);
+          const selected = await lstat(selectedPath, { bigint: true });
+          for (const file of opened) {
+            if (file.fd < 0) continue;
+            const observed = fstatSync(file.fd, { bigint: true });
+            expect([observed.dev, observed.ino]).not.toEqual([
+              selected.dev,
+              selected.ino,
+            ]);
+          }
+        } else expect(await matchingDescriptorCount(identity)).toBe(0);
         if (entry.declaredSize === null)
           throw new Error("Expected ASAR file size metadata");
 
@@ -314,7 +339,9 @@ describe("ASAR entry producer identity", () => {
             integrityCheck: "entry-metadata",
             message: expect.stringContaining(entry.path),
           });
-        await waitForNoMatchingDescriptor(identity);
+        if (process.platform === "win32")
+          expect(opened.length).toBe(initialOpens);
+        else await waitForNoMatchingDescriptor(identity);
       } finally {
         await reader.close();
       }
@@ -516,8 +543,9 @@ it.skipIf(process.platform === "win32")(
           get fd() {
             return handle.fd;
           },
-          async stat() {
-            const observed = await handle.stat();
+          async stat(options) {
+            expect(options).toEqual({ bigint: true });
+            const observed = await handle.stat({ bigint: true });
             controller.abort();
             return observed;
           },
@@ -563,10 +591,11 @@ it.skipIf(process.platform === "win32")(
           get fd() {
             return handle.fd;
           },
-          async stat() {
-            const observed = await handle.stat();
+          async stat(options) {
+            expect(options).toEqual({ bigint: true });
+            const observed = await handle.stat({ bigint: true });
             return Object.assign(Object.create(observed), {
-              ino: observed.ino === 0 ? 1 : 0,
+              ino: observed.ino ^ 1n,
             });
           },
           async close() {

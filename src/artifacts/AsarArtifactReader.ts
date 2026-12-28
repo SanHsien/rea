@@ -12,7 +12,7 @@ import {
   RegularFileChangedError,
   type StableRegularFileDescriptor,
 } from "../filesystem/RegularFile.js";
-import { constants, type Stats } from "node:fs";
+import { constants, type BigIntStats, type Stats } from "node:fs";
 import {
   lstat,
   mkdtemp,
@@ -656,7 +656,7 @@ export class AsarArtifactReader implements ArtifactReader {
           "path",
           `ASAR unpacked entry escaped its companion directory: ${entry.path}`,
         );
-      const pathMetadata = await lstat(candidate);
+      const pathMetadata = await lstat(candidate, { bigint: true });
       if (!pathMetadata.isFile() || pathMetadata.isSymbolicLink())
         throw new ArtifactReaderFailure(
           "path",
@@ -668,7 +668,7 @@ export class AsarArtifactReader implements ArtifactReader {
       );
       const openedHandle = handle;
       this.#adoptHandle(openedHandle, canonical);
-      const openedMetadata = await openedHandle.stat();
+      const openedMetadata = await openedHandle.stat({ bigint: true });
       if (
         !openedMetadata.isFile() ||
         openedMetadata.dev !== pathMetadata.dev ||
@@ -920,7 +920,7 @@ type AsarEntryState = {
   readonly entry: ArtifactEntry;
 };
 type SharedAsarFileHandle = Pick<FileHandle, "fd" | "read" | "close"> & {
-  stat(): Promise<Stats>;
+  stat(options?: { bigint: true }): Promise<Stats | BigIntStats>;
 };
 type OpenAsarFile = (
   path: string,
