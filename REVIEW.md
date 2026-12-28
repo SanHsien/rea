@@ -3,6 +3,7 @@
 ## 2026-12-28 Windows 檔案識別碼與瀏覽器啟動
 
 - 修正於 `c6ff656527`。Kuna 走訪兩個目錄時，2^53 和 2^53 + 1 原本會被當成同一個編號，測試實際回報 `cycle`。每次用一次 `bigint` 查詢取得完整的裝置與檔案編號。只有交給原有大小上限檢查的檔案大小轉為數字。ASAR 也直接比較候選路徑和已開啟控制代碼的完整編號。
+- 2026-12-28 的 `ae8a2a772d` 因 `ROADMAP.md` 格式檢查失敗，測試分片未啟動，報表步驟卻嘗試讀取不存在的 `test-timings.json`。`bd684f51a1` 修正格式，僅彙整執行過的分片。分片未成功仍由最後的門禁拒絕，已執行卻缺少報表仍會失敗。先以原條件重現，再跑 `ciTestReports.test.ts` 共 25 項通過。
 - 保留 `6c049d28f8` 對 ADB、用戶端設定及文字寫入的修正。其餘同一路徑前後比對仍照現有路線圖處理。沒有替共用讀檔程式加第二次 stat。
 - 取用 [對應基底的 Windows 原生元件](https://github.com/SanHsien/rea/actions/runs/52193818931)，核對提交、ZIP 與模組雜湊。Kuna、ASAR 識別及解包測試共 12 項通過。串流配置測試先有兩項讀取 Linux 的 `/proc/self/fd` 失敗。Windows 改追蹤實際開啟的檔案，驗證拒絕修改過的項目時未再開啟檔案，該檔重跑 14 通過、7 條件略過。
 - [早期排程](https://github.com/SanHsien/rea/actions/runs/42532712015) 的 20 秒交握逾時發生於 Linux。Windows 另有[權限不符](https://github.com/SanHsien/rea/actions/runs/51095997177/job/157782931414)，由 `9c23827660` 改用一般使用者執行，後續 [Windows 真實瀏覽器測試](https://github.com/SanHsien/rea/actions/runs/51948459007/job/160632200974) 通過。本機 `PlaywrightScenarioBrowser.test.ts` 模擬測試 45 通過、1 略過。現行 CI 無每日排程，未宣稱連續兩週無失敗。
