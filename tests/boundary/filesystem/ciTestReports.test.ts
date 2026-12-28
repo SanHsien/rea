@@ -190,6 +190,9 @@ const reportCondition = (
 
 it("collects fast and full reports only from shards that ran", async () => {
   const steps = (await workflow()).test.steps;
+  const summary = steps.find((step) =>
+    step.run?.includes("scripts/ci/test-report.mjs"),
+  );
   const download = steps.find(
     (step) => step.with?.pattern === "vitest-report-*",
   );
@@ -215,6 +218,7 @@ it("collects fast and full reports only from shards that ran", async () => {
           code === "true" &&
           !canceled &&
           ["success", "failure"].includes(shard);
+        expect(reportCondition(summary?.if, needs, canceled)).toBe(available);
         expect(reportCondition(download?.if, needs, canceled)).toBe(available);
         expect(reportCondition(fast?.if, needs, canceled)).toBe(
           available && tier === "fast",
@@ -225,9 +229,6 @@ it("collects fast and full reports only from shards that ran", async () => {
       }
     }
   }
-  const summary = steps.find((step) =>
-    step.run?.includes("scripts/ci/test-report.mjs"),
-  );
   expect(summary?.env?.SHARD_RESULT).toBe("${{ needs.test-shard.result }}");
 });
 
@@ -238,6 +239,10 @@ it("requires portable report validation even when the timing report is missing",
       for (const canceled of [false, true]) {
         expect(
           stepConditionValue(summary?.if, {
+            needs: {
+              changes: { outputs: { code: "true" } },
+              "test-shard": { result: outcome },
+            },
             success: () => outcome === "success",
             steps: { inputs: { outcome } },
             cancelled: () => canceled,

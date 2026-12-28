@@ -803,7 +803,10 @@ jobs:
           merge-multiple: true
       - name: Summarize slowest test files
         id: test-report
-        if: ${{ !cancelled() }}
+        # Keep missing reports fatal for shards that ran. The final gate rejects skipped shards.
+        if: >-
+          !cancelled() && needs.changes.outputs.code == 'true' &&
+          (needs.test-shard.result == 'success' || needs.test-shard.result == 'failure')
         env:
           SHARD_RESULT: ${{ needs.test-shard.result }}
           MERGE_RESULT: ${{ needs.changes.outputs.tier == 'full' && steps.merge.outcome || steps.merge-fast.outcome }}
