@@ -81,7 +81,7 @@ export class AsarArtifactReader implements ArtifactReader {
         readonly bytes: number;
       }
     | undefined;
-  #snapshotHandle: SharedAsarFileHandle | undefined;
+  #snapshotHandle: PackedAsarFileHandle | undefined;
   #snapshotStatsChecked = false;
   #snapshotRoot: string | undefined;
   #snapshotOperation: Promise<void> = Promise.resolve();
@@ -312,7 +312,7 @@ export class AsarArtifactReader implements ArtifactReader {
     const snapshotPath = this.#snapshotPath();
     if (facts.size === 0) return Readable.from([]);
     let openedNew = false;
-    let handle: SharedAsarFileHandle | undefined;
+    let handle: PackedAsarFileHandle | undefined;
     try {
       const needsOpen =
         this.#snapshotHandle === undefined ||
@@ -408,7 +408,7 @@ export class AsarArtifactReader implements ArtifactReader {
   async #captureSnapshot(signal?: AbortSignal): Promise<void> {
     const admitted =
       this.options.openFile === undefined ? this.options.admitted : undefined;
-    let inputHandle: SharedAsarFileHandle | undefined;
+    let inputHandle: PackedAsarFileHandle | undefined;
     let snapshotWriteHandle: FileHandle | undefined;
     let snapshotPath: string | undefined;
     try {
@@ -634,7 +634,7 @@ export class AsarArtifactReader implements ArtifactReader {
         "ASAR unpacked member path cannot be represented without replacement on the local filesystem; companion bytes were not read and no content hash or child artifact was produced.",
       );
     const unpackedRoot = `${this.options.selectedPath ?? this.path}.unpacked`;
-    let handle: SharedAsarFileHandle | undefined;
+    let handle: UnpackedAsarFileHandle | undefined;
     try {
       await this.#validateSelectedArchive();
       const rootMetadata = await lstat(unpackedRoot);
@@ -719,7 +719,7 @@ export class AsarArtifactReader implements ArtifactReader {
 
   async #ensureSnapshotHandle(
     signal?: AbortSignal,
-  ): Promise<SharedAsarFileHandle> {
+  ): Promise<PackedAsarFileHandle> {
     assertAsarReadActive(signal);
     if (
       this.#snapshotHandle !== undefined &&
@@ -789,7 +789,7 @@ export class AsarArtifactReader implements ArtifactReader {
     if (failure !== undefined) throw failure;
   }
 
-  async #openOwned(path: string, flags: number): Promise<SharedAsarFileHandle> {
+  async #openOwned(path: string, flags: number): Promise<PackedAsarFileHandle> {
     const handle = await (this.options.openFile ?? open)(path, flags);
     this.#adoptHandle(handle, path);
     return handle;
@@ -919,13 +919,17 @@ type AsarEntryState = {
   readonly facts: AsarFileFacts;
   readonly entry: ArtifactEntry;
 };
-type SharedAsarFileHandle = Pick<FileHandle, "fd" | "read" | "close"> & {
-  stat(options?: { bigint: true }): Promise<Stats | BigIntStats>;
+type SharedAsarFileHandle = Pick<FileHandle, "fd" | "read" | "close">;
+type PackedAsarFileHandle = SharedAsarFileHandle & {
+  stat(): Promise<Stats>;
 };
-type OpenAsarFile = (
+type UnpackedAsarFileHandle = SharedAsarFileHandle & {
+  stat(options: { bigint: true }): Promise<BigIntStats>;
+};
+type OpenAsarFile<T extends SharedAsarFileHandle> = (
   path: string,
   flags: number,
-) => Promise<SharedAsarFileHandle>;
+) => Promise<T>;
 type OwnedAsarHandle = {
   readonly path: string;
   readonly owner: OwnedFileHandle<SharedAsarFileHandle>;
@@ -943,8 +947,8 @@ export type AsarArtifactReaderOptions = {
     readonly extents: AsarHeaderExtents;
     readonly headerAdmission: AsarHeaderAdmission;
   };
-  readonly openFile?: OpenAsarFile;
-  readonly openUnpackedFile?: OpenAsarFile;
+  readonly openFile?: OpenAsarFile<PackedAsarFileHandle>;
+  readonly openUnpackedFile?: OpenAsarFile<UnpackedAsarFileHandle>;
   readonly removeSnapshot?: (path: string) => Promise<void>;
 };
 
