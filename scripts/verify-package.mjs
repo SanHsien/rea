@@ -1,5 +1,5 @@
 import { mkdir, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 import { TOOL_CONTRACTS } from "../dist/contracts/toolContracts.js";
 import { PRODUCT_IDENTITY } from "../dist/identity.js";
@@ -228,7 +228,17 @@ await withVerifierCleanup(async () => {
   );
   const extractedDirectory = join(workspace, "extracted-plugin");
   await mkdir(extractedDirectory);
-  await commands.exec("tar", ["-xzf", tarball, "-C", extractedDirectory]);
+  // Relative paths: Git for Windows' GNU tar cannot open drive-letter paths.
+  await commands.exec(
+    "tar",
+    [
+      "-xzf",
+      basename(tarball),
+      "-C",
+      relative(dirname(tarball), extractedDirectory),
+    ],
+    { cwd: dirname(tarball) },
+  );
   // Codex extracts npm plugins without installing dependencies. Run the real
   // catalog/Evidence workflow from that isolated tree so npm cannot repair it.
   await runStage("extracted plugin MCP tools and evidence", () =>

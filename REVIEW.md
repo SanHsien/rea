@@ -1,5 +1,13 @@
 # CI 修復紀錄
 
+## 2026-12-30 `8eeb0ae1f4` 後的兩項清單外失敗
+
+[CI](https://github.com/SanHsien/rea/actions/runs/52560050081) 有兩項測試在本機通過、在雲端失敗。`8eeb0ae1f4` 依本機結果把它們移出已知清單，所以變成紅燈。兩項都修根因，沒有加回清單。
+
+- `packagePackIsolation`：雲端的 Git Bash 用 GNU `tar`，打不開 `-C` 後面帶磁碟機代號的路徑。`verify-package-pack.mjs` 與同樣寫法的 `verify-package.mjs` 改用相對路徑。本機以 GNU `tar` 重現同一錯誤，修正後 GNU 與 Windows 內建的 `tar` 都通過；`verify-package.mjs` 只檢查過語法、格式與型別，沒有完整執行。
+- `ApktoolWorkspace.lifecycle`：讀取器開啟的是正規路徑，測試比對的是暫存資料夾原本的路徑。雲端的暫存路徑推測是短檔名（`RUNNER~1`），兩者不相等，模擬的拒絕就沒有觸發。測試改比對正規路徑。這台電腦沒有短檔名，無法重現，以 CI 結果為準。
+- 依賴新鮮度：18 個套件的 registry 又出新版。版本與上游 7.2.0 相同、沒有安全警示，更新延後紀錄。
+
 ## 2026-12-29 Windows 執行環境、檔案編號與已知失敗
 
 - `0a0541ce48` 更新 7 個啟用中的 workflow，21 處改用已核對 Node 24 runtime 的固定 action SHA。Windows CI 的 25 個相關檢查通過。遠端警告以實際 run 為準。

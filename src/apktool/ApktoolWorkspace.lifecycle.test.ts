@@ -353,8 +353,11 @@ it("preserves a directory inspection failure instead of treating its locale tabl
     await fs.mkdir(blocked, { recursive: true });
     await fs.writeFile(join(root.path, "known.txt"), "completed");
     await fs.writeFile(join(blocked, "strings.xml"), "<resources/>");
+    // The reader opens canonical paths; a Windows temporary root may be given
+    // by its short (8.3) name.
+    const canonicalBlocked = await fs.realpath(blocked);
     vi.mocked(fs.opendir).mockImplementation(async (path, options) => {
-      if (normalize(String(path)) === blocked)
+      if (normalize(String(path)) === canonicalBlocked)
         throw Object.assign(new Error("authored directory inspection denial"), {
           code: "EACCES",
         });

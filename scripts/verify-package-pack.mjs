@@ -117,7 +117,13 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     await mkdir(destination, { recursive: true });
     await commands.exec(
       "tar",
-      ["-xzf", archive.filename, "-C", destination, "--strip-components=1"],
+      [
+        "-xzf",
+        archive.filename,
+        "-C",
+        relative(platformDirectory, destination),
+        "--strip-components=1",
+      ],
       { cwd: platformDirectory },
     );
   }
@@ -132,7 +138,8 @@ export async function verifyPackagePack({ root, workspace, commands }) {
       )
     ).stdout.trim(),
   );
-  // GNU tar treats a drive letter in the archive argument as a remote host.
+  // Git for Windows' GNU tar cannot open drive-letter paths: it reads one in the
+  // archive argument as a remote host, and one after -C as a missing directory.
   const listingOutput = await commands.exec("tar", ["-tf", basename(tarball)], {
     cwd: dirname(tarball),
   });
@@ -157,7 +164,7 @@ export async function verifyPackagePack({ root, workspace, commands }) {
         "-xzf",
         basename(tarball),
         "-C",
-        metadataDirectory,
+        relative(dirname(tarball), metadataDirectory),
         ...metadataCandidates,
       ],
       { cwd: dirname(tarball) },
