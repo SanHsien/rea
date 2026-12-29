@@ -1,5 +1,12 @@
 # CI 修復紀錄
 
+## 2026-12-30 Windows 設定、檔名與行程回歸 `d9ad75e2fc`
+
+- [Windows CI 基準](https://github.com/SanHsien/rea/actions/runs/52625661675) 的六份測試分片共 60,648 通過、4,429 略過、131 已知失敗。依測試報告把清單從 154 筆降到 131 筆。
+- 先辨認 Kilo 設定目錄上層被檔案擋住的狀況，Windows 輸出路徑按每段 255 個 UTF-16 單位的限制處理，繼續處理能寫入的同層檔案。設定回滾測試改成發布後才取得檔案控制代碼，避免測試本身阻止替換。
+- 測試使用真實主機的設定路徑和清理介面。Windows 的 PTY 測試驗證不支援時明確拒絕，並核對未開啟資源。子行程提前關閉 stdin 時，測試工具另處理 Windows 的 EOF。
+- 本機型別和 lint 檢查通過。依六個完整測試檔（85 通過、2 略過）的最新報告再移除 21 筆，原名對應 20 通過、1 筆限 macOS。兩次都使用 `known-failures.mjs update`，未新增豁免，剩 110 筆。`setupConfigurationRollback` 和 `webScriptExport` 另有本機缺符號連結權限的案例，先保留兩檔既有項目，等 Windows CI 覆核。
+
 ## 2026-12-30 `8eeb0ae1f4` 後的兩項清單外失敗
 
 [CI](https://github.com/SanHsien/rea/actions/runs/52560050081) 有兩項測試在本機通過、在雲端失敗。`8eeb0ae1f4` 依本機結果把它們移出已知清單，所以變成紅燈。兩項都修根因，沒有加回清單。
