@@ -1,3 +1,4 @@
+import { renameOpenParent } from "../../../tests/fixtures/renameOpenParent.js";
 import { fileIdentity } from "../../../tests/fixtures/evidenceSubject.js";
 import { createHash } from "node:crypto";
 import { open, stat, rename, symlink, writeFile } from "node:fs/promises";
@@ -356,11 +357,12 @@ it.each([false, true])(
   },
 );
 
-it("reports a changed artifact when its parent directory moves during streaming", async () => {
+it("reports a changed artifact when its parent directory moves during streaming", async (context) => {
   const root = await createTestTempDirectory("rea-entropy-moved-");
   const path = join(root, "bytes");
   await writeFile(path, Buffer.alloc(512));
   let moved = false;
+  let blocked = false;
   const service = new ByteEntropyService({
     stat,
     open: async (...args) => {
@@ -369,8 +371,9 @@ it("reports a changed artifact when its parent directory moves during streaming"
       vi.spyOn(file, "read").mockImplementation(async (...readArgs) => {
         const result = await read(...readArgs);
         if (!moved) {
-          moved = true;
-          await rename(root, `${root}-moved`);
+          const change = await renameOpenParent(root, `${root}-moved`);
+          moved = change.kind === "renamed";
+          blocked = !moved;
         }
         return result;
       });
@@ -378,7 +381,12 @@ it("reports a changed artifact when its parent directory moves during streaming"
     },
   });
   try {
-    expect(await service.inspect({ path, block_size: 256 })).toMatchObject({
+    const outcome = await service.inspect({ path, block_size: 256 });
+    if (blocked) {
+      expect(outcome.ok).toBe(true);
+      context.skip("Windows locked the open file's parent directory");
+    }
+    expect(outcome).toMatchObject({
       ok: false,
       error: { _tag: "AnalysisArtifactChangedError" },
     });

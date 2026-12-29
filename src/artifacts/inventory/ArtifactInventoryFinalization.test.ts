@@ -444,6 +444,10 @@ it.each([
                 path + ".replacement",
                 Buffer.alloc(bytes.length, 0x79),
               );
+              // Win32 cannot atomically overwrite an open destination. Move
+              // the admitted name aside without closing its original handle.
+              if (process.platform === "win32")
+                await rename(path, path + ".admitted");
               await rename(path + ".replacement", path);
             } else await truncate(path, 2);
             await (range

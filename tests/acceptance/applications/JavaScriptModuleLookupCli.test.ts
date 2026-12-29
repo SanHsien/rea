@@ -191,16 +191,13 @@ const expectNodeRuntimeControls = (
     },
     { specifier: "./.hidden.js", ok: true, value: "local hidden" },
     { specifier: "./..pkg.js", ok: true, value: "local dot package" },
-    {
-      specifier: "./exact.js/.",
-      ok: false,
-      code: "ERR_UNSUPPORTED_DIR_IMPORT",
-    },
-    {
-      specifier: "./exact.js/child/..",
-      ok: false,
-      code: "ERR_UNSUPPORTED_DIR_IMPORT",
-    },
+    // Win32 strips the trailing separator from a file path. Keep the
+    // static artifact graph checks below independent of this runtime control.
+    ...["./exact.js/.", "./exact.js/child/.."].map((specifier) =>
+      process.platform === "win32"
+        ? { specifier, ok: true, value: 4 }
+        : { specifier, ok: false, code: "ERR_UNSUPPORTED_DIR_IMPORT" },
+    ),
     {
       specifier: ".hidden.js",
       ok: false,

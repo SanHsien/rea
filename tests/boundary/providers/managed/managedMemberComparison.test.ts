@@ -885,7 +885,9 @@ describe("compare-managed-members source failures", () => {
           code: "artifact_changed",
           retryable: true,
         });
-        expect(JSON.stringify(result)).toContain(changed);
+        expect(JSON.stringify(result)).toContain(
+          JSON.stringify(changed).slice(1, -1),
+        );
         if (side === "right")
           expect(result).toMatchObject({
             details: {

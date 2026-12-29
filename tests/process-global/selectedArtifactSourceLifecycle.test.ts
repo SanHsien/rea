@@ -4,6 +4,7 @@ import {
   mkdir,
   open,
   rename,
+  stat,
   writeFile,
   type FileHandle,
 } from "node:fs/promises";
@@ -109,25 +110,38 @@ const openedHandle = (): FileHandle => {
   return handle;
 };
 
-const replaceSelectedDirectory = async (
+const replaceSelectedPath = async (
   fixture: Awaited<ReturnType<typeof machoCarrier>>,
 ) => {
-  await rename(fixture.selected, join(fixture.root, "original"));
-  await mkdir(fixture.selected);
+  if (process.platform === "win32") {
+    // Windows locks the parent directory. Replace the selected file itself
+    // while the borrowed descriptor stays attached to the admitted bytes.
+    await rename(fixture.path, join(fixture.root, "original"));
+  } else {
+    await rename(fixture.selected, join(fixture.root, "original"));
+    await mkdir(fixture.selected);
+  }
   await writeFile(fixture.path, "replacement selected carrier");
 };
 
 const expectDescriptorUnchanged = async (
   handle: FileHandle,
   initial: Stats,
+  root: string,
 ) => {
+  // NTFS updates change time when renaming the original file. Check
+  // against the moved name while comparing byte identity with the prior stat.
+  const expectedChange =
+    process.platform === "win32"
+      ? (await stat(join(root, "original"))).ctimeMs
+      : initial.ctimeMs;
   expect(await handle.stat()).toMatchObject({
     dev: initial.dev,
     ino: initial.ino,
     size: initial.size,
     mode: initial.mode,
     mtimeMs: initial.mtimeMs,
-    ctimeMs: initial.ctimeMs,
+    ctimeMs: expectedChange,
   });
 };
 
@@ -262,8 +276,8 @@ it("rejects a replaced selected pathname without closing the borrowed Mach-O des
       (value) => value.path === "slices/arm64",
     );
     if (entry === undefined) throw new Error("Missing authored ARM64 slice");
-    await replaceSelectedDirectory(fixture);
-    await expectDescriptorUnchanged(handle, initial);
+    await replaceSelectedPath(fixture);
+    await expectDescriptorUnchanged(handle, initial, fixture.root);
     await expect(reader.open(entry)).rejects.toMatchObject({
       reason: "integrity",
     });
@@ -315,8 +329,8 @@ it.each([false, true])(
       await hashCompletion.reached(operation, "selected carrier hash");
       const handle = openedHandle();
       const initial = await handle.stat();
-      await replaceSelectedDirectory(fixture);
-      await expectDescriptorUnchanged(handle, initial);
+      await replaceSelectedPath(fixture);
+      await expectDescriptorUnchanged(handle, initial, fixture.root);
       if (abort)
         controller.abort({ request: "cancel after completed carrier hash" });
       hashCompletion.release();

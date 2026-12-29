@@ -69,7 +69,19 @@ const readFacts = async (
     environment,
     platform: "linux",
     architecture: "x64",
-    desktopBuildFacts: readDesktopBuildFacts,
+    desktopBuildFacts: (input) =>
+      readDesktopBuildFacts({
+        ...input,
+        run: async (command, args, options) => {
+          if (process.platform === "win32" && command === "python3") {
+            // The archive parser is portable. Keep the guest's restricted PATH
+            // separate from the real host interpreter used to run that parser.
+            const { stdout } = await execute("python", args);
+            return commandOutput(stdout);
+          }
+          return input.run(command, args, options);
+        },
+      }),
   });
   try {
     return await host.desktopBuildFacts!(clientIds);
@@ -873,7 +885,9 @@ it("recognizes a gzip runtime archive with a different top folder", async () => 
     JSON.stringify({ version: PRODUCT_IDENTITY.packageVersion }),
   );
   const archive = join(root, "runtime.tar.gz");
-  await execute("tar", ["-czf", archive, "-C", packed, "package"]);
+  await execute("tar", ["-czf", "runtime.tar.gz", "-C", "packed", "package"], {
+    cwd: root,
+  });
   const facts = await readFacts(
     {
       HOME: home,
@@ -885,6 +899,8 @@ it("recognizes a gzip runtime archive with a different top folder", async () => 
   );
   expect(facts.archive).toMatchObject({ path: archive, status: "current" });
 
+  // The additional shebang fallback belongs to the Linux guest.
+  if (process.platform === "win32") return;
   const python = (await execute("which", ["python3"])).stdout.trim();
   const runner = join(bin, "agent-env");
   await writeFile(runner, `#!${python}\nprint('agent-env 0.9.1485')\n`, {

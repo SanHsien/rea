@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,14 +30,41 @@ export const createJadxProtocolFixture = async (
   const jar = join(root, "fixture.jar");
   const javaHome = join(root, "jdk");
   const javaBin = join(javaHome, "bin");
-  const java = join(javaBin, "java");
-  const javaProbeLog = join(root, "java-probes.log");
+  const windows = process.platform === "win32";
+  const java = join(javaBin, windows ? "java.exe" : "java");
+  const javaProbeLog = join(javaBin, "java-probes.log");
   await mkdir(javaBin, { recursive: true });
-  await writeFile(
-    java,
-    `#!/usr/bin/env node\nif (process.argv.slice(2).join(" ") === "--list-modules -XX:-UsePerfData") { require("node:fs").appendFileSync(${JSON.stringify(javaProbeLog)}, "probe\\n"); console.log("java.base@21.0.0\\njdk.compiler@21.0.0"); }\n`,
-  );
-  await chmod(java, 0o755);
+  if (windows) {
+    // Windows requires an executable for JAVA_HOME. The test launches only
+    // this fixed module probe. The protocol itself still runs in the Node fixture.
+    const system =
+      process.env.SystemRoot ?? process.env.SYSTEMROOT ?? process.env.windir;
+    if (!system)
+      throw new Error("Windows SystemRoot is required to build the test probe");
+    const compiler = join(
+      system,
+      "Microsoft.NET",
+      "Framework64",
+      "v4.0.30319",
+      "csc.exe",
+    );
+    await promisify(execFile)(
+      compiler,
+      [
+        "/nologo",
+        "/target:exe",
+        `/out:${java}`,
+        fileURLToPath(new URL("./FakeJavaProbe.cs", import.meta.url)),
+      ],
+      { cwd: javaBin, timeout: 30000, windowsHide: true },
+    );
+  } else {
+    await writeFile(
+      java,
+      `#!/usr/bin/env node\nif (process.argv.slice(2).join(" ") === "--list-modules -XX:-UsePerfData") { require("node:fs").appendFileSync(${JSON.stringify(javaProbeLog)}, "probe\\n"); console.log("java.base@21.0.0\\njdk.compiler@21.0.0"); }\n`,
+    );
+    await chmod(java, 0o755);
+  }
   await writeOrderedZip(apk, ["AndroidManifest.xml", "classes.dex"]);
   await writeJadxJarInventory(jar);
   const launches: {
@@ -86,13 +115,16 @@ export const createJadxProtocolFixture = async (
           options.env?._JAVA_OPTIONS ?? options.hostEnvironment?._JAVA_OPTIONS,
       });
       if (mode === "cleanup-failure" || cleanupFailure !== undefined) {
+        const release =
+          spawned.cleanup ??
+          (() => cleanupOwnedProcessGroup(spawned.ownership));
         // Supervise from launch: a supervisor attached after the child closed
         // never observes that close and waits out the output-close grace.
         const supervisor = new ProviderProcessSupervisor(
           {
             ...spawned,
             ownsProcessLifetime: true,
-            cleanup: () => cleanupOwnedProcessGroup(spawned.ownership),
+            cleanup: release,
           },
           { captureStdout: false, maxDiagnosticBytes: 0 },
         );
@@ -121,7 +153,7 @@ export const createJadxProtocolFixture = async (
                   cleaned: false,
                   reason: "injected ownership verification failure",
                 }
-              : cleanupOwnedProcessGroup(spawned.ownership),
+              : release(),
         };
       }
       return spawned;

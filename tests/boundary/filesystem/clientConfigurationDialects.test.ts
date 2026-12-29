@@ -7,7 +7,15 @@ import {
 } from "../../../src/application/ClientRegistrationIdentity.js";
 import { supportedClientRegistrationProfile } from "../../fixtures/clientRegistrationProfile.js";
 import { chmod, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
-import { delimiter, dirname, join, relative, resolve } from "node:path";
+import {
+  delimiter,
+  dirname,
+  join,
+  posix,
+  relative,
+  resolve,
+  win32,
+} from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse as parseJsonc, type ParseError } from "jsonc-parser";
@@ -715,37 +723,44 @@ describe("platform-aware client config paths", () => {
   );
 
   it("honors Grok Build and Grok Bot configuration roots", () => {
+    const pathApi = process.platform === "win32" ? win32 : posix;
+    const platform = process.platform === "win32" ? "win32" : "linux";
+    const home = process.platform === "win32" ? "C:\\Users\\a" : "/home/a";
+    const grokHome = pathApi.join(home, "custom", "grok");
+    const grokBotHome = pathApi.join(home, "custom", "grokbot");
     expect(
-      supportedClients("/home/a", "linux", {
-        GROK_HOME: "/custom/grok",
-        SAND_DATA_ROOT: "/custom/grokbot",
+      supportedClients(home, platform, {
+        GROK_HOME: grokHome,
+        SAND_DATA_ROOT: grokBotHome,
       }).filter(({ name }) => name === "grok_build" || name === "grok_bot"),
     ).toEqual([
       expect.objectContaining({
         name: "grok_build",
         displayName: "Grok Build",
-        configPath: "/custom/grok/config.toml",
-        markerPath: "/custom/grok",
+        configPath: pathApi.join(grokHome, "config.toml"),
+        markerPath: grokHome,
         format: "grok",
       }),
       expect.objectContaining({
         name: "grok_bot",
         displayName: "Grok Bot",
-        configPath: "/custom/grokbot",
-        markerPath: "/custom/grokbot",
+        configPath: grokBotHome,
+        markerPath: grokBotHome,
         format: "unsupported",
       }),
     ]);
     expect(
-      supportedClients("/home/a", "linux", {
+      supportedClients(home, platform, {
         SAND_DATA_ROOT: "relative/sand",
       }).find(({ name }) => name === "grok_bot")?.configPath,
-    ).toBe("/home/a/.grokbot");
+    ).toBe(pathApi.join(home, ".grokbot"));
     expect(
-      supportedClients("/home/a", "darwin", {}).find(
-        ({ name }) => name === "grok_build",
-      )?.configPath,
-    ).toBe("/home/a/.grok/config.toml");
+      supportedClients(
+        home,
+        process.platform === "win32" ? "win32" : "darwin",
+        {},
+      ).find(({ name }) => name === "grok_build")?.configPath,
+    ).toBe(pathApi.join(home, ".grok", "config.toml"));
   });
 
   it("honors Copilot CLI and Devin platform configuration roots", () => {
@@ -764,18 +779,23 @@ describe("platform-aware client config paths", () => {
 
   it("prefers an existing OpenCode JSONC file and honors explicit harness roots", async () => {
     const home = await createTestTempDirectory("rea-config-overrides-");
-    const opencodeDirectory = join(home, ".config/opencode");
+    const pathApi = process.platform === "win32" ? win32 : posix;
+    const platform = process.platform === "win32" ? "win32" : "linux";
+    const opencodeDirectory = pathApi.join(home, ".config", "opencode");
     await mkdir(opencodeDirectory, { recursive: true });
     await writeFile(join(opencodeDirectory, "opencode.jsonc"), "{}\n");
-    const clients = supportedClients(home, "linux", {});
+    const clients = supportedClients(home, platform, {});
     expect(clients.find(({ name }) => name === "opencode")?.configPath).toBe(
       join(opencodeDirectory, "opencode.jsonc"),
     );
+    const openCodeConfig = pathApi.join(home, "custom", "open-code.jsonc");
+    const claudeConfig = pathApi.join(home, "custom", "claude");
+    const codexConfig = pathApi.join(home, "custom", "codex");
     expect(
-      supportedClients(home, "linux", {
-        OPENCODE_CONFIG: "/custom/open-code.jsonc",
-        CLAUDE_CONFIG_DIR: "/custom/claude",
-        CODEX_HOME: "/custom/codex",
+      supportedClients(home, platform, {
+        OPENCODE_CONFIG: openCodeConfig,
+        CLAUDE_CONFIG_DIR: claudeConfig,
+        CODEX_HOME: codexConfig,
       }).filter(({ name }) =>
         ["opencode", "claude_code", "codex"].includes(name),
       ),
@@ -783,15 +803,15 @@ describe("platform-aware client config paths", () => {
       expect.arrayContaining([
         expect.objectContaining({
           name: "opencode",
-          configPath: "/custom/open-code.jsonc",
+          configPath: openCodeConfig,
         }),
         expect.objectContaining({
           name: "claude_code",
-          configPath: "/custom/claude/.claude.json",
+          configPath: pathApi.join(claudeConfig, ".claude.json"),
         }),
         expect.objectContaining({
           name: "codex",
-          configPath: "/custom/codex/config.toml",
+          configPath: pathApi.join(codexConfig, "config.toml"),
         }),
       ]),
     );
@@ -949,7 +969,12 @@ describe("client launcher traversal semantics", () => {
     },
   );
 
-  it("recognizes prior exact REA releases while rejecting foreign package commands", () => {
+  it("recognizes prior exact REA releases while rejecting foreign package commands", async () => {
+    const packagedRoot = await createTestTempDirectory(
+      "rea-packaged-entrypoint-",
+    );
+    const packagedEntrypoint = join(packagedRoot, "rea.mjs");
+    await writeFile(packagedEntrypoint, "// packaged dispatcher\n");
     const cwdMatchingEntry = resolve("./rea");
     expect(
       classifyClientRegistrationCommand(["./rea", "mcp"], cwdMatchingEntry),
@@ -980,8 +1005,8 @@ describe("client launcher traversal semantics", () => {
     ).toBe("foreign");
     expect(
       classifyClientRegistrationCommand(
-        [process.execPath, "/packaged/rea.mjs", "mcp"],
-        "/packaged/rea.mjs",
+        [process.execPath, packagedEntrypoint, "mcp"],
+        packagedEntrypoint,
       ),
     ).toBe("owned");
     expect(

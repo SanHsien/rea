@@ -1,8 +1,10 @@
 import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { kiroLocation } from "./SupportedClientLocations.js";
 import { createTestTempDirectory } from "../../tests/fixtures/temporaryDirectory.js";
 import { registrationChildEnvironment } from "../../tests/support/cli/registrationEnvironment.js";
 import { createTestProcessRegistry } from "../../tests/support/process/processFixture.js";
@@ -266,7 +268,10 @@ const CATALOG_PROGRAM = `
       await writeFile(join(cwd, '.kilo'), 'blocks candidate directory');
       const blockedCandidate = await observeProject({});
       await writeFile(join(home, '.cline'), 'blocks detection directory');
-      const unknownDetection = await observe();
+       // Windows maps a file used as an ancestor to ENOENT, so use the
+       // platform's real invalid relative override to exercise fail-closed
+       // detection without relying on POSIX errno semantics.
+       const unknownDetection = await observe({ environment: { ...process.env, ...(posix ? {} : { CLINE_MCP_SETTINGS_PATH: 'relative-cline-settings.json' }) } });
       const controller = new AbortController(); controller.abort({ fixture: 'cancel' });
       const cancelled = await observe({ agents: ['amp'], signal: controller.signal });
       console.log(JSON.stringify({ empty, layeredKilo, layeredOpenCode, explicit, detected, project, onlyGlobal, defaultProject, projectAmp, unknown, blockedCandidate, unknownDetection, cancelled, ancestorLayers, selectedLayers, projectReadonly, noRepository, disabled, invalidInline, invalidGit, unterminatedGit, linkedWorktree, bareWorktree, incompleteBareWorktree, missingTarget, cancelledGit, repeatedFile, repeatedDirectory, whitespaceWorktree }));
@@ -406,16 +411,19 @@ it(
           scope: "project",
         },
       ]);
-      for (const refused of [
-        result.onlyGlobal,
-        result.defaultProject,
-        result.projectAmp,
-        result.unknown,
-        ...(result.blockedCandidate === null ? [] : [result.blockedCandidate]),
-        result.unknownDetection,
-      ]) {
-        expect(refused.ok).toBe(false);
-        if (refused.ok) throw new Error("Expected preflight refusal.");
+      const refusedCases = [
+        ["onlyGlobal", result.onlyGlobal],
+        ["defaultProject", result.defaultProject],
+        ["projectAmp", result.projectAmp],
+        ["unknown", result.unknown],
+        ...(result.blockedCandidate === null
+          ? []
+          : [["blockedCandidate", result.blockedCandidate] as const]),
+        ["unknownDetection", result.unknownDetection],
+      ] as const;
+      for (const [name, refused] of refusedCases) {
+        expect(refused.ok, `Expected ${name} to be refused`).toBe(false);
+        if (refused.ok) throw new Error(`Expected ${name} preflight refusal.`);
         expect(refused.error.tag).toBe("ConfigurationError");
       }
       expect(result.cancelled).toMatchObject({
@@ -796,15 +804,36 @@ it.each([
 ])(
   "resolves the Windows Kiro root Kiro reads ($name)",
   ({ env, configPath, markerPath }) => {
-    const [client] = supportedClients(
-      "C:\\Users\\alice",
-      "win32",
-      env,
-      {},
-      "kiro",
-    );
-    expect(client).toMatchObject({ name: "kiro", configPath, markerPath });
-    expect(client?.configPathError).toBeUndefined();
+    const isUncProfile = env.KIRO_HOME?.startsWith("\\\\") === true;
+    const realpath = isUncProfile
+      ? vi
+          .spyOn(realpathSync, "native")
+          .mockImplementation((path) => path.toString())
+      : undefined;
+    try {
+      if (isUncProfile) {
+        // Check the selected root directly. Registry discovery would also
+        // enumerate an agents directory on a fictitious network server.
+        expect(
+          kiroLocation({ home: "C:\\Users\\alice", platform: "win32", env }),
+        ).toMatchObject({
+          ok: true,
+          value: { configPath, markerPath },
+        });
+        return;
+      }
+      const [client] = supportedClients(
+        "C:\\Users\\alice",
+        "win32",
+        env,
+        {},
+        "kiro",
+      );
+      expect(client).toMatchObject({ name: "kiro", configPath, markerPath });
+      expect(client?.configPathError).toBeUndefined();
+    } finally {
+      realpath?.mockRestore();
+    }
   },
 );
 

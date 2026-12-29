@@ -10,6 +10,10 @@ import { historicalSourceGraphSchema } from "../../../src/domain/referenceSource
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
 
+// A hash is a URL delimiter and a legal literal CommonJS filename on Windows.
+const literalName =
+  process.platform === "win32" ? "dep#literal.cjs" : "dep?literal.cjs";
+
 const historicalModuleFixture = async () => {
   const root = await createTestTempDirectory("rea-reference-module-semantics-");
   const files: Record<string, string> = {
@@ -36,11 +40,9 @@ const historicalModuleFixture = async () => {
       'import "./dep%20name.mjs?v=1#first"; import "./dep%20name.mjs?v=2#second"; import "./dep%2520name.mjs"; import "./bad%2Fname.mjs"; import "./bad%.mjs";\n',
     "dep name.mjs": "export const actual = 1;\n",
     "dep%20name.mjs": "export const literalPercent = 2;\n",
-    "literal.cjs":
-      'require.resolve("./dep%20name.mjs"); require.resolve("./dep?literal.cjs");\n',
-    "dep?literal.cjs": 'throw new Error("must never load");\n',
-    "oracle.mjs":
-      'import { fileURLToPath } from "node:url"; import { createRequire } from "node:module"; const require = createRequire(import.meta.url); console.log(JSON.stringify([fileURLToPath(import.meta.resolve("./dep%20name.mjs?v=1#first")), fileURLToPath(import.meta.resolve("./dep%2520name.mjs")), require.resolve("./dep%20name.mjs"), require.resolve("./dep?literal.cjs")]));\n',
+    "literal.cjs": `require.resolve("./dep%20name.mjs"); require.resolve("./${literalName}");\n`,
+    [literalName]: 'throw new Error("must never load");\n',
+    "oracle.mjs": `import { fileURLToPath } from "node:url"; import { createRequire } from "node:module"; const require = createRequire(import.meta.url); console.log(JSON.stringify([fileURLToPath(import.meta.resolve("./dep%20name.mjs?v=1#first")), fileURLToPath(import.meta.resolve("./dep%2520name.mjs")), require.resolve("./dep%20name.mjs"), require.resolve("./${literalName}")]));\n`,
   };
   for (const directory of ["nested", "unknown", "untyped"])
     await mkdir(join(root, directory));
@@ -63,12 +65,9 @@ cliTest(
       { timeout: 5_000 },
     );
     expect(JSON.parse(oracle.stdout)).toEqual(
-      [
-        "dep name.mjs",
-        "dep%20name.mjs",
-        "dep%20name.mjs",
-        "dep?literal.cjs",
-      ].map((path) => join(root, path)),
+      ["dep name.mjs", "dep%20name.mjs", "dep%20name.mjs", literalName].map(
+        (path) => join(root, path),
+      ),
     );
     const result = await cli.run({
       arguments: ["import-reference-source", root, "--json"],
@@ -160,7 +159,7 @@ cliTest(
       edges("literal.cjs")
         .map((edge) => edge.to)
         .sort(),
-    ).toEqual(["dep%20name.mjs", "dep?literal.cjs"]);
+    ).toEqual(["dep%20name.mjs", literalName].sort());
     for (const [path, source] of Object.entries(files))
       expect(graph.entries).toContainEqual(
         expect.objectContaining({

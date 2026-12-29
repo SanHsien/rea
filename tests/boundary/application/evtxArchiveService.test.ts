@@ -23,7 +23,10 @@ it("reports the selected path and cause when it cannot resolve the event log", a
   const resources = createTestArtifactResourceScope();
   for (const [path, code] of [
     [join(root, "missing.evtx"), "ENOENT"],
-    [join(blocker, "child.evtx"), "ENOTDIR"],
+    [
+      join(blocker, "child.evtx"),
+      process.platform === "win32" ? "ENOENT" : "ENOTDIR",
+    ],
   ] as const) {
     const result = await inspectEvtxArchiveEvidence({ path }, resources);
     expect(result.ok).toBe(false);

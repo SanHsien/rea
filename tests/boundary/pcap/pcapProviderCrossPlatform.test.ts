@@ -330,6 +330,9 @@ it.each([0, 7])(
     const launcher: PcapCommandLauncher = async (spawn) => {
       const launched = await spawnOwnedProviderProcess({
         ...spawn,
+        // The test substitutes Node for the .cmd fixture. Its arguments are
+        // ordinary argv entries, not a pre-quoted cmd.exe command line.
+        windowsVerbatimArguments: false,
         command: process.execPath,
         arguments: [
           "-e",
@@ -645,7 +648,7 @@ it.each(["availability", "execution"] as const)(
     });
     const provider = new PcapProvider({
       // A supported host, so availability resolves the selected tools.
-      platform: "linux",
+      platform: isWindows ? "win32" : "linux",
       environment: {
         REA_TSHARK_COMMAND: missing,
         REA_CAPINFOS_COMMAND: capinfosStub,

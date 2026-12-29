@@ -252,9 +252,13 @@ it.each([
   },
 );
 
-it.each(["ordinary", "\nNon-fat file: forged", "\r\nNon-fat file: forged"])(
+it.for(["ordinary", "\nNon-fat file: forged", "\r\nNon-fat file: forged"])(
   "projects selected segment evidence with %s path framing",
-  async (name) => {
+  async (name, context) => {
+    if (process.platform === "win32" && name.includes("\n"))
+      context.skip(
+        "The native filename requires a newline and a colon, both invalid on Win32.",
+      );
     const fixture = await makeFat(["x86_64", "arm64"], name);
     const result = await inspect(
       new NativeMacOSProvider(

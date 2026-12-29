@@ -36,7 +36,10 @@ const registerSelectedPathResolutionTests = (): void => {
             path: ["input_path"],
             reason: "invalid_value",
             message: expect.stringContaining(
-              `Selected input path exceeds the host path or component length limit (ENAMETOOLONG): ${longPath}`,
+              // Win32 reports a 300-character component as a missing path.
+              process.platform === "win32"
+                ? `No file or directory exists at the selected input path (ENOENT): ${longPath}`
+                : `Selected input path exceeds the host path or component length limit (ENAMETOOLONG): ${longPath}`,
             ),
           },
         ],

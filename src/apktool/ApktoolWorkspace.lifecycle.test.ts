@@ -1,6 +1,6 @@
 import { countDecodedFiles } from "./ApktoolDecodedInventory.js";
 import * as fs from "node:fs/promises";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, expect, it, vi } from "vitest";
@@ -354,7 +354,7 @@ it("preserves a directory inspection failure instead of treating its locale tabl
     await fs.writeFile(join(root.path, "known.txt"), "completed");
     await fs.writeFile(join(blocked, "strings.xml"), "<resources/>");
     vi.mocked(fs.opendir).mockImplementation(async (path, options) => {
-      if (String(path) === blocked)
+      if (normalize(String(path)) === blocked)
         throw Object.assign(new Error("authored directory inspection denial"), {
           code: "EACCES",
         });

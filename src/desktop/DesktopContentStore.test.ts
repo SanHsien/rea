@@ -75,7 +75,7 @@ it("shares a failed publication and refunds its reservation once", async () => {
   ]);
   expect(first).toMatchObject({
     status: "rejected",
-    reason: { code: "EISDIR" },
+    reason: { code: process.platform === "win32" ? "EPERM" : "EISDIR" },
   });
   if (first.status !== "rejected" || second.status !== "rejected")
     throw new Error("both callers must observe the publication failure");
@@ -99,7 +99,7 @@ it("DesktopContentStore retains every unpublished file until discard", async () 
   for (const [index, text] of ["first", "second"].entries()) {
     await mkdir(join(content.directory, digests[index]!));
     await expect(content.retainBytes(Buffer.from(text))).rejects.toMatchObject({
-      code: "EISDIR",
+      code: process.platform === "win32" ? "EPERM" : "EISDIR",
     });
   }
   await expect(content.discard()).rejects.toMatchObject({ code: "ENOTEMPTY" });

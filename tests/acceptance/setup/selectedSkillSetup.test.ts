@@ -34,6 +34,7 @@ cliTest.for(["root", "references"] as const)(
     if (kind === "references")
       await cp(join(source, "SKILL.md"), join(selected, "SKILL.md"));
     const link = kind === "root" ? selected : join(selected, "references");
+    const renderedLink = JSON.stringify(link).slice(1, -1);
     const manifest = join(kind === "root" ? managed : selected, "SKILL.md");
     const reference = join(
       kind === "root" ? join(managed, "references") : managed,
@@ -81,7 +82,7 @@ cliTest.for(["root", "references"] as const)(
         code: "skill_install_failed",
         appliedActions: [],
       });
-      expect(result.stdout).toContain(link);
+      expect(result.stdout).toContain(renderedLink);
       expect(result.stdout).toContain("--skill=false");
     }
     const doctor = await run(["doctor", "--client", "claude_code", "--skill"]);
@@ -90,7 +91,7 @@ cliTest.for(["root", "references"] as const)(
       healthy: false,
       identity: { skill: { state: "unmanaged" } },
     });
-    expect(doctor.stdout).toContain(link);
+    expect(doctor.stdout).toContain(renderedLink);
     if (kind === "root") {
       const registration = await run([
         "setup",

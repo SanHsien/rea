@@ -59,7 +59,10 @@ describe("provider process runtime and wait primitives", () => {
       parent: tmpdir(),
       prefix: "rea-provider-test-",
     });
-    expect((await stat(runtime.path)).mode & 0o077).toBe(0);
+    const entry = await stat(runtime.path);
+    expect(entry.isDirectory()).toBe(true);
+    // Windows directory ACLs are not represented by these POSIX mode bits.
+    if (process.platform !== "win32") expect(entry.mode & 0o077).toBe(0);
     await writeFile(join(runtime.path, "owned-scratch"), "fixture");
 
     const first = runtime.close();
@@ -587,9 +590,12 @@ describe("provider process spawning primitives", () => {
         runId,
         leaderPid: spawned.process.pid,
         processGroupId: spawned.process.pid,
-        expectedCommand: process.execPath,
         expectedParentPid: process.pid,
       });
+      // A native Windows Job Object owns the child by handle, not by argv.
+      if (process.platform === "win32")
+        expect(spawned.cleanup).toBeTypeOf("function");
+      else expect(spawned.ownership.expectedCommand).toBe(process.execPath);
       expect(spawned.process.stdout).not.toBeNull();
       expect(spawned.process.stderr).not.toBeNull();
     } finally {

@@ -5,7 +5,10 @@ import { isAbsolute, sep } from "node:path";
 
 import { absoluteCallerPath } from "../filesystem/callerPath.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
-import { posixPathCandidates } from "./executableSearch.js";
+import {
+  posixPathCandidates,
+  windowsPathCandidates,
+} from "./executableSearch.js";
 import { fileDeadline } from "./FileDeadline.js";
 import { reportedSystemCode } from "../kernel/reportedSystemCode.js";
 
@@ -155,6 +158,7 @@ export const lookupExecutable = async (
       searchPath,
       readCwd,
       located,
+      platform,
     )) {
       if (candidate === undefined)
         return { status: "no-working-directory", cause: unnamed.cause };
@@ -223,6 +227,7 @@ function* searchCandidates(
   searchPath: string | undefined,
   readCwd: () => string,
   located: (path: string) => string,
+  platform: NodeJS.Platform,
 ): Generator<
   | {
       readonly candidate: string;
@@ -241,6 +246,19 @@ function* searchCandidates(
     } catch (cause) {
       yield { candidate: undefined, entry: command, unnamed: { cause } };
     }
+    return;
+  }
+  if (platform === "win32" && HOST_PLATFORM.platform === "win32") {
+    // Keep drive colons intact. Search only entries supplied by the caller,
+    // never a default working directory or a shell/batch launcher.
+    const candidates = windowsPathCandidates(
+      command,
+      { PATH: searchPath ?? "" },
+      { cwd: readCwd() },
+    );
+    if (candidates.ok)
+      for (const { path } of candidates.value)
+        yield { candidate: path, entry: path };
     return;
   }
   // Match Node's Unix default search path when PATH is absent.

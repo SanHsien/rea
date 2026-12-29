@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { expect } from "vitest";
 
 import { cliTest } from "../../support/cli/cliFixture.js";
@@ -10,7 +11,7 @@ cliTest.for([
   "Wireshark refuses and identifies the caller's relative $setting selection",
   async ({ setting, value }, { cli }) => {
     const environment = {
-      REA_TSHARK_COMMAND: "/nonexistent/rea-test-tshark",
+      REA_TSHARK_COMMAND: resolve("/nonexistent/rea-test-tshark"),
       [setting]: value,
     };
     const result = await cli.run({

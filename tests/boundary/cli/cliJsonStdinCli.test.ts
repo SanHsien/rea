@@ -80,7 +80,9 @@ cliTest.for([false, true])(
     expect(await waitForExit(child, 10_000), stderr).toBe(true);
     await closed;
     if (writeFailure !== undefined)
-      expect(writeFailure).toMatchObject({ code: "EPIPE" });
+      expect(writeFailure).toMatchObject({
+        code: process.platform === "win32" ? "EOF" : "EPIPE",
+      });
     const result = {
       exitCode: child.exitCode,
       stderr,

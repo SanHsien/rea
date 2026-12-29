@@ -33,6 +33,19 @@ cliTest(
         "--json",
       ],
     });
+    if (process.platform === "win32" && extracted.exitCode !== 0) {
+      // A case-insensitive destination must refuse the collision. Case-sensitive
+      // Windows directories still run the complete per-file checks below.
+      expect(extracted.exitCode).toBe(1);
+      expect(extracted.json).toMatchObject({
+        code: "artifact_operation_failed",
+        details: { reason: "path", operation: "extract_artifact" },
+        message: expect.stringMatching(
+          /cannot store both res\/-[Aa]0\.xml and res\/-[aA]0\.xml; inventory retains both logical names/u,
+        ),
+      });
+      return;
+    }
     expect(extracted.exitCode, extracted.stdout + extracted.stderr).toBe(0);
     const extraction = artifactExtractionResultSchema.parse(
       parseEvidence(extracted.json).normalized_result,

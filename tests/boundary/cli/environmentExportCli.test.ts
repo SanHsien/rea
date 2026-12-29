@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import {
   mkdir,
   readdir,
@@ -38,7 +39,7 @@ cliTest(
     const result = await cli.run({
       arguments: environmentExportArguments(files, directory),
       environment: {
-        NODE_OPTIONS: `--import=${preload} --max-old-space-size=768`,
+        NODE_OPTIONS: `--import=${pathToFileURL(preload).href} --max-old-space-size=768`,
         NODE_DISABLE_COMPILE_CACHE: "1",
       },
     });
@@ -289,7 +290,7 @@ cliTest.skipIf(process.platform === "win32")(
     const result = await cli.run({
       arguments: environmentExportArguments(files, directory),
       environment: {
-        NODE_OPTIONS: `--import=${preload} --max-old-space-size=768`,
+        NODE_OPTIONS: `--import=${pathToFileURL(preload).href} --max-old-space-size=768`,
         NODE_DISABLE_COMPILE_CACHE: "1",
       },
     });

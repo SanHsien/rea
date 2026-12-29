@@ -41,8 +41,12 @@ it("keeps Frida binding acquisition lazy and one owner's shutdown local", async 
 it("gives Cutter compositions independent descriptor ownership without startup writes", async () => {
   const directory = await createTestTempDirectory("rea-cutter-factory-");
   const environment = { REA_CUTTER_BRIDGE_DIR: directory };
-  const first = createCutterBridgeService(environment, { platform: "linux" });
-  const second = createCutterBridgeService(environment, { platform: "linux" });
+  const first = createCutterBridgeService(environment, {
+    platform: process.platform,
+  });
+  const second = createCutterBridgeService(environment, {
+    platform: process.platform,
+  });
   try {
     expect(await readdir(directory)).toEqual([]);
     await first.close();
@@ -53,7 +57,11 @@ it("gives Cutter compositions independent descriptor ownership without startup w
       ok: true,
       value: {
         bridge_directory: directory,
-        discovery_status: "no_live_bridge_found",
+        // An ordinary Windows temp folder does not prove a private bridge ACL.
+        discovery_status:
+          process.platform === "win32"
+            ? "bridge_directory_insecure"
+            : "no_live_bridge_found",
         sessions: [],
       },
     });

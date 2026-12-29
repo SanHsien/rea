@@ -1,4 +1,5 @@
 import { HOST_PLATFORM } from "../../../src/platform/HostPlatform.js";
+import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { beforeAll, expect, it } from "vitest";
@@ -90,7 +91,7 @@ it("reads a refused launch with the operating system's code", async () => {
   const outcome = await outcomeOf(
     {
       ...node(""),
-      command: `/nonexistent-${randomUUID()}/tool`,
+      command: resolve(`/nonexistent-${randomUUID()}/tool`),
       arguments: [],
     },
     { timeoutMs: 10_000, diagnosticBytes: 1024 },

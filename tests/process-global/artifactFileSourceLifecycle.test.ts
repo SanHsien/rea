@@ -235,6 +235,8 @@ it.each(carriers)(
       const replacement = join(dirname(path), "replacement.bin");
       const replacementBytes = carrier.bytes("replacement source\n");
       await writeFile(replacement, replacementBytes);
+      // Windows can rename the open file to an unused name, but cannot overwrite it.
+      if (process.platform === "win32") await rename(path, path + ".admitted");
       await rename(replacement, path);
       reader = carrier.reader(path, {
         handle,

@@ -1,4 +1,5 @@
-import { mkdir, rename, symlink, writeFile } from "node:fs/promises";
+import { renameOpenParent } from "../../fixtures/renameOpenParent.js";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
@@ -9,9 +10,9 @@ import { desktopApplicationSchema } from "../../../src/domain/desktopApplication
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { DirectoryArtifactReader } from "../../../src/resources/index.js";
 
-it.each(["before-open", "during-inspection", "during-stream"] as const)(
+it.for(["before-open", "during-inspection", "during-stream"] as const)(
   "rejects replacement of the admitted physical root %s even when file identity survives",
-  async (stage) => {
+  async (stage, context) => {
     const root = await createTestTempDirectory("rea-directory-root-identity-");
     const original = join(root, "original");
     await mkdir(original);
@@ -21,9 +22,14 @@ it.each(["before-open", "during-inspection", "during-stream"] as const)(
     for await (const entry of reader.entries()) entries.push(entry);
     const entry = entries[0];
     if (entry === undefined) throw new Error("Expected sample file");
+    let blocked = false;
     const replaceRoot = async () => {
       const moved = join(root, "moved");
-      await rename(original, moved);
+      const swap = await renameOpenParent(original, moved);
+      if (swap.kind === "blocked") {
+        blocked = true;
+        return;
+      }
       await symlink(
         moved,
         original,
@@ -33,20 +39,36 @@ it.each(["before-open", "during-inspection", "during-stream"] as const)(
     try {
       if (stage === "before-open") {
         await replaceRoot();
+        expect(blocked).toBe(false);
         await expect(reader.open(entry)).rejects.toMatchObject({
           reason: "integrity",
         });
       } else if (stage === "during-inspection") {
-        await expect(
-          reader.inspectFile(entry, async (file) => {
-            const bytes = await file.readFile();
-            await replaceRoot();
-            return bytes;
-          }),
-        ).rejects.toMatchObject({ reason: "integrity" });
+        const inspected = reader.inspectFile(entry, async (file) => {
+          const bytes = await file.readFile();
+          await replaceRoot();
+          return bytes;
+        });
+        const failure = await inspected.then(
+          () => undefined,
+          (cause: unknown) => cause,
+        );
+        if (blocked) {
+          expect(failure).toBeUndefined();
+          context.skip(
+            "Windows denied the parent rename during an open inspection",
+          );
+        }
+        expect(failure).toMatchObject({ reason: "integrity" });
       } else {
         const stream = await reader.open(entry);
         await replaceRoot();
+        if (blocked) {
+          for await (const _chunk of stream) {
+            /* close the unchanged source */
+          }
+          context.skip("Windows denied the parent rename during streaming");
+        }
         await expect(
           (async () => {
             for await (const _chunk of stream) {
@@ -61,7 +83,8 @@ it.each(["before-open", "during-inspection", "during-stream"] as const)(
   },
 );
 
-it("discards unverified desktop byte facts when the admitted root changes during inspection", async () => {
+it("discards unverified desktop byte facts when the admitted root changes during inspection", async (context) => {
+  let blocked = false;
   const root = await createTestTempDirectory("rea-desktop-root-identity-");
   const original = join(root, "original");
   const moved = join(root, "moved");
@@ -107,7 +130,11 @@ it("discards unverified desktop byte facts when the admitted root changes during
           entry,
           async (file) => {
             const value = await read(file);
-            await rename(original, moved);
+            const swap = await renameOpenParent(original, moved);
+            if (swap.kind === "blocked") {
+              blocked = true;
+              return value;
+            }
             await symlink(
               moved,
               original,
@@ -122,6 +149,10 @@ it("discards unverified desktop byte facts when the admitted root changes during
   );
   try {
     const result = await service.inspect({ path: original });
+    if (blocked) {
+      expect(result.ok).toBe(true);
+      context.skip("Windows denied the parent rename during inspection");
+    }
     if (result.ok) throw new Error("Expected root identity failure");
     const report = desktopApplicationSchema.parse(
       parseEvidence(result.error.partialObservation).normalized_result,

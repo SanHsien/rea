@@ -876,28 +876,48 @@ describe("Godot PCK resource path normalization", () => {
   );
 
   it("extracts normalized resource paths, including a literal ellipsis filename", async () => {
-    const inputPath = await writePck(pack(4, variedMembers));
+    // Win32 refuses a component made only of dots. Verify this refusal
+    // separately, then exercise every other member on the native filesystem.
+    const included = variedMembers
+      .map((member, index) => ({ member, expected: expectedPaths[index]! }))
+      .filter(
+        ({ expected }) => process.platform !== "win32" || expected !== "...",
+      );
+    const inputPath = await writePck(
+      pack(
+        4,
+        included.map(({ member }) => member),
+      ),
+    );
     const outputRoot = join(
       await createTestTempDirectory("rea-godot-normalized-"),
       "extracted",
     );
     const resourceScope = new ArtifactResourceScope();
     try {
-      const extracted = await extractArtifact({
-        inputPath,
-        inputFormat: "godot-pck",
-        outputRoot,
-        environment: {},
-        integrityPolicy: "fail",
-        resourceScope,
-      });
+      const extract = (inputPath: string, outputRoot: string) =>
+        extractArtifact({
+          inputPath,
+          inputFormat: "godot-pck",
+          outputRoot,
+          environment: {},
+          integrityPolicy: "fail",
+          resourceScope,
+        });
+      const extracted = await extract(inputPath, outputRoot);
       expect(
         extracted.artifacts.map((entry) => entry.relative_path).sort(),
-      ).toEqual([...expectedPaths].sort());
-      for (let i = 0; i < variedMembers.length; i++)
-        expect(
-          await readFile(join(outputRoot, expectedPaths[i]!), "utf8"),
-        ).toBe(variedMembers[i]!.data);
+      ).toEqual(included.map(({ expected }) => expected).sort());
+      for (const { member, expected } of included)
+        expect(await readFile(join(outputRoot, expected), "utf8")).toBe(
+          member.data,
+        );
+      if (process.platform === "win32") {
+        const mixed = await writePck(pack(4, variedMembers));
+        await expect(extract(mixed, outputRoot + "-dots")).rejects.toThrow(
+          'Destination filesystem cannot represent "..."',
+        );
+      }
     } finally {
       await resourceScope.close();
     }

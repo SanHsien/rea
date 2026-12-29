@@ -89,7 +89,7 @@ const readVibeStatus = async (
 describe("Mistral Vibe CLI configuration boundary", () => {
   it("resolves ~/.vibe/config.toml by default, honors VIBE_HOME, and refuses relative overrides", async () => {
     const home = await createTestTempDirectory("rea-vibe-paths-");
-    const defaultClient = vibeClientFor(home, {}, "darwin");
+    const defaultClient = vibeClientFor(home, {}, process.platform);
     expect(defaultClient.configPath).toBe(join(home, ".vibe", "config.toml"));
     expect(defaultClient.markerPath).toBe(join(home, ".vibe"));
 
@@ -97,7 +97,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     const customClient = vibeClientFor(
       home,
       { VIBE_HOME: customHome },
-      "darwin",
+      process.platform,
     );
     expect(customClient.configPath).toBe(join(customHome, "config.toml"));
     expect(customClient.markerPath).toBe(customHome);
@@ -105,7 +105,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     const tildeClient = vibeClientFor(
       home,
       { VIBE_HOME: "~/profiles/vibe" },
-      "darwin",
+      process.platform,
     );
     expect(tildeClient.configPath).toBe(
       join(home, "profiles", "vibe", "config.toml"),
@@ -114,7 +114,7 @@ describe("Mistral Vibe CLI configuration boundary", () => {
     const relativeClient = vibeClientFor(
       home,
       { VIBE_HOME: "relative/vibe" },
-      "darwin",
+      process.platform,
     );
     expect(relativeClient.configPathError).toContain("VIBE_HOME");
     expect(relativeClient.configPathError).toContain("relative");

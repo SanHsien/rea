@@ -134,7 +134,9 @@ for (const field of [
         ],
       },
     });
-    expect(JSON.stringify(result.json)).toContain(missing);
+    expect(JSON.stringify(result.json)).toContain(
+      JSON.stringify(missing).slice(1, -1),
+    );
   });
 }
 

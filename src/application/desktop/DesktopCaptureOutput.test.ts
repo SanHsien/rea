@@ -64,7 +64,7 @@ describe("CaptureFile", () => {
     await mkdir(join(output, "capture.json", "occupied"), { recursive: true });
 
     await expect(captureFile.publish(evidence)).rejects.toMatchObject({
-      code: "EISDIR",
+      code: process.platform === "win32" ? "EPERM" : "EISDIR",
     });
     expect((await readdir(output)).sort()).toEqual([
       "capture.json",

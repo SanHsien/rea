@@ -243,7 +243,26 @@ cliTest.for(["CLI", "stdio MCP"] as const)(
         { cwd: root, timeout: 5_000 },
       );
       expect(JSON.parse(native.stdout)).toEqual(
-        requests.map(({ value, error }) => ({ value, error })),
+        requests.map(({ specifier, value, error }) => {
+          // Node on Windows strips a file's terminal directory separator.
+          // REA's artifact paths still have portable directory semantics.
+          if (
+            process.platform === "win32" &&
+            (directoryFormSpecifiers.includes(specifier) ||
+              specifier === "legacy/feature.js/%2e")
+          ) {
+            if (specifier === "legacy/missing/.")
+              return { value: null, error: "ERR_MODULE_NOT_FOUND" };
+            return {
+              value:
+                specifier === "legacy/with%20space.js/."
+                  ? "legacy spaced feature"
+                  : "legacy feature",
+              error: null,
+            };
+          }
+          return { value, error };
+        }),
       );
     }
 

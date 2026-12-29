@@ -1,4 +1,4 @@
-import { posix } from "node:path";
+import { posix, win32 } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -225,7 +225,8 @@ describe("selected skill admission", () => {
 
 describe("skill plan destinations", () => {
   it("plans a Claude-only skill in its personal location", async () => {
-    const host = new FakeSetupHost();
+    const host = new FakeSetupHost(process.platform);
+    const pathApi = process.platform === "win32" ? win32 : posix;
     host.clients = [setupClientAt("claude_code", "/claude.json")];
 
     const result = await runSetup(
@@ -238,7 +239,7 @@ describe("skill plan destinations", () => {
         .filter(({ kind }) => kind === "install_skill")
         .map(({ target }) => target),
     ).toEqual([
-      posix.join(
+      pathApi.join(
         "/fixture/home",
         ".claude",
         "skills",
@@ -284,7 +285,8 @@ describe("skill plan destinations", () => {
   });
 
   it("plans both shared and personal skill roots for mixed clients", async () => {
-    const host = new FakeSetupHost();
+    const host = new FakeSetupHost(process.platform);
+    const pathApi = process.platform === "win32" ? win32 : posix;
     host.clients = [
       setupClientAt("claude_code", "/claude.json"),
       {
@@ -305,13 +307,13 @@ describe("skill plan destinations", () => {
         .filter(({ kind }) => kind === "install_skill")
         .map(({ target }) => target),
     ).toEqual([
-      posix.join(
+      pathApi.join(
         "/fixture/home",
         ".agents",
         "skills",
         "reverse-engineer-anything",
       ),
-      posix.join(
+      pathApi.join(
         "/fixture/home",
         ".claude",
         "skills",

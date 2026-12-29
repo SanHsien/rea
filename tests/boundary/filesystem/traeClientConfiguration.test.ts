@@ -1,4 +1,4 @@
-import { join, win32 } from "node:path";
+import { join, posix, win32 } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,13 +20,13 @@ const traePath = (
 describe("Trae configuration paths", () => {
   it("resolves the VS Code-style user directory per platform", () => {
     expect(traePath("/home/a", "linux", {})?.configPath).toBe(
-      join("/home/a", ".config", "Trae", "User", "mcp.json"),
+      posix.join("/home/a", ".config", "Trae", "User", "mcp.json"),
     );
     expect(
       traePath("/home/a", "linux", { XDG_CONFIG_HOME: "/xdg" })?.configPath,
-    ).toBe(join("/xdg", "Trae", "User", "mcp.json"));
+    ).toBe(posix.join("/xdg", "Trae", "User", "mcp.json"));
     expect(traePath("/Users/a", "darwin")?.configPath).toBe(
-      join(
+      posix.join(
         "/Users/a",
         "Library",
         "Application Support",

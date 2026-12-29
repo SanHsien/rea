@@ -262,7 +262,9 @@ it.runIf(process.platform === "darwin")(
 );
 
 it("keeps universal slice inventory unknown without the macOS slice reader", async () => {
-  const { coverage, occurrences } = await universalInspection("linux");
+  const { coverage, occurrences } = await universalInspection(
+    process.platform === "win32" ? "win32" : "linux",
+  );
   expect(coverage).toEqual({ scope: "container-entries", status: "unknown" });
   expect(occurrences).toEqual([["file", null]]);
 });

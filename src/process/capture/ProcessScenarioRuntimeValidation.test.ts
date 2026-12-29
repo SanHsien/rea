@@ -73,7 +73,7 @@ it("resolves a Windows executable through the canonical PATH spelling", async ()
   const scenario = processScenarioSchema.parse({
     executable: "tool.exe",
     working_directory: root,
-    environment: { Path: selected },
+    environment: { Path: [join(root, "missing"), selected].join(delimiter) },
   });
   const candidate = join(selected, "tool.exe");
   const resolved = await resolveProcessScenarioRuntimePaths(

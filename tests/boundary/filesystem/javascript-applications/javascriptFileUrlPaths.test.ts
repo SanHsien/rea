@@ -16,7 +16,10 @@ const urlCases = [
   ["./preload%20name.cjs", "preload name.cjs", "main.mjs"],
   ["./preload%252Fname.cjs", "preload%2Fname.cjs", "main.mjs"],
   ["./pr%C3%A9load.cjs", "préload.cjs", "main.mjs"],
-  ["./preload%3F%23.cjs", "preload?#.cjs", "main.mjs"],
+  // NTFS permits a literal hash but not a question mark.
+  process.platform === "win32"
+    ? (["./preload%23.cjs", "preload#.cjs", "main.mjs"] as const)
+    : (["./preload%3F%23.cjs", "preload?#.cjs", "main.mjs"] as const),
   ["./preload.cjs?cache=1#v2", "preload.cjs", "main.mjs"],
   ["../preload.cjs?cache=1", "preload.cjs", "src/main.mjs"],
   ["./sub/../preload.cjs", "preload.cjs", "main.mjs"],

@@ -118,15 +118,16 @@ it.each([false, true])(
     let engineCleanupFails = mixed;
     let engineCleanupAttempts = 0;
     let fixture: Awaited<ReturnType<typeof mappingCloseFailure>> | undefined;
-    // Only control the provider's idle clock; restore real timers before polling
-    // the actual subprocess, filesystem and retained cleanup lease completion.
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // The Windows Job Object and SDK poll on real timers. Observe only the
+    // idle callback scheduled by this operation and fire it deterministically.
+    const timers = vi.spyOn(globalThis, "setTimeout");
     try {
       fixture = await mappingCloseFailure(() => {
         engineCleanupAttempts++;
         return engineCleanupFails;
       });
       const { apk, provider, target, mapping, launches } = fixture;
+      timers.mockClear();
       const failed = await provider.execute(target, {
         operation: "inspect_android_class",
         input: {
@@ -143,8 +144,16 @@ it.each([false, true])(
         throw new Error("Missing retained mapping owner");
       expect(owner.handle.fd).toBeGreaterThanOrEqual(0);
       fixture.allowClose();
-      vi.advanceTimersByTime(60_000);
-      vi.useRealTimers();
+      const idle = timers.mock.calls.findLastIndex(
+        ([, delay]) => delay === 60_000,
+      );
+      const callback = timers.mock.calls[idle]?.[0];
+      const handle = timers.mock.results[idle];
+      if (typeof callback !== "function" || handle?.type !== "return")
+        throw new Error("Missing mapping idle cleanup timer");
+      clearTimeout(handle.value);
+      timers.mockRestore();
+      callback();
       await expect
         .poll(() => ({
           fd: owner.handle.fd,
@@ -164,7 +173,7 @@ it.each([false, true])(
         await expectProviderLaunchCleanup(launches);
       }
     } finally {
-      vi.useRealTimers();
+      timers.mockRestore();
       engineCleanupFails = false;
       if (fixture !== undefined) {
         fixture.allowClose();

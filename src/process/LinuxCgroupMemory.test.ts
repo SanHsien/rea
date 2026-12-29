@@ -50,8 +50,31 @@ it("retains a failed kernel file close for the caller to retry", async () => {
 const events = (oomKill: number) =>
   `low 0\nhigh 0\nmax 772\noom 3\noom_kill ${String(oomKill)}\noom_group_kill 0\n`;
 
-const mountInfoRow = (root: string, mountPoint: string, type = "cgroup2") =>
-  `35 24 0:30 ${root} ${mountPoint} rw,nosuid,nodev,noexec,relatime shared:9 - ${type} cgroup2 rw,nsdelegate`;
+// A Linux mountinfo record needs a POSIX mount point even when the
+// backing files live on another Windows drive. Translate only fixture opens.
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return {
+    ...fs,
+    open: (
+      path: Parameters<typeof fs.open>[0],
+      ...args: [flags?: string | number, mode?: number]
+    ) => {
+      const native =
+        process.platform === "win32" &&
+        typeof path === "string" &&
+        /^\/[A-Za-z]:\//u.test(path)
+          ? path.slice(1)
+          : path;
+      return fs.open(native, ...args);
+    },
+  };
+});
+const mountInfoRow = (root: string, mountPoint: string, type = "cgroup2") => {
+  if (process.platform === "win32" && /^[A-Za-z]:\\/u.test(mountPoint))
+    mountPoint = "/" + mountPoint.replaceAll(/\\(?!040)/gu, "/");
+  return `35 24 0:30 ${root} ${mountPoint} rw,nosuid,nodev,noexec,relatime shared:9 - ${type} cgroup2 rw,nsdelegate`;
+};
 
 /** A cgroup2 mount whose root is `/jobs`, holding this process's group `/jobs/rea`. */
 const cgroupTree = async (

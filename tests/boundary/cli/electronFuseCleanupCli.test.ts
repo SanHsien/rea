@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { fileIdentity } from "../../fixtures/evidenceSubject.js";
 import { jsonObjectSchema } from "../../../src/domain/jsonValue.js";
 import { readFile, writeFile } from "node:fs/promises";
@@ -29,7 +30,8 @@ cliTest.for([
       process.execPath,
       [
         "--import",
-        resolve("tests/fixtures/electron/fuseCleanupPreload.mjs"),
+        pathToFileURL(resolve("tests/fixtures/electron/fuseCleanupPreload.mjs"))
+          .href,
         resolve("scripts/rea.mjs"),
         "inspect-electron-fuses",
         path,

@@ -254,7 +254,9 @@ it.each([
 ] as const)(
   "finishes the registered WASM command through final close: %s",
   async (scenario) => {
-    const value = wasmArtifactFixture();
+    const value = wasmArtifactFixture(
+      join(process.cwd(), "artifacts", "module.wasm"),
+    );
     const primary = new AnalysisOutputError(
       "inspect_wasm_artifact",
       "primary reply failure",

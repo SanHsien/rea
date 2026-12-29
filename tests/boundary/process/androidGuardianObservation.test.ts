@@ -13,7 +13,8 @@ vi.mock("node:fs/promises", async (original) => {
   return {
     ...fs,
     stat: async (...args: Parameters<typeof fs.stat>) => {
-      if (!String(args[0]).startsWith("/rea-inert/")) return fs.stat(...args);
+      if (!String(args[0]).replaceAll("\\", "/").startsWith("/rea-inert/"))
+        return fs.stat(...args);
       if (String(args[0]).endsWith("synthetic.txt")) return {};
       throw observation.failure;
     },

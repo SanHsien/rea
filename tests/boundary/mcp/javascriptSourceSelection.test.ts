@@ -52,11 +52,18 @@ const createSelectionClient = () => {
 it("resolves ESM whitespace specifiers through the public application tool", async () => {
   const root = await createTestTempDirectory("rea-esm-whitespace-mcp-");
   const rawSpecifier = "./feature\tname.js";
-  const encodedSpecifier = "./feature%09name.js";
+  // A literal tab is not a Windows filename character. Keep the raw tab
+  // normalization and exercise encoded whitespace with an admitted name.
+  const encodedSpecifier =
+    process.platform === "win32"
+      ? "./feature%20name.js"
+      : "./feature%09name.js";
+  const whitespaceName =
+    process.platform === "win32" ? "feature name.js" : "feature\tname.js";
   await writeFixtureFiles(root, {
     "main.mjs": `import ${JSON.stringify(rawSpecifier)};\nimport ${JSON.stringify(encodedSpecifier)};\n`,
     "featurename.js": "export const plain = 1;\n",
-    "feature\tname.js": "export const value = 1;\n",
+    [whitespaceName]: "export const value = 1;\n",
   });
   const { client, transport } = createSelectionClient();
   try {
@@ -80,7 +87,7 @@ it("resolves ESM whitespace specifiers through the public application tool", asy
         expect.objectContaining({
           properties: expect.objectContaining({
             specifier: encodedSpecifier,
-            resolved_path: "feature\tname.js",
+            resolved_path: whitespaceName,
           }),
         }),
       ]),

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { mkdir, symlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix, win32 } from "node:path";
 
 import { createTestTempDirectory } from "../../tests/fixtures/temporaryDirectory.js";
 import {
@@ -463,10 +463,11 @@ it("offers shared skill intent when the detected personal copy is current", asyn
     },
   );
   expect(result.status).toBe("ready");
+  const pathApi = host.platform === "win32" ? win32 : posix;
   expect(result.plannedActions).toEqual([
     expect.objectContaining({
       id: "install_skill",
-      target: join(
+      target: pathApi.join(
         host.homeDirectory,
         ".agents",
         "skills",

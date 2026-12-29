@@ -107,11 +107,18 @@ cliTest(
   async ({ cli }) => {
     const root = await createTestTempDirectory("rea-esm-whitespace-path-");
     const rawSpecifier = "./feature\tname.js";
-    const encodedSpecifier = "./feature%09name.js";
+    // A literal tab is not a Windows filename character. Keep the raw tab
+    // normalization and exercise encoded whitespace with an admitted name.
+    const encodedSpecifier =
+      process.platform === "win32"
+        ? "./feature%20name.js"
+        : "./feature%09name.js";
+    const whitespaceName =
+      process.platform === "win32" ? "feature name.js" : "feature\tname.js";
     await writeFixtureFiles(root, {
       "main.mjs": `import ${JSON.stringify(rawSpecifier)};\nimport ${JSON.stringify(encodedSpecifier)};\n`,
       "featurename.js": "export const plain = 1;\n",
-      "feature\tname.js": "export const value = 1;\n",
+      [whitespaceName]: "export const value = 1;\n",
     });
     const output = await cli.run({
       arguments: ["analyze-javascript-application", root, "--json"],
@@ -135,12 +142,12 @@ cliTest(
       findGraphEdge(
         result.graph,
         findSourceModule(result.graph, "main.mjs"),
-        findSourceModule(result.graph, "feature\tname.js"),
+        findSourceModule(result.graph, whitespaceName),
         "imports",
       )?.properties,
     ).toMatchObject({
       specifier: encodedSpecifier,
-      resolved_path: "feature\tname.js",
+      resolved_path: whitespaceName,
     });
   },
 );
