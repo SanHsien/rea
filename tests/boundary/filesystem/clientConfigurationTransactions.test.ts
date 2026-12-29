@@ -63,7 +63,7 @@ it
     await symlink(parentTraversal ? join(first, "child") : first, alias);
     const requestedPath = `${alias}/${parentTraversal ? "../" : ""}config.json`;
     const selected = join(first, "config.json");
-    const state = await lstat(selected);
+    const state = await lstat(selected, { bigint: true });
     await rm(alias);
     await symlink(parentTraversal ? join(second, "child") : second, alias);
     const publication = await ClientConfigurationPublication.write(
