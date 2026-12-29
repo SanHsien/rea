@@ -86,3 +86,6 @@ test-outcome*.json
 .impeccable/
 PRODUCT.md
 DESIGN.md
+
+# Reports written by the maintenance tools; rerun the tool to get a fresh one.
+/dependency-freshness-report.md
