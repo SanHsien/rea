@@ -90,6 +90,10 @@ describe("skill publication ownership", () => {
                 if (change === "replacement") {
                   const replacement = `${manifest}.user`;
                   await writeFile(replacement, userBytes);
+                  // Windows cannot overwrite an open destination. Move the
+                  // original aside while its handle is still held.
+                  if (process.platform === "win32")
+                    await rename(manifest, manifest + ".prior");
                   await rename(replacement, manifest);
                 } else if (change === "mode") await chmod(manifest, 0o600);
                 else await writeFile(manifest, userBytes);

@@ -7,6 +7,8 @@
 
 ## 現況
 
+2026-12-29 原列 11 處檔案識別碼已逐項核對。Windows 適用的 8 處均保留完整精度，包含本次補齊的 `ClientConfigurationPublication`、`SkillFilePublication` 與 `FilesystemSnapshot`。`LinuxHopperPublisher`、`GdbSessionManager`、`RizinDebugSessionManager` 的 Linux 路徑不在本 fork 的維護範圍。
+
 `morluto/rea` 的 fork，僅維護 Windows（以 agent 做逆向工程的 CLI／MCP 工具）。2026-12-26 以 release 為單位淨樹同步到上游 `rea-agents-7.2.0`（前一次 2026-11-23 為 6.10.1），水位 PR #20474、issue #20422（`tools/upstream_baseline.json`、[`docs/DECISIONS.md`](docs/DECISIONS.md)）；發佈鏈都加了 `github.repository == 'morluto/rea'` 守衛，fork 不發版。
 2026-11-02 查：code scanning open 0 筆。原有 90 筆已依現行原始碼逐筆判讀並用單筆 API dismiss（測試用途 76、誤報 9、接受風險 5），每筆理由、發佈 job 守衛鏈與重新評估條件見 [`docs/DECISIONS.md`](docs/DECISIONS.md)「2026-11-02：剩餘 90 筆 CodeQL 告警逐筆判讀」。這是告警判讀結果，不是重新掃描或動態漏洞驗證。2026-11-08：`npm audit` 8 筆 moderate（`glob`／`minimatch`）已用範圍限定的 `overrides` 修補，現為 0 筆，裁決與驗證見 [`docs/DECISIONS.md`](docs/DECISIONS.md)「2026-11-08」。2026-10-31 的其餘快照：open PR 0、Dependabot open alert 0；CI、CodeQL、Mutation sweep、Upstream check 最近一次 success，Release 為 skipped（fork 守衛）；issues 已停用，open issue 數「未查到」。查法：`gh api "repos/SanHsien/rea/code-scanning/alerts?state=open&per_page=100" --paginate`、`gh run list -R SanHsien/rea -b main`。
 
@@ -14,7 +16,7 @@
 
 - 偶發失敗：`lldbCallTracerFailures.test.ts` 的「retains journal readback cleanup and sibling facts (read fails: false, root fails: false)」在 CI 出現過，重跑就過。再出現時先查清理順序，不要直接加進已知失敗清單。
 
-- 縮小 Windows 已知失敗清單 `scripts/ci/known-failures-windows.json`；用法見 [決策紀錄](docs/DECISIONS.md)「已知失敗清單」。
+- 繼續縮小 Windows 已知失敗清單（2026-12-29 從 666 筆降至 154 筆，含需要 Windows 連結權限或額外工具才能複驗的案例，詳見 [覆核紀錄](REVIEW.md)）`scripts/ci/known-failures-windows.json`；用法見 [決策紀錄](docs/DECISIONS.md)「已知失敗清單」。
 - 測試若用檔案編號挑檔案，要用 `{ bigint: true }`：Windows 編號超過 2^53，一般數字會把相鄰檔案看成同一個。已修 `OciImageLayoutParser`；`jadxArchiveLifecycle`、`referenceSourceImport`、`analysisSnapshot` 等還是舊寫法，碰到時一起改。
 - 2026-12-22 fork Actions 已恢復執行。檢查首筆 Dependabot PR 只開一組 Windows 測試，並確認沒有排程重跑或空白 Release。回貢上游前依 [決策紀錄](docs/DECISIONS.md) 還原。
 
@@ -31,13 +33,12 @@
 
 2026-12-28 複核。排程 42532712015 的交握逾時發生在 Linux。Windows 的權限問題已有修正與實跑紀錄，見 [覆核紀錄](REVIEW.md)。若 Windows 也重現，再以 `pw:protocol` 定位沒收到回覆的命令。保留原 20 秒上限，不自動重試。
 
-| 不做什麼                                                                                         | 理由                                                                                                                                                                                                                                                                                                                                                                                                     | 什麼情況下重新考慮                           |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 追上游 `main` 尖端或提前合併上游 WIP 分支／未合併 PR（含 Windows 的 #5317、#6326、#6410、#5391） | 上游一天多次變動，以正式版本為同步粒度；提前合併 WIP 會讓之後的同步嚴重衝突（[`docs/DECISIONS.md`](docs/DECISIONS.md)「只留 `main` 分支」）                                                                                                                                                                                                                                                              | 維護者在本機實際遇到其中某個問題             |
-| 從 fork 發佈 npm／MCP Registry 套件或部署網站                                                    | 發佈鏈已加 `morluto/rea` 守衛（[`docs/DECISIONS.md`](docs/DECISIONS.md) 2026-10-27「Workflow」）                                                                                                                                                                                                                                                                                                         | fork 決定獨立發行                            |
-| 把其餘只比對「同一路徑前後」的檔案識別碼全改成 `bigint`                                          | 這些位置同時比對大小、權限與修改時間，要檔案剛好被換掉、編號又相撞才會看錯。會拿兩個不同檔案互比、或比對後就刪除整個資料夾的三處（`ClientPrivateProfile`、`TextFileWrite`、`AdbFileStaging`）已於 2026-12-27 改好。2026-12-28 另修 Kuna 跨目錄去重與 ASAR 解包檔案身分核對。全面改寫只會增加與上游的衝突。只用在 Linux 的 `LinuxHopperPublisher`、`GdbSessionManager`、`RizinDebugSessionManager` 也不改 |
-| 讓上游新增、只保證 POSIX 的測試在 Windows 全數通過                                               | 上游明言原始碼測試不保證在 Windows 通過（上游 #6308）；fork 以同步前後差集判斷回歸                                                                                                                                                                                                                                                                                                                       | 上游改為保證 Windows 測試                    |
-| 用 `rea mcp add` 的 Windows 修補（#5811／#6347）；對上游開 PR 或留言                             | 替代作法是 `rea setup --client`；對外只打 `SanHsien/rea`（`.cursor/rules/no-upstream-pr.mdc`）                                                                                                                                                                                                                                                                                                           | 上游合併該修補；維護者在當次對話明確同意回貢 |
+| 不做什麼                                                                                         | 理由                                                                                                                                        | 什麼情況下重新考慮                           |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 追上游 `main` 尖端或提前合併上游 WIP 分支／未合併 PR（含 Windows 的 #5317、#6326、#6410、#5391） | 上游一天多次變動，以正式版本為同步粒度；提前合併 WIP 會讓之後的同步嚴重衝突（[`docs/DECISIONS.md`](docs/DECISIONS.md)「只留 `main` 分支」） | 維護者在本機實際遇到其中某個問題             |
+| 從 fork 發佈 npm／MCP Registry 套件或部署網站                                                    | 發佈鏈已加 `morluto/rea` 守衛（[`docs/DECISIONS.md`](docs/DECISIONS.md) 2026-10-27「Workflow」）                                            | fork 決定獨立發行                            |
+| 讓上游新增、只保證 POSIX 的測試在 Windows 全數通過                                               | 上游明言原始碼測試不保證在 Windows 通過（上游 #6308）；fork 以同步前後差集判斷回歸                                                          | 上游改為保證 Windows 測試                    |
+| 用 `rea mcp add` 的 Windows 修補（#5811／#6347）；對上游開 PR 或留言                             | 替代作法是 `rea setup --client`；對外只打 `SanHsien/rea`（`.cursor/rules/no-upstream-pr.mdc`）                                              | 上游合併該修補；維護者在當次對話明確同意回貢 |
 
 ## 維護方式
 

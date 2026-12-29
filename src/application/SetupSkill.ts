@@ -2,6 +2,8 @@ import { copyFile, lstat, mkdir, readFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { dirname } from "node:path";
 import { appendCallerPath } from "../filesystem/callerPath.js";
+import { canonicalCallerPath } from "../filesystem/canonicalCallerPath.js";
+import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { err, ok, type Result } from "../domain/result.js";
 import { parseSkillManifestMetadata } from "../domain/skillManifest.js";
 import { readBoundedFileBytes } from "../process/BoundedFileBytes.js";
@@ -83,7 +85,11 @@ const readSkillFileSnapshot = async (
       });
       if (bytes === undefined || bytes.length !== stats.size)
         throw new RegularFileChangedError(path);
-      return { bytes, mode: stats.mode & 0o7777, state: stats };
+      return {
+        bytes,
+        mode: stats.mode & 0o7777,
+        state: await handle.stat({ bigint: true }),
+      };
     },
     {
       symlinks: "reject",
@@ -349,8 +355,23 @@ const inspectSkillDirectory = async (
       });
     return ok(undefined);
   } catch (cause: unknown) {
-    if (isEnoentError(cause)) return ok(undefined);
-    if (cause instanceof Error && "code" in cause && cause.code === "ENOTDIR")
+    let failure: unknown = cause;
+    if (isEnoentError(cause)) {
+      if (HOST_PLATFORM.platform !== "win32") return ok(undefined);
+      // Win32 reports a regular file in an ancestor as ENOENT. Check the
+      // nearest existing component before treating the skill as absent.
+      try {
+        await canonicalCallerPath(path);
+        return ok(undefined);
+      } catch (ancestorError: unknown) {
+        failure = ancestorError;
+      }
+    }
+    if (
+      failure instanceof Error &&
+      "code" in failure &&
+      failure.code === "ENOTDIR"
+    )
       return err({
         path,
         kind: "not_directory",
@@ -359,7 +380,7 @@ const inspectSkillDirectory = async (
     return err({
       path,
       kind: "unreadable",
-      detail: errorMessage(cause),
+      detail: errorMessage(failure),
     });
   }
 };

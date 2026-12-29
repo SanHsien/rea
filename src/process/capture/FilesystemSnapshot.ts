@@ -11,7 +11,7 @@ import { decodeDirectoryEntryName } from "../../filesystem/decodeDirectoryEntryN
 import { sameRegularFileState } from "../../filesystem/RegularFile.js";
 import type { ProcessScenario } from "../../domain/process/processScenario.js";
 import type { FilesystemCoverage } from "../../domain/process/processCaptureCoverage.js";
-import type { Stats } from "node:fs";
+import type { BigIntStats, Stats } from "node:fs";
 import { err, ok, type Result } from "../../domain/result.js";
 import { AnalysisAccessDeniedError } from "../../domain/analysisErrorCore.js";
 import type {
@@ -37,8 +37,8 @@ import { AnalysisError } from "../../domain/analysisErrorBase.js";
 import { analysisErrorWithCleanupDependencies } from "../../domain/analysisErrorCleanup.js";
 
 const hasSameIdentity = (
-  before: Stats,
-  after: Stats,
+  before: BigIntStats,
+  after: BigIntStats,
   expected: "directory" | "symlink",
 ): boolean =>
   before.dev === after.dev &&
@@ -91,7 +91,7 @@ const readEntryObservation = async <T>(
 
 const observeSymlink = async (
   path: string,
-  before: Stats,
+  before: BigIntStats,
   signal?: AbortSignal,
 ): Promise<
   Result<{ readonly text: string | null; readonly hex: string }, EntryOmission>
@@ -101,7 +101,10 @@ const observeSymlink = async (
     signal,
   );
   if (!target.ok) return target;
-  const after = await readEntryObservation(() => lstat(path), signal);
+  const after = await readEntryObservation(
+    () => lstat(path, { bigint: true }),
+    signal,
+  );
   if (!after.ok) return after;
   if (!hasSameIdentity(before, after.value, "symlink"))
     return err({ reason: "identity_changed", system_code: null });
@@ -109,7 +112,7 @@ const observeSymlink = async (
 };
 
 type PathLookup =
-  | { readonly state: "present"; readonly stats: Stats }
+  | { readonly state: "present"; readonly stats: BigIntStats }
   | {
       readonly state: "absent" | "unavailable";
       readonly system_code: string;
@@ -126,9 +129,9 @@ const lookupPath = async (
   signal?: AbortSignal,
 ): Promise<PathLookup> => {
   assertNotCancelled(signal);
-  let stats: Stats;
+  let stats: BigIntStats;
   try {
-    stats = await lstat(path);
+    stats = await lstat(path, { bigint: true });
   } catch (cause: unknown) {
     const systemCode = fileUnavailableSystemCode(cause);
     if (systemCode === undefined) throw cause;
@@ -288,12 +291,14 @@ const omittedFileHash = (
 /** Hash a file only when its opened descriptor still matches the captured path state. */
 export const hashFile = async (
   path: string,
-  expected: Stats,
+  expected: Stats | BigIntStats,
   maxBytes: number,
   signal?: AbortSignal,
   retainer?: ProcessCaptureCleanupRetainer,
 ): Promise<FileHashOutcome> => {
   assertNotCancelled(signal);
+  // Direct callers may supply numeric stats. Production snapshots always use bigint.
+  const bigint = typeof expected.ino === "bigint";
   const noFollowAvailable =
     typeof fsConstants.O_NOFOLLOW === "number" && fsConstants.O_NOFOLLOW !== 0;
   let handle: FileHandle;
@@ -321,12 +326,12 @@ export const hashFile = async (
         // On hosts without O_NOFOLLOW, compare the leaf's identity with the
         // captured regular file. Ancestor aliases do not change file identity.
         if (!noFollowAvailable) {
-          const named = await lstat(path);
+          const named = await lstat(path, { bigint });
           assertNotCancelled(signal);
           if (!expected.isFile() || !sameRegularFileState(expected, named))
             return omittedFileHash("file_changed_or_short_read");
         }
-        const stats = await ownedHandle.stat();
+        const stats = await ownedHandle.stat({ bigint });
         assertNotCancelled(signal);
         if (
           !expected.isFile() ||
@@ -334,15 +339,16 @@ export const hashFile = async (
           stats.size > maxBytes
         )
           return omittedFileHash("file_changed_or_short_read");
+        const size = Number(stats.size);
         const hash = createHash("sha256");
         const buffer = Buffer.allocUnsafe(Math.min(64 * 1024, maxBytes));
         let position = 0;
-        while (position < stats.size) {
+        while (position < size) {
           assertNotCancelled(signal);
           const { bytesRead } = await ownedHandle.read(
             buffer,
             0,
-            Math.min(buffer.length, stats.size - position),
+            Math.min(buffer.length, size - position),
             position,
           );
           if (bytesRead === 0)
@@ -350,11 +356,11 @@ export const hashFile = async (
           hash.update(buffer.subarray(0, bytesRead));
           position += bytesRead;
         }
-        const after = await ownedHandle.stat();
+        const after = await ownedHandle.stat({ bigint });
         assertNotCancelled(signal);
         let unchanged = sameRegularFileState(stats, after);
         if (unchanged && !noFollowAvailable) {
-          const namedAfter = await lstat(path);
+          const namedAfter = await lstat(path, { bigint });
           assertNotCancelled(signal);
           unchanged = sameRegularFileState(after, namedAfter);
         }
@@ -446,7 +452,7 @@ export const snapshotRoots = async (
   const recordFile = (
     rootAlias: string,
     relativePath: string,
-    stats: Stats,
+    stats: BigIntStats,
     outcome:
       | FileHashOutcome
       | {
@@ -459,11 +465,11 @@ export const snapshotRoots = async (
     let omission: FilesystemCoverage["hash_omissions"][number] | undefined;
     if (outcome.state === "hashed") {
       sha256 = outcome.sha256;
-      remainingBytes -= stats.size;
+      remainingBytes -= Number(stats.size);
     } else {
       omission = {
         path: `${rootAlias}:${relativePath}`,
-        size_bytes: stats.size,
+        size_bytes: Number(stats.size),
         remaining_budget_bytes: remainingBytes,
         reason: outcome.reason,
         system_code: outcome.system_code,
@@ -476,8 +482,8 @@ export const snapshotRoots = async (
     entries.push({
       path: `${rootAlias}:${relativePath}`,
       type: "file",
-      mode: stats.mode,
-      size: stats.size,
+      mode: Number(stats.mode),
+      size: Number(stats.size),
       sha256,
       symlink_target: null,
     });
@@ -487,7 +493,7 @@ export const snapshotRoots = async (
     rootAlias: string,
     path: string,
     depth: number,
-    admitted?: Stats,
+    admitted?: BigIntStats,
   ): Promise<boolean> => {
     assertNotCancelled(signal);
     if (await omitObserverPath(root, rootAlias, path)) return true;
@@ -524,8 +530,8 @@ export const snapshotRoots = async (
       entries.push({
         path: `${rootAlias}:${relativePath}`,
         type: "symlink",
-        mode: stats.mode,
-        size: stats.size,
+        mode: Number(stats.mode),
+        size: Number(stats.size),
         sha256: null,
         symlink_target: target.value.text,
         symlink_target_hex: target.value.hex,
@@ -591,8 +597,8 @@ export const snapshotRoots = async (
     entries.push({
       path: `${rootAlias}:${relativePath}`,
       type,
-      mode: stats.mode,
-      size: stats.size,
+      mode: Number(stats.mode),
+      size: Number(stats.size),
       sha256: null,
       symlink_target: null,
     });
@@ -689,7 +695,10 @@ export const snapshotRoots = async (
         throw cause;
       }
     }
-    const afterRead = await readEntryObservation(() => lstat(path), signal);
+    const afterRead = await readEntryObservation(
+      () => lstat(path, { bigint: true }),
+      signal,
+    );
     if (
       !afterRead.ok ||
       !hasSameIdentity(stats, afterRead.value, "directory")

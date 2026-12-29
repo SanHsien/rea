@@ -499,6 +499,9 @@ it.each([
       request({ kind: "archive", package: "mousepad", extra_packages: [] }),
       localPayload,
     );
+    // The archive checks above run on all hosts. The Linux installer below
+    // requires symlink-preserving sh and /opt/rea launcher semantics.
+    if (process.platform === "win32") return;
     const script = text(bundle.files, "envs/mousepad/install-rea.sh")
       .replaceAll("/opt/rea", scriptPathFor(root, "opt/rea"))
       .replaceAll("/usr/local/bin", scriptPathFor(root, "bin"));
@@ -524,8 +527,9 @@ it.each([
   },
 );
 
+// The installer sources a Linux .desktop entry using /bin/sh.
 describe("installed launch paths", () => {
-  it.each([
+  it.skipIf(process.platform === "win32").each([
     {
       name: "direct command",
       prefix: "",

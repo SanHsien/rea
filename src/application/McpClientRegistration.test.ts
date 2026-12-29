@@ -428,7 +428,10 @@ describe("Selected argv and client metadata preservation", () => {
       },
     });
     expect(await readFile(`${path}.rea.backup`, "utf8")).toBe(original);
-    expect((await stat(`${path}.rea.backup`)).mode & 0o777).toBe(0o600);
+    const backup = await stat(`${path}.rea.backup`);
+    expect(backup.isFile()).toBe(true);
+    // Windows reports synthetic mode bits. The content checks above still apply.
+    if (process.platform !== "win32") expect(backup.mode & 0o777).toBe(0o600);
     expect(
       (await readdir(directory)).some((name) =>
         name.startsWith(".rea-config-"),

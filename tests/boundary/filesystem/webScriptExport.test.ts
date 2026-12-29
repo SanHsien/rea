@@ -11,7 +11,7 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 
 import {
@@ -1312,7 +1312,7 @@ it("does not isolate a permission refusal just because a differently cased peer 
   let refusals = 0;
   openMock.mockImplementation(async (...args) => {
     if (
-      String(args[0]).endsWith("/app.js") &&
+      basename(String(args[0])) === "app.js" &&
       typeof args[1] === "number" &&
       (args[1] & constants.O_EXCL) !== 0
     ) {
@@ -1365,7 +1365,7 @@ it("isolates an observed exclusive-create alias using typed facts when diagnosti
   );
   openMock.mockImplementation(async (...args) => {
     if (
-      String(args[0]).endsWith("/app.js") &&
+      basename(String(args[0])) === "app.js" &&
       typeof args[1] === "number" &&
       (args[1] & constants.O_EXCL) !== 0
     )

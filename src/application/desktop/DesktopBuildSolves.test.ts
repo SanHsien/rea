@@ -329,7 +329,7 @@ it.each([
     let reads = 0;
     let closes = 0;
     const reader: HostFileReader = async (path, ...rest) => {
-      if (path.endsWith(suffix) && ++reads === occurrence) {
+      if (path.endsWith(join(suffix)) && ++reads === occurrence) {
         if (cancel) controller.abort(reason);
         throw hostFiles.hostReadFailure(
           new RegularFileCleanupFailure({
@@ -383,7 +383,7 @@ it("keeps an input read failure primary when cancellation also arrives during cl
   const work = new DesktopBuildOwnedWork();
   const controller = new AbortController();
   const reader: HostFileReader = async (path, ...rest) => {
-    if (!path.endsWith("tasks/add-eggs.json"))
+    if (!path.endsWith(join("tasks", "add-eggs.json")))
       return hostFiles.readHostFile(path, ...rest);
     controller.abort(new Error("cancel"));
     throw hostFiles.hostReadFailure(

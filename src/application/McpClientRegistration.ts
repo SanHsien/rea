@@ -361,7 +361,8 @@ const unchangedRegistration = async (
     !clientConfigurationValuesEqual(parsed.document, updated) ||
     (client.privateProfile !== undefined &&
       HOST_PLATFORM.platform !== "win32" &&
-      ((snapshot?.state.mode ?? 0) & 0o777) !== PRIVATE_PROFILE_MODES.file)
+      (Number(snapshot?.state.mode ?? 0) & 0o777) !==
+        PRIVATE_PROFILE_MODES.file)
   )
     return ok(undefined);
   const current = await readRegularFileTextSnapshot(path, {

@@ -1,6 +1,6 @@
 import { ok, type Result } from "../domain/result.js";
 import { HOST_PLATFORM } from "../platform/HostPlatform.js";
-import { constants, type Stats } from "node:fs";
+import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdtemp, open, realpath, rename } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 
@@ -70,7 +70,7 @@ export class ClientConfigurationWriteError extends Error {
 
 export interface ClientConfigurationSelection {
   readonly requestedPath: string;
-  readonly state: Stats | undefined;
+  readonly state: BigIntStats | undefined;
   readonly requiredMode?: 0o600;
 }
 
@@ -128,7 +128,8 @@ export class ClientConfigurationPublication {
         await owner.handle.chmod(selection.requiredMode);
         if (
           HOST_PLATFORM.platform !== "win32" &&
-          ((await owner.handle.stat()).mode & 0o777) !== selection.requiredMode
+          (Number((await owner.handle.stat({ bigint: true })).mode) & 0o777) !==
+            selection.requiredMode
         )
           throw new ClientConfigurationWriteError(
             destination,
@@ -139,7 +140,7 @@ export class ClientConfigurationPublication {
           );
       }
       await owner.handle.sync();
-      if ((await owner.handle.stat()).ino === 0)
+      if ((await owner.handle.stat({ bigint: true })).ino === 0n)
         throw new RegularFileChangedError(stagedPath);
       await staging.assertReadyForPublication(stagedPath);
       if (selection !== undefined)
@@ -203,10 +204,10 @@ export class ClientConfigurationPublication {
   }
 
   async assertCurrent(readback: string): Promise<void> {
-    const owned = await this.owner.handle.stat();
-    const named = await lstat(this.path);
+    const owned = await this.owner.handle.stat({ bigint: true });
+    const named = await lstat(this.path, { bigint: true });
     if (
-      owned.ino === 0 ||
+      owned.ino === 0n ||
       readback !== this.contents ||
       named.isSymbolicLink() ||
       !sameRegularFileState(owned, named)
@@ -216,10 +217,10 @@ export class ClientConfigurationPublication {
 
   async restore(original: string | undefined): Promise<void> {
     const handle = this.owner.handle;
-    const before = await handle.stat();
-    const named = await lstat(this.path);
+    const before = await handle.stat({ bigint: true });
+    const named = await lstat(this.path, { bigint: true });
     if (
-      before.ino === 0 ||
+      before.ino === 0n ||
       !before.isFile() ||
       named.isSymbolicLink() ||
       !sameRegularFileState(before, named) ||
@@ -227,8 +228,8 @@ export class ClientConfigurationPublication {
         handle,
         Buffer.from(this.contents, "utf8"),
       )) ||
-      !sameRegularFileState(before, await handle.stat()) ||
-      !sameRegularFileState(before, await lstat(this.path))
+      !sameRegularFileState(before, await handle.stat({ bigint: true })) ||
+      !sameRegularFileState(before, await lstat(this.path, { bigint: true }))
     )
       throw new RegularFileChangedError(this.path);
     if (original === undefined)
@@ -248,7 +249,7 @@ export class ClientConfigurationPublication {
       position += bytesWritten;
     }
     await handle.truncate(bytes.length);
-    const restored = await handle.stat();
+    const restored = await handle.stat({ bigint: true });
     if (!(await fileHandleMatchesBytes(handle, bytes)))
       throw new RegularFileChangedError(this.path);
     await assertStableRegularFileIdentity(handle, this.path, restored, {
@@ -259,30 +260,30 @@ export class ClientConfigurationPublication {
 
 const preserveConfigurationAttributes = async (
   owner: OwnedFileHandle,
-  input: Stats | undefined,
+  input: BigIntStats | undefined,
   destination: string,
 ): Promise<void> => {
-  const created = await owner.handle.stat();
+  const created = await owner.handle.stat({ bigint: true });
   if (
     input !== undefined &&
     (input.uid !== created.uid || input.gid !== created.gid)
   ) {
     try {
-      await owner.handle.chown(input.uid, input.gid);
+      await owner.handle.chown(Number(input.uid), Number(input.gid));
     } catch (cause: unknown) {
       throw new ClientConfigurationWriteError(
         destination,
         "preserve_ownership",
         cause,
         {
-          uid: input.uid,
-          gid: input.gid,
+          uid: Number(input.uid),
+          gid: Number(input.gid),
         },
       );
     }
   }
   try {
-    await owner.handle.chmod((input?.mode ?? 0o600) & 0o7777);
+    await owner.handle.chmod(Number(input?.mode ?? 0o600) & 0o7777);
   } catch (cause: unknown) {
     throw new ClientConfigurationWriteError(
       destination,
@@ -335,7 +336,7 @@ const isParentAliasRetarget = async (
 const selectedConfiguration = async (
   path: string,
   previous: string | undefined,
-): Promise<Stats | undefined> => {
+): Promise<BigIntStats | undefined> => {
   let selected:
     | Awaited<ReturnType<typeof readRegularFileTextSnapshot>>
     | undefined;
@@ -344,7 +345,7 @@ const selectedConfiguration = async (
   } catch (cause: unknown) {
     if (!isEnoentError(cause)) throw cause;
   }
-  if (selected?.text !== previous || selected?.state.ino === 0)
+  if (selected?.text !== previous || selected?.state.ino === 0n)
     throw new RegularFileChangedError(path);
   return selected?.state;
 };

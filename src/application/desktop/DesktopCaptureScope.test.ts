@@ -45,28 +45,32 @@ const request = (arguments_: readonly string[]) => ({
 });
 
 describe("captureScope", () => {
-  it("keeps / and directories containing the home directory out of the walked and content roots", async () => {
-    const root = await realpath(
-      await createTestTempDirectory("desktop-scope-"),
-    );
-    const home = join(root, "home/ada");
-    const outside = join(root, "data/books.gnucash");
-    await mkdir(home, { recursive: true });
-    await mkdir(dirname(outside), { recursive: true });
-    await writeFile(outside, "");
+  // These Linux desktop captures resolve absolute POSIX arguments, XDG paths and parent traversal.
+  it.skipIf(process.platform === "win32")(
+    "keeps / and directories containing the home directory out of the walked and content roots",
+    async () => {
+      const root = await realpath(
+        await createTestTempDirectory("desktop-scope-"),
+      );
+      const home = join(root, "home/ada");
+      const outside = join(root, "data/books.gnucash");
+      await mkdir(home, { recursive: true });
+      await mkdir(dirname(outside), { recursive: true });
+      await writeFile(outside, "");
 
-    const { scope, broadArguments } = await captureScope(
-      request(["/", home, dirname(home), outside, "--new-window"]),
-      inventory(),
-      home,
-      join(root, "out"),
-    );
+      const { scope, broadArguments } = await captureScope(
+        request(["/", home, dirname(home), outside, "--new-window"]),
+        inventory(),
+        home,
+        join(root, "out"),
+      );
 
-    const logs = [`${outside}-wal`, `${outside}-journal`];
-    expect(broadArguments).toEqual(["/", home, dirname(home)]);
-    expect(scope.contentRoots).toEqual([outside, ...logs]);
-    expect(scope.roots).toEqual([home, outside, ...logs]);
-  });
+      const logs = [`${outside}-wal`, `${outside}-journal`];
+      expect(broadArguments).toEqual(["/", home, dirname(home)]);
+      expect(scope.contentRoots).toEqual([outside, ...logs]);
+      expect(scope.roots).toEqual([home, outside, ...logs]);
+    },
+  );
 
   it("records the logs beside a database selected on its own, and none beside a directory", async () => {
     const root = await realpath(
@@ -110,102 +114,117 @@ describe("captureScope", () => {
     ]);
   });
 
-  it("records each selected path as named beside the physical path it walks, so a link keeps what its name means", async () => {
+  it.skipIf(process.platform === "win32")(
+    "records each selected path as named beside the physical path it walks, so a link keeps what its name means",
+    async () => {
+      const root = await realpath(
+        await createTestTempDirectory("desktop-scope-"),
+      );
+      const home = join(root, "home/ada");
+      const settings = join(home, "settings/MuseScore");
+      const linked = join(home, ".config/MuseScore");
+      const score = join(home, "Documents/song.mscz");
+      await mkdir(settings, { recursive: true });
+      await mkdir(dirname(linked));
+      await symlink(settings, linked);
+
+      const { scope, selectedPaths } = await captureScope(
+        {
+          ...request([`${linked}/MuseScore3.ini`]),
+          statePaths: [linked, score],
+        },
+        inventory(),
+        home,
+        join(root, "out"),
+      );
+
+      expect(selectedPaths).toEqual([
+        { path: linked, physical: settings, kind: "directory" },
+        { path: score, physical: score, kind: "file" },
+        {
+          path: `${linked}/MuseScore3.ini`,
+          physical: `${settings}/MuseScore3.ini`,
+          kind: "file",
+        },
+      ]);
+      expect(scope.contentRoots).toEqual(
+        expect.arrayContaining([settings, score]),
+      );
+      expect(scope.contentRoots).not.toContain(linked);
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "follows a selected symlink before its parent segment for capture and exclusion",
+    async () => {
+      const root = await realpath(
+        await createTestTempDirectory("desktop-scope-parent-"),
+      );
+      const home = join(root, "home");
+      await mkdir(home);
+      await mkdir(join(root, "physical", "child"), { recursive: true });
+      await mkdir(join(root, "named"));
+      await symlink(
+        join(root, "physical", "child"),
+        join(root, "named", "link"),
+      );
+      await writeFile(join(root, "physical", "selected"), "selected");
+      await writeFile(join(root, "named", "selected"), "decoy");
+      const selected = `${root}/named/link/../selected`;
+      const { scope, selectedPaths } = await captureScope(
+        { ...request([]), statePaths: [selected], excludes: [selected] },
+        inventory(),
+        home,
+        join(root, "out"),
+      );
+      expect(selectedPaths).toEqual([
+        {
+          path: selected,
+          physical: join(root, "physical", "selected"),
+          kind: "file",
+        },
+      ]);
+      expect(scope.contentRoots).toContain(join(root, "physical", "selected"));
+      expect(scope.excluded).toContain(join(root, "physical", "selected"));
+      expect(scope.excluded).not.toContain(join(root, "named", "selected"));
+    },
+  );
+});
+
+it.skipIf(process.platform === "win32")(
+  "keeps discovered state directories whose physical path cannot be established",
+  async () => {
     const root = await realpath(
-      await createTestTempDirectory("desktop-scope-"),
-    );
-    const home = join(root, "home/ada");
-    const settings = join(home, "settings/MuseScore");
-    const linked = join(home, ".config/MuseScore");
-    const score = join(home, "Documents/song.mscz");
-    await mkdir(settings, { recursive: true });
-    await mkdir(dirname(linked));
-    await symlink(settings, linked);
-
-    const { scope, selectedPaths } = await captureScope(
-      { ...request([`${linked}/MuseScore3.ini`]), statePaths: [linked, score] },
-      inventory(),
-      home,
-      join(root, "out"),
-    );
-
-    expect(selectedPaths).toEqual([
-      { path: linked, physical: settings, kind: "directory" },
-      { path: score, physical: score, kind: "file" },
-      {
-        path: `${linked}/MuseScore3.ini`,
-        physical: `${settings}/MuseScore3.ini`,
-        kind: "file",
-      },
-    ]);
-    expect(scope.contentRoots).toEqual(
-      expect.arrayContaining([settings, score]),
-    );
-    expect(scope.contentRoots).not.toContain(linked);
-  });
-
-  it("follows a selected symlink before its parent segment for capture and exclusion", async () => {
-    const root = await realpath(
-      await createTestTempDirectory("desktop-scope-parent-"),
+      await createTestTempDirectory("desktop-scope-unknown-"),
     );
     const home = join(root, "home");
-    await mkdir(home);
-    await mkdir(join(root, "physical", "child"), { recursive: true });
-    await mkdir(join(root, "named"));
-    await symlink(join(root, "physical", "child"), join(root, "named", "link"));
-    await writeFile(join(root, "physical", "selected"), "selected");
-    await writeFile(join(root, "named", "selected"), "decoy");
-    const selected = `${root}/named/link/../selected`;
-    const { scope, selectedPaths } = await captureScope(
-      { ...request([]), statePaths: [selected], excludes: [selected] },
-      inventory(),
+    const dangling = join(home, ".config/notes-link");
+    const file = join(root, "outside/not-a-directory");
+    const throughFile = join(file, "child");
+    await mkdir(dirname(dangling), { recursive: true });
+    await symlink(join(home, "missing-notes"), dangling);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, "not a directory");
+    const { scope } = await captureScope(
+      request([]),
+      inventory({
+        state_directories: [
+          { path: dangling, exists_at_start: true },
+          {
+            path: throughFile,
+            exists_at_start: null,
+            existence_error: "ENOTDIR",
+          },
+        ],
+      }),
       home,
       join(root, "out"),
     );
-    expect(selectedPaths).toEqual([
-      {
-        path: selected,
-        physical: join(root, "physical", "selected"),
-        kind: "file",
-      },
-    ]);
-    expect(scope.contentRoots).toContain(join(root, "physical", "selected"));
-    expect(scope.excluded).toContain(join(root, "physical", "selected"));
-    expect(scope.excluded).not.toContain(join(root, "named", "selected"));
-  });
-});
-
-it("keeps discovered state directories whose physical path cannot be established", async () => {
-  const root = await realpath(
-    await createTestTempDirectory("desktop-scope-unknown-"),
-  );
-  const home = join(root, "home");
-  const dangling = join(home, ".config/notes-link");
-  const file = join(root, "outside/not-a-directory");
-  const throughFile = join(file, "child");
-  await mkdir(dirname(dangling), { recursive: true });
-  await symlink(join(home, "missing-notes"), dangling);
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, "not a directory");
-  const { scope } = await captureScope(
-    request([]),
-    inventory({
-      state_directories: [
-        { path: dangling, exists_at_start: true },
-        {
-          path: throughFile,
-          exists_at_start: null,
-          existence_error: "ENOTDIR",
-        },
-      ],
-    }),
-    home,
-    join(root, "out"),
-  );
-  expect(scope.stateDirectories).toEqual([dangling, throughFile]);
-  expect(scope.contentRoots).toEqual([dangling, throughFile]);
-  expect(scope.roots).toEqual([home, throughFile]);
-});
+    expect(scope.stateDirectories).toEqual([dangling, throughFile]);
+    expect(scope.contentRoots).toEqual([dangling, throughFile]);
+    expect(scope.roots).toEqual([home, throughFile]);
+  },
+);
 
 describe("applicationWindowMatching", () => {
   it("names windows by the entry's class, full id and last id part and the executable", () => {

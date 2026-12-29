@@ -1,4 +1,4 @@
-import { constants, type Stats } from "node:fs";
+import { constants, type BigIntStats } from "node:fs";
 import { link, mkdtemp, open, realpath, rename } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
@@ -13,7 +13,7 @@ import { errorMessage } from "../kernel/errorMessage.js";
 export interface SkillFileSnapshot {
   readonly bytes: Buffer;
   readonly mode: number;
-  readonly state: Stats;
+  readonly state: BigIntStats;
 }
 
 export class SkillDestinationChangedError extends Error {
@@ -58,7 +58,7 @@ export class SkillFilePreparationFailure extends Error {
 export class SkillFilePublication {
   #attempted = false;
   #restored = false;
-  #publishedState: Stats | undefined;
+  #publishedState: BigIntStats | undefined;
   readonly kind = "lease";
   readonly resource: string;
   readonly lease: AnalysisCleanupLease;
@@ -110,13 +110,16 @@ export class SkillFilePublication {
         stagedPath,
       );
       await owner.handle.writeFile(bytes);
-      const created = await owner.handle.stat();
+      const created = await owner.handle.stat({ bigint: true });
       if (
         original !== undefined &&
         (created.uid !== original.state.uid ||
           created.gid !== original.state.gid)
       )
-        await owner.handle.chown(original.state.uid, original.state.gid);
+        await owner.handle.chown(
+          Number(original.state.uid),
+          Number(original.state.gid),
+        );
       await owner.handle.chmod(original?.mode ?? 0o600);
       await owner.handle.sync();
       await staging.assertReadyForPublication(stagedPath);
@@ -177,14 +180,17 @@ export class SkillFilePublication {
       await rename(this.stagedPath, this.path);
       this.staging.recordPublishedRename();
     }
-    this.#publishedState = await this.owner.handle.stat();
+    this.#publishedState = await this.owner.handle.stat({ bigint: true });
   }
 
   async assertCurrent(): Promise<void> {
     const before = this.#publishedState;
     if (
       before === undefined ||
-      !sameRegularFileState(before, await this.owner.handle.stat())
+      !sameRegularFileState(
+        before,
+        await this.owner.handle.stat({ bigint: true }),
+      )
     )
       throw new SkillDestinationChangedError(this.path);
     await this.#assertReadback(before, this.bytes);
@@ -214,7 +220,10 @@ export class SkillFilePublication {
     await this.owner.handle.truncate(original.bytes.length);
     await this.owner.handle.chmod(original.mode);
     await this.owner.handle.sync();
-    await this.#assertReadback(await this.owner.handle.stat(), original.bytes);
+    await this.#assertReadback(
+      await this.owner.handle.stat({ bigint: true }),
+      original.bytes,
+    );
     this.#restored = true;
   }
 
@@ -222,20 +231,23 @@ export class SkillFilePublication {
     return this.lease.release();
   }
 
-  async #assertReadback(expected: Stats, bytes: Buffer): Promise<void> {
+  async #assertReadback(expected: BigIntStats, bytes: Buffer): Promise<void> {
     await this.#assertNamed(expected);
     if (
       !(await fileHandleMatchesBytes(this.owner.handle, bytes)) ||
-      !sameRegularFileState(expected, await this.owner.handle.stat())
+      !sameRegularFileState(
+        expected,
+        await this.owner.handle.stat({ bigint: true }),
+      )
     )
       throw new SkillDestinationChangedError(this.path);
     await this.#assertNamed(expected);
   }
 
-  async #assertNamed(expected: Stats): Promise<void> {
+  async #assertNamed(expected: BigIntStats): Promise<void> {
     if (
       !(await publicationPathMatchesSelection(this.path, expected)) ||
-      expected.ino === 0
+      expected.ino === 0n
     )
       throw new SkillDestinationChangedError(this.path);
   }

@@ -7,7 +7,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { userInfo } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { build, buildBinary } from "plist";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -203,7 +203,9 @@ it("reports the system entry uninstall cannot remove, leaving that file", async 
   );
   const opencode = result.items.find(({ name }) => name === "opencode");
   expect(opencode?.status).toBe("failed");
-  expect(JSON.stringify(opencode)).toContain(join(directory, "opencode.json"));
+  expect(JSON.stringify(opencode)).toContain(
+    JSON.stringify(join(directory, "opencode.json")).slice(1, -1),
+  );
   expect(await readFile(join(directory, "opencode.json"), "utf8")).toBe(
     content,
   );
@@ -342,7 +344,8 @@ const managed = async (files: {
     )
   ).find(({ name }) => name === "opencode");
   if (row === undefined) throw new Error("OpenCode row is missing");
-  return { row, root, perUser };
+  // The simulated Darwin client appends POSIX components on every host.
+  return { row, root, perUser: posix.join(root, userInfo().username) };
 };
 
 const effectiveCommand = async (row: SetupClient) => {
@@ -369,7 +372,7 @@ it.each([
     });
     expect(await effectiveCommand(row)).toMatchObject({
       command: { command: ["/managed/node", "s.js"] },
-      file: join(root, managedFile),
+      file: posix.join(root, managedFile),
     });
   },
 );
@@ -381,13 +384,13 @@ it("lets the user's managed profile replace the machine-wide one", async () => {
   });
   expect(await effectiveCommand(row)).toMatchObject({
     command: { command: ["/user/node", "s.js"] },
-    file: join(perUser, managedFile),
+    file: posix.join(perUser, managedFile),
   });
 });
 
 it("leaves OpenCode unresolved when managed preferences cannot be parsed", async () => {
   const { row, root } = await managed({ machine: "bplist00 broken" });
-  expect(row.configPathError).toContain(join(root, managedFile));
+  expect(row.configPathError).toContain(posix.join(root, managedFile));
 });
 
 const deny = (resource: string, effect = "deny") => ({

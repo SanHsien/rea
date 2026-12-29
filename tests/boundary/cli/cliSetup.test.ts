@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { createVerifierCommands } from "../../../scripts/lib/verify-commands.mjs";
 import { withVerifierCleanup } from "../../../scripts/lib/verifier-cleanup.mjs";
 import {
@@ -491,7 +492,7 @@ describe("TTY setup dry run", () => {
       ]);
 
       expect(exitCode, output).toBe(0);
-      expect(output.trim()).toMatch(document);
+      expect(stripVTControlCharacters(output).trim()).toMatch(document);
       expect(output).not.toContain("Dry run complete. No changes were made.");
     },
   );

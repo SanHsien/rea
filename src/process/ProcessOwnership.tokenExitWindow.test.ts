@@ -68,18 +68,25 @@ describe("darwin token reads during the exit window", () => {
   // Property: a candidate whose token read fails with EINVAL (sysctl 22) is
   // still in its exit path, so it is not provably live; once it leaves the
   // process table within the grace window the cleanup is complete.
-  it("treats an EINVAL token read that resolves to exit within the grace window as cleaned", async () => {
-    const { host, signals } = hostFor("sysctl_failed_22", 300);
-    await expect(cleanup(host)).resolves.toMatchObject({ cleaned: true });
-    expect(signals).toEqual([]);
-  });
+  // Only Darwin waits for sysctl token reads during a process's exit window.
+  it.skipIf(process.platform === "win32")(
+    "treats an EINVAL token read that resolves to exit within the grace window as cleaned",
+    async () => {
+      const { host, signals } = hostFor("sysctl_failed_22", 300);
+      await expect(cleanup(host)).resolves.toMatchObject({ cleaned: true });
+      expect(signals).toEqual([]);
+    },
+  );
 
   // Property: a malformed procargs buffer that resolves to exit is treated the
   // same way; the classification does not depend on the failure's spelling.
-  it("treats a malformed procargs read that resolves to exit within the grace window as cleaned", async () => {
-    const { host } = hostFor("malformed_procargs", 300);
-    await expect(cleanup(host)).resolves.toMatchObject({ cleaned: true });
-  });
+  it.skipIf(process.platform === "win32")(
+    "treats a malformed procargs read that resolves to exit within the grace window as cleaned",
+    async () => {
+      const { host } = hostFor("malformed_procargs", 300);
+      await expect(cleanup(host)).resolves.toMatchObject({ cleaned: true });
+    },
+  );
 
   // Property: a candidate that stays live past the grace window with an
   // unreadable token is not proven absent and keeps the fail-closed result.

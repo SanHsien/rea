@@ -85,177 +85,187 @@ process.stdin.on("data", (chunk) => {
   return { provider, activePath, releasePaths, unmodeledPath, tracePath };
 };
 
-it("serializes live commands and keeps cancelled placeholders within the GDB queue limit", async () => {
-  directory = await mkdtemp(join(tmpdir(), "rea-gdb-command-queue-limit-"));
-  const { provider, activePath, releasePaths, unmodeledPath, tracePath } =
-    await makeQueueProvider(directory);
-  const manager = new GdbSessionManager({
-    spawnProcess: fixtureOwner.spawnProcess,
-    platform: "linux",
-    environment: { REA_GDB_COMMAND: provider },
-  });
-  managers.push(manager);
-  const {
-    value: { session_id: sessionId },
-  } = await expectGdbSessionStarted(manager);
-  const active = manager.execute(sessionId, "hold");
-  const pending: Promise<unknown>[] = [active];
-  const contend = async (command: string) => {
-    const controller = new AbortController();
-    const response = manager.execute(sessionId, command, controller.signal);
-    pending.push(response);
-    // If the request queued instead of refusing at capacity, cancel it
-    // without releasing the active command.
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    controller.abort();
-    return response;
-  };
-  const awaitHeld = (command: string, operation: Promise<unknown>) =>
-    awaitAcknowledgement(
-      waitFor(async () =>
-        expect(await readFile(activePath, "utf8")).toBe(consoleLine(command)),
-      ),
-      operation,
-      `held GDB command ${command}`,
-    );
-  const trace = async () =>
-    (await readFile(tracePath, "utf8")).trimEnd().split("\n");
-  const expectedTrace = [
-    "hold",
-    "first-follower",
-    "second-follower",
-    "after-drain",
-  ].map(consoleLine);
-
-  try {
-    await awaitHeld("hold", active);
-    const controllers = Array.from({ length: 13 }, () => new AbortController());
-    const queued = controllers.map((controller, index) =>
-      manager.execute(sessionId, `queued-${index}`, controller.signal),
-    );
-    const first = manager.execute(sessionId, "first-follower");
-    const second = manager.execute(sessionId, "second-follower");
-    pending.push(...queued, first, second);
-    const constraint = {
-      ok: false,
-      error: {
-        _tag: "AnalysisResourceConstraintError",
-        operation: "gdb_console",
-        resource: "transport",
-        reportedLimits: {
-          max_pending_commands: 16,
-          active_or_queued_commands: 16,
-        },
-      },
+// The Linux GDB queue fixture needs an executable shebang and process group cleanup.
+it.skipIf(process.platform === "win32")(
+  "serializes live commands and keeps cancelled placeholders within the GDB queue limit",
+  async () => {
+    directory = await mkdtemp(join(tmpdir(), "rea-gdb-command-queue-limit-"));
+    const { provider, activePath, releasePaths, unmodeledPath, tracePath } =
+      await makeQueueProvider(directory);
+    const manager = new GdbSessionManager({
+      spawnProcess: fixtureOwner.spawnProcess,
+      platform: "linux",
+      environment: { REA_GDB_COMMAND: provider },
+    });
+    managers.push(manager);
+    const {
+      value: { session_id: sessionId },
+    } = await expectGdbSessionStarted(manager);
+    const active = manager.execute(sessionId, "hold");
+    const pending: Promise<unknown>[] = [active];
+    const contend = async (command: string) => {
+      const controller = new AbortController();
+      const response = manager.execute(sessionId, command, controller.signal);
+      pending.push(response);
+      // If the request queued instead of refusing at capacity, cancel it
+      // without releasing the active command.
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      controller.abort();
+      return response;
     };
-    expect(await contend("overflow")).toMatchObject(constraint);
+    const awaitHeld = (command: string, operation: Promise<unknown>) =>
+      awaitAcknowledgement(
+        waitFor(async () =>
+          expect(await readFile(activePath, "utf8")).toBe(consoleLine(command)),
+        ),
+        operation,
+        `held GDB command ${command}`,
+      );
+    const trace = async () =>
+      (await readFile(tracePath, "utf8")).trimEnd().split("\n");
+    const expectedTrace = [
+      "hold",
+      "first-follower",
+      "second-follower",
+      "after-drain",
+    ].map(consoleLine);
 
-    const reason = { source: "cancelled while queued" };
-    for (const controller of controllers) controller.abort(reason);
-    expect(await Promise.all(queued)).toEqual(
-      Array.from({ length: 13 }, () =>
-        expect.objectContaining({
-          ok: false,
-          error: expect.objectContaining({
-            _tag: "AnalysisCancelledError",
-            cause: reason,
+    try {
+      await awaitHeld("hold", active);
+      const controllers = Array.from(
+        { length: 13 },
+        () => new AbortController(),
+      );
+      const queued = controllers.map((controller, index) =>
+        manager.execute(sessionId, `queued-${index}`, controller.signal),
+      );
+      const first = manager.execute(sessionId, "first-follower");
+      const second = manager.execute(sessionId, "second-follower");
+      pending.push(...queued, first, second);
+      const constraint = {
+        ok: false,
+        error: {
+          _tag: "AnalysisResourceConstraintError",
+          operation: "gdb_console",
+          resource: "transport",
+          reportedLimits: {
+            max_pending_commands: 16,
+            active_or_queued_commands: 16,
+          },
+        },
+      };
+      expect(await contend("overflow")).toMatchObject(constraint);
+
+      const reason = { source: "cancelled while queued" };
+      for (const controller of controllers) controller.abort(reason);
+      expect(await Promise.all(queued)).toEqual(
+        Array.from({ length: 13 }, () =>
+          expect.objectContaining({
+            ok: false,
+            error: expect.objectContaining({
+              _tag: "AnalysisCancelledError",
+              cause: reason,
+            }),
           }),
-        }),
-      ),
-    );
-    expect(await contend("overflow-with-cancelled-placeholders")).toMatchObject(
-      constraint,
-    );
-
-    await writeFile(releasePaths.hold, "");
-    expect((await active).ok).toBe(true);
-    await awaitHeld("first-follower", first);
-    expect(await trace()).toEqual(expectedTrace.slice(0, 2));
-    await writeFile(releasePaths.follower, "");
-    expect(
-      (await Promise.all([first, second])).map((result) => result.ok),
-    ).toEqual([true, true]);
-    expect(await manager.execute(sessionId, "after-drain")).toMatchObject({
-      ok: true,
-      value: { result: { completion_status: "complete" } },
-    });
-    expect(await trace()).toEqual(expectedTrace);
-    expect(await manager.close(sessionId)).toMatchObject({
-      ok: true,
-      value: { target_state: "none_observed" },
-    });
-    expect(manager.status(sessionId)).toBeUndefined();
-    await expectNoUnmodeledGdbCommands(unmodeledPath);
-  } finally {
-    try {
-      await Promise.all(
-        Object.values(releasePaths).map((path) => writeFile(path, "")),
+        ),
       );
-    } finally {
-      await Promise.allSettled(pending);
-    }
-  }
-});
+      expect(
+        await contend("overflow-with-cancelled-placeholders"),
+      ).toMatchObject(constraint);
 
-it("admits one close past a full GDB command queue and bounds a second concurrent close", async () => {
-  directory = await mkdtemp(join(tmpdir(), "rea-gdb-close-admission-"));
-  const { provider, activePath, releasePaths, unmodeledPath } =
-    await makeQueueProvider(directory);
-  const manager = new GdbSessionManager({
-    spawnProcess: fixtureOwner.spawnProcess,
-    platform: "linux",
-    environment: { REA_GDB_COMMAND: provider },
-  });
-  managers.push(manager);
-  const {
-    value: { session_id: sessionId },
-  } = await expectGdbSessionStarted(manager);
-  const active = manager.execute(sessionId, "hold");
-  const pending: Promise<unknown>[] = [active];
-  const controllers = Array.from({ length: 15 }, () => new AbortController());
-  try {
-    await awaitAcknowledgement(
-      waitFor(async () =>
-        expect(await readFile(activePath, "utf8")).toBe(consoleLine("hold")),
-      ),
-      active,
-      "held GDB command hold",
-    );
-    // The held command and these fill the queue to its 16-command bound.
-    const queued = controllers.map((controller, index) =>
-      manager.execute(sessionId, `queued-${index}`, controller.signal),
-    );
-    const firstClose = manager.close(sessionId);
-    const secondClose = manager.close(sessionId);
-    pending.push(...queued, firstClose, secondClose);
-    // Release before awaiting either close, so a second close that queued
-    // instead of being refused fails this test rather than waiting on it.
-    for (const controller of controllers) controller.abort();
-    await writeFile(releasePaths.hold, "");
-    expect(await secondClose).toMatchObject({
-      ok: false,
-      error: {
-        _tag: "AnalysisResourceConstraintError",
-        operation: "close_gdb_session",
-        resource: "transport",
-        reportedLimits: { max_pending_commands: 16 },
-      },
-    });
-    expect((await active).ok).toBe(true);
-    expect(await firstClose).toMatchObject({
-      ok: true,
-      value: { target_state: "none_observed" },
-    });
-    expect(manager.status(sessionId)).toBeUndefined();
-    await expectNoUnmodeledGdbCommands(unmodeledPath);
-  } finally {
-    for (const controller of controllers) controller.abort();
-    try {
-      await Promise.all(
-        Object.values(releasePaths).map((path) => writeFile(path, "")),
-      );
+      await writeFile(releasePaths.hold, "");
+      expect((await active).ok).toBe(true);
+      await awaitHeld("first-follower", first);
+      expect(await trace()).toEqual(expectedTrace.slice(0, 2));
+      await writeFile(releasePaths.follower, "");
+      expect(
+        (await Promise.all([first, second])).map((result) => result.ok),
+      ).toEqual([true, true]);
+      expect(await manager.execute(sessionId, "after-drain")).toMatchObject({
+        ok: true,
+        value: { result: { completion_status: "complete" } },
+      });
+      expect(await trace()).toEqual(expectedTrace);
+      expect(await manager.close(sessionId)).toMatchObject({
+        ok: true,
+        value: { target_state: "none_observed" },
+      });
+      expect(manager.status(sessionId)).toBeUndefined();
+      await expectNoUnmodeledGdbCommands(unmodeledPath);
     } finally {
-      await Promise.allSettled(pending);
+      try {
+        await Promise.all(
+          Object.values(releasePaths).map((path) => writeFile(path, "")),
+        );
+      } finally {
+        await Promise.allSettled(pending);
+      }
     }
-  }
-});
+  },
+);
+
+it.skipIf(process.platform === "win32")(
+  "admits one close past a full GDB command queue and bounds a second concurrent close",
+  async () => {
+    directory = await mkdtemp(join(tmpdir(), "rea-gdb-close-admission-"));
+    const { provider, activePath, releasePaths, unmodeledPath } =
+      await makeQueueProvider(directory);
+    const manager = new GdbSessionManager({
+      spawnProcess: fixtureOwner.spawnProcess,
+      platform: "linux",
+      environment: { REA_GDB_COMMAND: provider },
+    });
+    managers.push(manager);
+    const {
+      value: { session_id: sessionId },
+    } = await expectGdbSessionStarted(manager);
+    const active = manager.execute(sessionId, "hold");
+    const pending: Promise<unknown>[] = [active];
+    const controllers = Array.from({ length: 15 }, () => new AbortController());
+    try {
+      await awaitAcknowledgement(
+        waitFor(async () =>
+          expect(await readFile(activePath, "utf8")).toBe(consoleLine("hold")),
+        ),
+        active,
+        "held GDB command hold",
+      );
+      // The held command and these fill the queue to its 16-command bound.
+      const queued = controllers.map((controller, index) =>
+        manager.execute(sessionId, `queued-${index}`, controller.signal),
+      );
+      const firstClose = manager.close(sessionId);
+      const secondClose = manager.close(sessionId);
+      pending.push(...queued, firstClose, secondClose);
+      // Release before awaiting either close, so a second close that queued
+      // instead of being refused fails this test rather than waiting on it.
+      for (const controller of controllers) controller.abort();
+      await writeFile(releasePaths.hold, "");
+      expect(await secondClose).toMatchObject({
+        ok: false,
+        error: {
+          _tag: "AnalysisResourceConstraintError",
+          operation: "close_gdb_session",
+          resource: "transport",
+          reportedLimits: { max_pending_commands: 16 },
+        },
+      });
+      expect((await active).ok).toBe(true);
+      expect(await firstClose).toMatchObject({
+        ok: true,
+        value: { target_state: "none_observed" },
+      });
+      expect(manager.status(sessionId)).toBeUndefined();
+      await expectNoUnmodeledGdbCommands(unmodeledPath);
+    } finally {
+      for (const controller of controllers) controller.abort();
+      try {
+        await Promise.all(
+          Object.values(releasePaths).map((path) => writeFile(path, "")),
+        );
+      } finally {
+        await Promise.allSettled(pending);
+      }
+    }
+  },
+);

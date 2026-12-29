@@ -1,5 +1,5 @@
 import { decodeStrictUtf8 } from "../domain/strictUtf8.js";
-import type { Stats } from "node:fs";
+import type { BigIntStats, Stats } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
 
 import {
@@ -340,12 +340,12 @@ export const readRegularFileText = (
 export const readRegularFileTextSnapshot = (
   path: string,
   options: RegularFileReadOptions = {},
-): Promise<{ readonly text: string; readonly state: Stats }> =>
+): Promise<{ readonly text: string; readonly state: BigIntStats }> =>
   readRegularFileContent(
     path,
-    (bytes, state) => ({
+    async (bytes, handle) => ({
       text: decodeFileText(path, bytes),
-      state,
+      state: await handle.stat({ bigint: true }),
     }),
     options,
   );
@@ -361,7 +361,7 @@ const decodeFileText = (path: string, bytes: Buffer): string => {
 
 const readRegularFileContent = <Value>(
   path: string,
-  decode: (bytes: Buffer, state: Stats) => Value,
+  decode: (bytes: Buffer, handle: FileHandle) => Value | Promise<Value>,
   options: RegularFileReadOptions,
 ): Promise<Value> => {
   const operation = withRegularFile(
@@ -378,7 +378,7 @@ const readRegularFileContent = <Value>(
         });
         if (bytes === undefined || bytes.length !== stats.size)
           throw new RegularFileChangedError(path);
-        return decode(bytes, stats);
+        return await decode(bytes, handle);
       } catch (cause: unknown) {
         if (
           options.cancellationFailure !== undefined &&

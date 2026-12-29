@@ -1,6 +1,13 @@
 import { HOST_PLATFORM } from "../../../src/platform/HostPlatform.js";
 import { chmod, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import { parse as parseToml } from "smol-toml";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -355,7 +362,11 @@ describe("client registration launcher identity", () => {
       state: "aligned",
     });
 
-    const relativeInterpreter = relative(process.cwd(), process.execPath);
+    // On Windows a cross-drive relative() returns an absolute path.
+    const fromCwd = relative(process.cwd(), process.execPath);
+    const relativeInterpreter = isAbsolute(fromCwd)
+      ? `./${basename(process.execPath)}`
+      : fromCwd;
     await writeFile(
       configPath,
       JSON.stringify(registration(currentEntry, relativeInterpreter)),

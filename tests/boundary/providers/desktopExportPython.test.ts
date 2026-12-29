@@ -3,11 +3,8 @@ import {
   desktopViewPolicy,
   type DesktopViewPolicy,
 } from "../../../src/domain/desktop/desktopViewPolicy.js";
-import {
-  execFileSync,
-  spawnSync,
-  type ExecFileSyncOptionsWithStringEncoding,
-} from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { execPython } from "../../fixtures/execPython.js";
 import {
   chmod,
   mkdir,
@@ -34,28 +31,6 @@ import { safeParseJson } from "../../../src/domain/safeJson.js";
 import { withheldSettings } from "../../../src/domain/desktop/appWithheld.js";
 import { withheldSettingsClass } from "../../../src/domain/desktop/appExportWithheld.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
-
-/** Keep the exported Python helpers out of the host command-line size limit. */
-const execPython = async (
-  args: string[],
-  options: ExecFileSyncOptionsWithStringEncoding,
-): Promise<string> => {
-  const directory = await createTestTempDirectory("rea-export-python-");
-  const script = join(directory, "fixture.py");
-  const codeIndex = args.indexOf("-c");
-  await writeFile(script, args[codeIndex + 1]!, "utf8");
-  return execFileSync(
-    process.platform === "win32" ? "python" : "python3",
-    [
-      "-X",
-      "utf8",
-      ...args.slice(0, codeIndex),
-      script,
-      ...args.slice(codeIndex + 2),
-    ],
-    options,
-  );
-};
 
 /** The exported module's view format for each file, run with only its standard library imports. */
 const pythonFormats = async (files: readonly (readonly [string, string])[]) => {
@@ -202,21 +177,27 @@ it("respells the captured home in UTF-16 seeds with a byte-order mark, keeping t
   ]);
 });
 
-it("seeds each file the bundle lists in SEED_MODES with that mode, as a lock whose app checks it stays 0600", async () => {
-  const root = await createTestTempDirectory("desktop-seed-modes-");
-  await mkdir(join(root, "seed", ".config", "notes"), { recursive: true });
-  await writeFile(
-    join(root, "seed", ".config", "notes", "secret.ini"),
-    "[s]\n",
-  );
-  await writeFile(join(root, "seed", "run.sh"), "#!/bin/sh\n");
-  const work = "work.txt";
-  const home = join(root, "home");
-  await writeFile(join(root, "seed", work), utf16("/home/ada/project\n", "be"));
-  const imports = PYTHON_IMPORTS.split("\n")
-    .filter((line) => !line.includes("agentenv_protocol"))
-    .join("\n");
-  const program = `${imports}
+// The Linux guest restores exact 0600 and 0755 modes, which NTFS does not expose.
+it.skipIf(process.platform === "win32")(
+  "seeds each file the bundle lists in SEED_MODES with that mode, as a lock whose app checks it stays 0600",
+  async () => {
+    const root = await createTestTempDirectory("desktop-seed-modes-");
+    await mkdir(join(root, "seed", ".config", "notes"), { recursive: true });
+    await writeFile(
+      join(root, "seed", ".config", "notes", "secret.ini"),
+      "[s]\n",
+    );
+    await writeFile(join(root, "seed", "run.sh"), "#!/bin/sh\n");
+    const work = "work.txt";
+    const home = join(root, "home");
+    await writeFile(
+      join(root, "seed", work),
+      utf16("/home/ada/project\n", "be"),
+    );
+    const imports = PYTHON_IMPORTS.split("\n")
+      .filter((line) => !line.includes("agentenv_protocol"))
+      .join("\n");
+    const program = `${imports}
 SEED_HOME = "/home/ada"
 TEXT_SEEDS = frozenset(["work.txt"])
 SEED_MODES = {".config/notes/secret.ini": 0o600, "run.sh": 0o755}
@@ -225,15 +206,18 @@ ${PYTHON_HELPERS}
 _seed_home(Path(sys.argv[2]))
 `;
 
-  execFileSync("python3", ["-I", "-B", "-c", program, root, home]);
+    await execPython(["-I", "-B", "-c", program, root, home], {
+      encoding: "utf8",
+    });
 
-  const mode = async (path: string) =>
-    (await stat(join(root, "home", path))).mode & 0o777;
-  expect(await mode(".config/notes/secret.ini")).toBe(0o600);
-  expect(await mode("run.sh")).toBe(0o755);
-  const restored = await readFile(join(home, work));
-  expect(restored.equals(utf16(`${home}/project\n`, "be"))).toBe(true);
-});
+    const mode = async (path: string) =>
+      (await stat(join(root, "home", path))).mode & 0o777;
+    expect(await mode(".config/notes/secret.ini")).toBe(0o600);
+    expect(await mode("run.sh")).toBe(0o755);
+    const restored = await readFile(join(home, work));
+    expect(restored.equals(utf16(`${home}/project\n`, "be"))).toBe(true);
+  },
+);
 
 it.each([true, false])(
   "restores nested selected aliases in either selection order (%s)",
@@ -486,40 +470,44 @@ SEED_HOME = "/home/ada"\n${PYTHON_HELPERS}\nprint(_taskbar_window(sys.argv[1]))`
   ).trim();
 };
 
-it("holds readiness until a window of the app's class that the taskbar lists is shown, not its splash", async () => {
-  const splash =
-    'WM_CLASS(STRING) = "varicad", "varicad"\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_SKIP_PAGER, _NET_WM_STATE_SKIP_TASKBAR, _NET_WM_STATE_ABOVE';
-  const main =
-    'WM_CLASS(STRING) = "varicad", "varicad"\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_HORZ, _NET_WM_STATE_FOCUSED';
-  const other =
-    'WM_CLASS(STRING) = "mousepad", "Mousepad"\n_NET_WM_STATE(ATOM) = ';
+// The window-readiness probes execute an X11 xprop shebang fixture.
+it.skipIf(process.platform === "win32")(
+  "holds readiness until a window of the app's class that the taskbar lists is shown, not its splash",
+  async () => {
+    const splash =
+      'WM_CLASS(STRING) = "varicad", "varicad"\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_SKIP_PAGER, _NET_WM_STATE_SKIP_TASKBAR, _NET_WM_STATE_ABOVE';
+    const main =
+      'WM_CLASS(STRING) = "varicad", "varicad"\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_HORZ, _NET_WM_STATE_FOCUSED';
+    const other =
+      'WM_CLASS(STRING) = "mousepad", "Mousepad"\n_NET_WM_STATE(ATOM) = ';
 
-  expect(
-    await taskbarWindow(await fakeXprop({ "0x1": splash }), "varicad"),
-  ).toBe("False");
-  expect(
-    await taskbarWindow(
-      await fakeXprop({ "0x1": splash, "0x2": main }),
-      "varicad",
-    ),
-  ).toBe("True");
-  expect(
-    await taskbarWindow(
-      await fakeXprop({ "0x1": splash, "0x3": other }),
-      "varicad",
-    ),
-  ).toBe("False");
-  expect(
-    await taskbarWindow(await fakeXprop({ "0x3": other }), "Mousepad"),
-  ).toBe("True");
-  const typedSplash =
-    'WM_CLASS(STRING) = "varicad", "varicad"\n_NET_WM_STATE(ATOM) = \n_NET_WM_WINDOW_TYPE(ATOM) = _NET_WM_WINDOW_TYPE_SPLASH';
-  expect(
-    await taskbarWindow(await fakeXprop({ "0x4": typedSplash }), "varicad"),
-  ).toBe("False");
-});
+    expect(
+      await taskbarWindow(await fakeXprop({ "0x1": splash }), "varicad"),
+    ).toBe("False");
+    expect(
+      await taskbarWindow(
+        await fakeXprop({ "0x1": splash, "0x2": main }),
+        "varicad",
+      ),
+    ).toBe("True");
+    expect(
+      await taskbarWindow(
+        await fakeXprop({ "0x1": splash, "0x3": other }),
+        "varicad",
+      ),
+    ).toBe("False");
+    expect(
+      await taskbarWindow(await fakeXprop({ "0x3": other }), "Mousepad"),
+    ).toBe("True");
+    const typedSplash =
+      'WM_CLASS(STRING) = "varicad", "varicad"\n_NET_WM_STATE(ATOM) = \n_NET_WM_WINDOW_TYPE(ATOM) = _NET_WM_WINDOW_TYPE_SPLASH';
+    expect(
+      await taskbarWindow(await fakeXprop({ "0x4": typedSplash }), "varicad"),
+    ).toBe("False");
+  },
+);
 
-it.each([
+it.skipIf(process.platform === "win32").each([
   [
     "canonicalizes a hexadecimal window id",
     { "0xA00007": 'WM_CLASS(STRING) = "editor", "ModelEditor"' },

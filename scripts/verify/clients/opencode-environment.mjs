@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { canonicalCallerPath } from "../../../dist/filesystem/canonicalCallerPath.js";
 import { access } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { SELECTED_REGISTRATION_SETTINGS } from "../../../dist/application/SetupRegistrationEnvironment.js";
@@ -57,6 +58,10 @@ export async function assertIsolatedOpenCodeSources(
   context,
 ) {
   if (dialect !== "v2") return;
+  // On Windows access() can report ENOENT for a regular file in the path.
+  // Verify the workspace ancestry before accepting missing configuration.
+  if (process.platform === "win32")
+    await canonicalCallerPath(workspaceDirectory);
   const projectConfigs = clientProjectConfigurationPaths(
     { name: "opencode", format: "opencode" },
     workspaceDirectory,

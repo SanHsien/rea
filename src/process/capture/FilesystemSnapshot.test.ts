@@ -55,6 +55,22 @@ it.skipIf(process.platform === "win32")(
   },
 );
 
+it("compares full file identifiers while hashing a snapshot", async () => {
+  const directory = await createTestTempDirectory("rea-snapshot-bigint-");
+  const path = join(directory, "file");
+  await writeFile(path, "fixture");
+  const original = await lstat(path, { bigint: true });
+  await expect(hashFile(path, original, 7)).resolves.toMatchObject({
+    state: "hashed",
+  });
+  const changed = await lstat(path, { bigint: true });
+  changed.ino = original.ino + 1n;
+  await expect(hashFile(path, changed, 7)).resolves.toMatchObject({
+    state: "omitted",
+    reason: "file_changed_or_short_read",
+  });
+});
+
 it("does not hash a replacement file using the earlier path metadata", async () => {
   const directory = await createTestTempDirectory("rea-snapshot-identity-");
   const path = join(directory, "observed-file");
