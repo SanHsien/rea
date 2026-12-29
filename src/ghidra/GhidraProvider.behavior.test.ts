@@ -3363,14 +3363,18 @@ const decompileDeadline = async (
 };
 
 describe("Ghidra decompile deadline for a finished invocation", () => {
-  it.each([
+  it.for([
     { seconds: 5, source: "fresh-import" },
     { seconds: 2_147_483, source: "fresh-import" },
     { seconds: 5, source: "existing-project" },
     { seconds: 5, source: "owned-checkpoint" },
   ] as const)(
     "delivers each lifetime's recovery for a $seconds-second deadline ($source)",
-    async ({ seconds, source }) => {
+    async ({ seconds, source }, context) => {
+      if (process.platform === "win32" && source === "owned-checkpoint")
+        context.skip(
+          "The checkpoint directory requires an absolute POSIX path.",
+        );
       const { message, continuing, invocation } = await decompileDeadline(
         seconds,
         source,
@@ -6091,28 +6095,34 @@ describe("Ghidra startup deadline for a finished invocation", () => {
   });
 });
 
-it("identifies checkpoint recovery for a timed-out startup", async () => {
-  const root = await createTestTempDirectory("rea-startup-checkpoint-");
-  for (const lifetime of ["invocation", "continuing"] as const) {
-    const projected = await ghidraTimedOut(
-      "start",
-      "Ghidra startup deadline elapsed",
-      { REA_GHIDRA_CHECKPOINT_DIR: root },
-      { callerLifetime: lifetime },
-    );
-    expect(projected).toMatchObject({
-      code: "provider_timeout",
-      details: { timeout_ms: 250 },
-    });
-    expect(projected.message).toMatch(/checkpoint restore.*initial analysis/u);
-    expect(projected.remediation.action).toContain(
-      "Keep REA_GHIDRA_CHECKPOINT_DIR",
-    );
-    expect(projected.remediation.action).toMatch(
-      /first checkpoint must complete once/u,
-    );
-  }
-});
+// The selected checkpoint directory must be an absolute POSIX path.
+it.skipIf(process.platform === "win32")(
+  "identifies checkpoint recovery for a timed-out startup",
+  async () => {
+    const root = await createTestTempDirectory("rea-startup-checkpoint-");
+    for (const lifetime of ["invocation", "continuing"] as const) {
+      const projected = await ghidraTimedOut(
+        "start",
+        "Ghidra startup deadline elapsed",
+        { REA_GHIDRA_CHECKPOINT_DIR: root },
+        { callerLifetime: lifetime },
+      );
+      expect(projected).toMatchObject({
+        code: "provider_timeout",
+        details: { timeout_ms: 250 },
+      });
+      expect(projected.message).toMatch(
+        /checkpoint restore.*initial analysis/u,
+      );
+      expect(projected.remediation.action).toContain(
+        "Keep REA_GHIDRA_CHECKPOINT_DIR",
+      );
+      expect(projected.remediation.action).toMatch(
+        /first checkpoint must complete once/u,
+      );
+    }
+  },
+);
 
 describe("the cancel grace launch control", () => {
   const open = async (environment: Readonly<Record<string, string>>) => {
@@ -6218,41 +6228,47 @@ describe("the checkpoint save wait launch control", () => {
     return { received, result };
   };
 
-  it("hands a checkpointed session the launch value and leaves the default implicit", async () => {
-    const root = await createTestTempDirectory("rea-save-wait-");
-    const selected = await open({
-      REA_GHIDRA_CHECKPOINT_DIR: root,
-      REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS: "1200",
-    });
-    expect(selected.received).toEqual([{ waitMs: 1_200, source: "setting" }]);
-    const unset = await open({ REA_GHIDRA_CHECKPOINT_DIR: root });
-    expect(unset.received).toEqual([{ waitMs: 30_000, source: "default" }]);
-  });
+  it.skipIf(process.platform === "win32")(
+    "hands a checkpointed session the launch value and leaves the default implicit",
+    async () => {
+      const root = await createTestTempDirectory("rea-save-wait-");
+      const selected = await open({
+        REA_GHIDRA_CHECKPOINT_DIR: root,
+        REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS: "1200",
+      });
+      expect(selected.received).toEqual([{ waitMs: 1_200, source: "setting" }]);
+      const unset = await open({ REA_GHIDRA_CHECKPOINT_DIR: root });
+      expect(unset.received).toEqual([{ waitMs: 30_000, source: "default" }]);
+    },
+  );
 
-  it("refuses a checkpointed session on an invalid value and leaves ephemeral sessions alone", async () => {
-    const root = await createTestTempDirectory("rea-save-wait-invalid-");
-    const refused = await open({
-      REA_GHIDRA_CHECKPOINT_DIR: root,
-      REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS: "600001",
-    });
-    expect(refused.received).toEqual([]);
-    if (refused.result.ok) throw new Error("invalid save wait was applied");
-    expect(projectAnalysisError(refused.result.error)).toMatchObject({
-      code: "configuration_invalid",
-      details: {
-        settings: [{ setting: "REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS" }],
-      },
-    });
-    // Without a checkpoint nothing applies the wait.
-    const ephemeral = await open({
-      REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS: "600001",
-    });
-    expect(ephemeral.received).toEqual([undefined]);
-    if (!ephemeral.result.ok)
-      expect(projectAnalysisError(ephemeral.result.error).code).not.toBe(
-        "configuration_invalid",
-      );
-  });
+  it.skipIf(process.platform === "win32")(
+    "refuses a checkpointed session on an invalid value and leaves ephemeral sessions alone",
+    async () => {
+      const root = await createTestTempDirectory("rea-save-wait-invalid-");
+      const refused = await open({
+        REA_GHIDRA_CHECKPOINT_DIR: root,
+        REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS: "600001",
+      });
+      expect(refused.received).toEqual([]);
+      if (refused.result.ok) throw new Error("invalid save wait was applied");
+      expect(projectAnalysisError(refused.result.error)).toMatchObject({
+        code: "configuration_invalid",
+        details: {
+          settings: [{ setting: "REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS" }],
+        },
+      });
+      // Without a checkpoint nothing applies the wait.
+      const ephemeral = await open({
+        REA_GHIDRA_CHECKPOINT_SAVE_WAIT_MS: "600001",
+      });
+      expect(ephemeral.received).toEqual([undefined]);
+      if (!ephemeral.result.ok)
+        expect(projectAnalysisError(ephemeral.result.error).code).not.toBe(
+          "configuration_invalid",
+        );
+    },
+  );
 });
 
 const startFailure = async (

@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it as test, onTestFinished } from "vitest";
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
 
 import {
@@ -6,8 +6,11 @@ import {
   startHopperFixtureClient as startClient,
 } from "./hopperClient.fixture.js";
 
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
+
 describe("HopperClient restart", () => {
-  it("does not finish startup after an immediate close", async () => {
+  test("does not finish startup after an immediate close", async () => {
     const client = new HopperClient({
       launcher: new FixtureLauncher(),
       startupTimeoutMs: 1_000,

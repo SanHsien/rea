@@ -6,7 +6,13 @@ import {
 } from "./hopperClient.fixture.js";
 import { once } from "node:events";
 
-import { describe, expect, expectTypeOf, it, onTestFinished } from "vitest";
+import {
+  describe,
+  expect,
+  expectTypeOf,
+  it as test,
+  onTestFinished,
+} from "vitest";
 import { z } from "zod";
 
 import { HopperProcessError } from "../../../../src/hopper/HopperErrors.js";
@@ -19,6 +25,9 @@ import { providerCleanupFailure } from "../../../../src/hopper/HopperDiagnostics
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
 
 import { waitFor } from "../../../support/testWait.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 const MIB = 1024 * 1024;
 
@@ -97,7 +106,7 @@ describe("HopperClient protocol", () => {
     expect(launcher.processes).toHaveLength(1);
   });
 
-  it("sanitizes unexpected owned-cleanup exceptions", () => {
+  test("sanitizes unexpected owned-cleanup exceptions", () => {
     expect(
       providerCleanupFailure(
         new Error("secret-run-token 22222222-2222-4222-8222-222222222222"),
@@ -361,7 +370,7 @@ describe("HopperClient reply framing", () => {
     },
   );
 
-  it("refuses an invalid reply ceiling seed before launching Hopper", async () => {
+  test("refuses an invalid reply ceiling seed before launching Hopper", async () => {
     const invalid = new ConfigurationError("invalid bridge.max_reply_bytes");
     const launcher = new FixtureLauncher();
     const client = new HopperClient({
@@ -452,7 +461,9 @@ describe("HopperClient reply framing", () => {
     // The getter-backed runtime setting reads whichever caller admits next.
     const limit = { maximumBytes: 4 * MIB, source: "runtime" as const };
     const launcher = new FixtureLauncher();
-    const client = await startClient(launcher, { bridgeMaxReplyBytes: limit });
+    const client = await startClient(launcher, {
+      bridgeMaxReplyBytes: limit,
+    });
 
     const large = client.callTool(
       "echo",
@@ -493,7 +504,9 @@ it("preserves caller cancellation while a late valid UTF-8 reply drains", async 
   if (result.ok) throw new Error("Expected caller cancellation");
   expect(result.error).toMatchObject({ _tag: "HopperCancelledError" });
   expect(result.error.cause).toBe(reason);
-  expect(client.requestActivity()).toMatchObject({ callerState: "cancelled" });
+  expect(client.requestActivity()).toMatchObject({
+    callerState: "cancelled",
+  });
   await launcher.release(request);
   await waitFor(() => expect(client.requestActivity()).toBeNull());
   await expect(

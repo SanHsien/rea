@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it as test } from "vitest";
 
 import {
   HopperFixtureLauncher,
   startHopperFixtureClient as startClient,
 } from "./hopperClient.fixture.js";
 import { waitFor } from "../../../support/testWait.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 describe("HopperClient progress", () => {
   it("forwards correlated Python progress before the terminal response", async () => {

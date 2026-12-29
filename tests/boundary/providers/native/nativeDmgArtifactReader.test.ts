@@ -722,75 +722,79 @@ describe("DMG attach recovery", () => {
 });
 
 describe("DMG rooted ownership isolation", () => {
-  it("detaches its rooted group while leaving a concurrent foreign image alone", async () => {
-    const calls: string[][] = [];
-    const mount = createMountFixture();
-    let mountPoint: string | undefined;
-    let ownedAttached = false;
-    const host: NativeDmgHost = {
-      async run(arguments_) {
-        calls.push([...arguments_]);
-        if (arguments_[0] === "info")
+  // These hdiutil mount checks require absolute POSIX volume paths.
+  it.skipIf(process.platform === "win32")(
+    "detaches its rooted group while leaving a concurrent foreign image alone",
+    async () => {
+      const calls: string[][] = [];
+      const mount = createMountFixture();
+      let mountPoint: string | undefined;
+      let ownedAttached = false;
+      const host: NativeDmgHost = {
+        async run(arguments_) {
+          calls.push([...arguments_]);
+          if (arguments_[0] === "info")
+            return {
+              stdout:
+                !ownedAttached || mountPoint === undefined
+                  ? emptyInfoPlist
+                  : build({
+                      images: [
+                        {
+                          "image-path": "/tmp/image.dmg",
+                          "system-entities": [
+                            {
+                              "dev-entry": "/dev/disk26",
+                              "mount-point": mountPoint,
+                            },
+                          ],
+                        },
+                        {
+                          "image-path": "/tmp/foreign.dmg",
+                          "system-entities": [
+                            {
+                              "dev-entry": "/dev/disk99",
+                              "mount-point": "/Volumes/Foreign",
+                            },
+                          ],
+                        },
+                      ],
+                    }),
+              exitCode: 0,
+            };
+          if (arguments_[0] === "detach") {
+            if (arguments_[1] === "/dev/disk26") ownedAttached = false;
+            return { stdout: "", exitCode: 0 };
+          }
+          if (arguments_[0] !== "attach") return { stdout: "", exitCode: 0 };
+          ({ mountPoint } = await mount.createVolume(arguments_));
+          ownedAttached = true;
           return {
-            stdout:
-              !ownedAttached || mountPoint === undefined
-                ? emptyInfoPlist
-                : build({
-                    images: [
-                      {
-                        "image-path": "/tmp/image.dmg",
-                        "system-entities": [
-                          {
-                            "dev-entry": "/dev/disk26",
-                            "mount-point": mountPoint,
-                          },
-                        ],
-                      },
-                      {
-                        "image-path": "/tmp/foreign.dmg",
-                        "system-entities": [
-                          {
-                            "dev-entry": "/dev/disk99",
-                            "mount-point": "/Volumes/Foreign",
-                          },
-                        ],
-                      },
-                    ],
-                  }),
+            stdout: attachPlist([
+              { "dev-entry": "/dev/disk26", "mount-point": mountPoint },
+            ]),
             exitCode: 0,
           };
-        if (arguments_[0] === "detach") {
-          if (arguments_[1] === "/dev/disk26") ownedAttached = false;
-          return { stdout: "", exitCode: 0 };
-        }
-        if (arguments_[0] !== "attach") return { stdout: "", exitCode: 0 };
-        ({ mountPoint } = await mount.createVolume(arguments_));
-        ownedAttached = true;
-        return {
-          stdout: attachPlist([
-            { "dev-entry": "/dev/disk26", "mount-point": mountPoint },
-          ]),
-          exitCode: 0,
-        };
-      },
-    };
+        },
+      };
 
-    const reader = await createAttachedReader(
-      "/tmp/image.dmg",
-      process.env,
-      undefined,
-      host,
-    );
-    await reader.close();
-    expect(calls.filter(([operation]) => operation === "detach")).toEqual([
-      ["detach", "/dev/disk26"],
-    ]);
-    expect(ownedAttached).toBe(false);
-    expect(calls).not.toContainEqual(["detach", "/dev/disk99"]);
-    expect(
-      await realpath(mount.root() ?? "").catch(() => undefined),
-    ).toBeUndefined();
-  });
+      const reader = await createAttachedReader(
+        "/tmp/image.dmg",
+        process.env,
+        undefined,
+        host,
+      );
+      await reader.close();
+      expect(calls.filter(([operation]) => operation === "detach")).toEqual([
+        ["detach", "/dev/disk26"],
+      ]);
+      expect(ownedAttached).toBe(false);
+      expect(calls).not.toContainEqual(["detach", "/dev/disk99"]);
+      expect(
+        await realpath(mount.root() ?? "").catch(() => undefined),
+      ).toBeUndefined();
+    },
+  );
 });
 
 describe("DMG failed attach output recovery", () => {
@@ -1032,46 +1036,49 @@ describe("DMG attach cancellation and preexisting mounts", () => {
     },
   );
 
-  it("leaves a preexisting outside-root mount attached", async () => {
-    const calls: string[][] = [];
-    const host: NativeDmgHost = {
-      async run(arguments_) {
-        calls.push([...arguments_]);
-        if (arguments_[0] === "info")
-          return {
-            stdout: infoPlist("/tmp/image.dmg", [
-              {
-                "dev-entry": "/dev/disk22",
-                "mount-point": "/Volumes/AlreadyMounted",
-              },
-            ]),
-            exitCode: 0,
-          };
-        if (arguments_[0] === "attach")
-          return {
-            stdout: attachPlist([
-              {
-                "dev-entry": "/dev/disk22",
-                "mount-point": "/Volumes/AlreadyMounted",
-              },
-            ]),
-            exitCode: 0,
-          };
-        return { stdout: "", exitCode: 0 };
-      },
-    };
+  it.skipIf(process.platform === "win32")(
+    "leaves a preexisting outside-root mount attached",
+    async () => {
+      const calls: string[][] = [];
+      const host: NativeDmgHost = {
+        async run(arguments_) {
+          calls.push([...arguments_]);
+          if (arguments_[0] === "info")
+            return {
+              stdout: infoPlist("/tmp/image.dmg", [
+                {
+                  "dev-entry": "/dev/disk22",
+                  "mount-point": "/Volumes/AlreadyMounted",
+                },
+              ]),
+              exitCode: 0,
+            };
+          if (arguments_[0] === "attach")
+            return {
+              stdout: attachPlist([
+                {
+                  "dev-entry": "/dev/disk22",
+                  "mount-point": "/Volumes/AlreadyMounted",
+                },
+              ]),
+              exitCode: 0,
+            };
+          return { stdout: "", exitCode: 0 };
+        },
+      };
 
-    await expect(
-      createAttachedReader("/tmp/image.dmg", process.env, undefined, host),
-    ).rejects.toMatchObject({ reason: "path" });
-    expect(calls.filter(([operation]) => operation === "detach")).toEqual([]);
-    expect(calls.map(([operation]) => operation)).toEqual([
-      "verify",
-      "info",
-      "attach",
-      "info",
-    ]);
-  });
+      await expect(
+        createAttachedReader("/tmp/image.dmg", process.env, undefined, host),
+      ).rejects.toMatchObject({ reason: "path" });
+      expect(calls.filter(([operation]) => operation === "detach")).toEqual([]);
+      expect(calls.map(([operation]) => operation)).toEqual([
+        "verify",
+        "info",
+        "attach",
+        "info",
+      ]);
+    },
+  );
 });
 
 describe("native DMG command failure diagnostics", () => {

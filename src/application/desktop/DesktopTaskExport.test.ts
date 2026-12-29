@@ -480,43 +480,47 @@ const readerTask = (lines: string[], reader: object = VERSION_READER) => ({
 });
 
 describe("exportDesktopApplication with a task's readers", () => {
-  it("runs a reader on the seed as the bundle ships it and on the end, keeps the task and ships the reader", async () => {
-    const { result, directory } = await exportWithTasks(
-      readerTask(["version v2"]),
-    );
+  // These cases run the Linux guest reader (POSIX killpg and sh) on the host.
+  it.skipIf(process.platform === "win32")(
+    "runs a reader on the seed as the bundle ships it and on the end, keeps the task and ships the reader",
+    async () => {
+      const { result, directory } = await exportWithTasks(
+        readerTask(["version v2"]),
+      );
 
-    if (result instanceof Error) throw result;
-    expect(result.normalized_result).toMatchObject({
-      tasks: [{ name: "note-milk", checks: 1, failing_on_seed: ["version"] }],
-    });
-    const verifier = await readFile(
-      join(directory, "artifacts/note-milk-check/verify.py"),
-      "utf8",
-    );
-    expect(verifier).toContain('"reader": "version"');
-    const readerLine = verifier.match(
-      /^\s*(\{"id": "version", "arguments": .*\}),$/mu,
-    );
-    expect(readerLine).not.toBeNull();
-    const shippedReader = JSON.parse(readerLine?.[1] ?? "null") as {
-      arguments: string[];
-    };
-    expect(shippedReader.arguments.length).toBeGreaterThan(0);
-    expect(
-      shippedReader.arguments.every((part) => typeof part === "string"),
-    ).toBe(true);
-    expect(JSON.parse(shippedReader.arguments.join(""))).toMatchObject({
-      id: "version",
-      path: DATABASE,
-      argv: VERSION_READER.argv,
-      output: VERSION_READER.output,
-    });
-    const readme = await readFile(join(directory, "README.md"), "utf8");
-    expect(readme).toContain("Readers");
-    expect(readme).toContain("`version` reads `.local/share/notes/notes.db`");
-  });
+      if (result instanceof Error) throw result;
+      expect(result.normalized_result).toMatchObject({
+        tasks: [{ name: "note-milk", checks: 1, failing_on_seed: ["version"] }],
+      });
+      const verifier = await readFile(
+        join(directory, "artifacts/note-milk-check/verify.py"),
+        "utf8",
+      );
+      expect(verifier).toContain('"reader": "version"');
+      const readerLine = verifier.match(
+        /^\s*(\{"id": "version", "arguments": .*\}),$/mu,
+      );
+      expect(readerLine).not.toBeNull();
+      const shippedReader = JSON.parse(readerLine?.[1] ?? "null") as {
+        arguments: string[];
+      };
+      expect(shippedReader.arguments.length).toBeGreaterThan(0);
+      expect(
+        shippedReader.arguments.every((part) => typeof part === "string"),
+      ).toBe(true);
+      expect(JSON.parse(shippedReader.arguments.join(""))).toMatchObject({
+        id: "version",
+        path: DATABASE,
+        argv: VERSION_READER.argv,
+        output: VERSION_READER.output,
+      });
+      const readme = await readFile(join(directory, "README.md"), "utf8");
+      expect(readme).toContain("Readers");
+      expect(readme).toContain("`version` reads `.local/share/notes/notes.db`");
+    },
+  );
 
-  it.each([
+  it.skipIf(process.platform === "win32").each([
     [
       readerTask(["version v3"]),
       'Check "version" fails on the captured end state',

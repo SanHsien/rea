@@ -84,28 +84,32 @@ describe("runSolveHelper", () => {
     }
   });
 
-  it("records a helper stopped at its deadline without a report as a failed solve of unknown cost, its cleanup known", async () => {
-    const runner = await fakeAgentEnvSolves([SOLVE]);
-    const environment = { ...runner.environment, FAKE_SOLVE_HANGS: "1" };
-    const retained: SolveCleanupOwner[] = [];
+  // These helper tests rely on catchable POSIX signals and a /bin/sh Docker stub.
+  it.skipIf(process.platform === "win32")(
+    "records a helper stopped at its deadline without a report as a failed solve of unknown cost, its cleanup known",
+    async () => {
+      const runner = await fakeAgentEnvSolves([SOLVE]);
+      const environment = { ...runner.environment, FAKE_SOLVE_HANGS: "1" };
+      const retained: SolveCleanupOwner[] = [];
 
-    const report = await runSolveHelper({
-      ...(await options(environment)),
-      signal: new AbortController().signal,
-      retainCleanup: (owner) => retained.push(owner),
-      timing: { solveMs: 1_000, stopMs: 300 },
-    });
+      const report = await runSolveHelper({
+        ...(await options(environment)),
+        signal: new AbortController().signal,
+        retainCleanup: (owner) => retained.push(owner),
+        timing: { solveMs: 1_000, stopMs: 300 },
+      });
 
-    expect(report).toMatchObject({
-      outcome: "failed",
-      usd: null,
-      turns: null,
-      checks: [],
-      cleanup: { unknown: false, sandboxes: [] },
-    });
-    expect(report.error).toMatch(/stopped \(SIG[A-Z]+\) without a report/u);
-    expect(retained).toHaveLength(0);
-  });
+      expect(report).toMatchObject({
+        outcome: "failed",
+        usd: null,
+        turns: null,
+        checks: [],
+        cleanup: { unknown: false, sandboxes: [] },
+      });
+      expect(report.error).toMatch(/stopped \(SIG[A-Z]+\) without a report/u);
+      expect(retained).toHaveLength(0);
+    },
+  );
 
   it("keeps a finished solve's outcome when its trajectory totals fall outside the report's types", async () => {
     for (const totals of [
@@ -171,42 +175,45 @@ describe("runSolveHelper", () => {
   });
 });
 
-it("retains a reported sandbox on failed removal, then retries that exact sandbox", async () => {
-  const runner = await fakeAgentEnvSolves([SOLVE]);
-  const root = await createTestTempDirectory("solve-sandbox-cleanup-");
-  const docker = join(root, "docker");
-  const permit = join(root, "permit");
-  await writeFile(
-    docker,
-    `#!/bin/sh\nif [ "$1" = ps ]; then echo owned-container; exit 0; fi\n[ -f "$FAKE_CLEANUP_PERMIT" ]\n`,
-  );
-  await chmod(docker, 0o755);
-  const retained: SolveCleanupOwner[] = [];
-  const failure = await runSolveHelper({
-    ...(await options({
-      ...runner.environment,
-      REA_DOCKER_COMMAND: docker,
-      FAKE_CLEANUP_PERMIT: permit,
-      FAKE_SOLVE_STILL_UP: '["local-owned"]',
-    })),
-    signal: new AbortController().signal,
-    retainCleanup: (owner) => retained.push(owner),
-  }).catch((cause: unknown) => cause);
-  expect(failure).toBeInstanceOf(ProviderCleanupError);
-  if (!(failure instanceof ProviderCleanupError)) throw failure;
-  expect(failure).toMatchObject({
-    cleanupResources: ["agentenv sandbox local-owned"],
-    report: { outcome: "passed", turns: 3, usd: 0.1 },
-  });
-  expect(retained).toHaveLength(1);
-  await writeFile(permit, "allowed");
-  expect(await retained[0]?.stop()).toMatchObject({
-    status: "verified-cleanup",
-  });
-  expect(failure.cleanupIncomplete).toBe(false);
-  expect(failure.cleanupResources).toEqual([]);
-  retained[0]?.dispose();
-});
+it.skipIf(process.platform === "win32")(
+  "retains a reported sandbox on failed removal, then retries that exact sandbox",
+  async () => {
+    const runner = await fakeAgentEnvSolves([SOLVE]);
+    const root = await createTestTempDirectory("solve-sandbox-cleanup-");
+    const docker = join(root, "docker");
+    const permit = join(root, "permit");
+    await writeFile(
+      docker,
+      `#!/bin/sh\nif [ "$1" = ps ]; then echo owned-container; exit 0; fi\n[ -f "$FAKE_CLEANUP_PERMIT" ]\n`,
+    );
+    await chmod(docker, 0o755);
+    const retained: SolveCleanupOwner[] = [];
+    const failure = await runSolveHelper({
+      ...(await options({
+        ...runner.environment,
+        REA_DOCKER_COMMAND: docker,
+        FAKE_CLEANUP_PERMIT: permit,
+        FAKE_SOLVE_STILL_UP: '["local-owned"]',
+      })),
+      signal: new AbortController().signal,
+      retainCleanup: (owner) => retained.push(owner),
+    }).catch((cause: unknown) => cause);
+    expect(failure).toBeInstanceOf(ProviderCleanupError);
+    if (!(failure instanceof ProviderCleanupError)) throw failure;
+    expect(failure).toMatchObject({
+      cleanupResources: ["agentenv sandbox local-owned"],
+      report: { outcome: "passed", turns: 3, usd: 0.1 },
+    });
+    expect(retained).toHaveLength(1);
+    await writeFile(permit, "allowed");
+    expect(await retained[0]?.stop()).toMatchObject({
+      status: "verified-cleanup",
+    });
+    expect(failure.cleanupIncomplete).toBe(false);
+    expect(failure.cleanupResources).toEqual([]);
+    retained[0]?.dispose();
+  },
+);
 
 it("retains a completed report if cancellation arrives during final cleanup", async () => {
   const runner = await fakeAgentEnvSolves([SOLVE]);

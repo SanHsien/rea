@@ -3,7 +3,7 @@ import { access, chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 
 import { readerViewsOfBytes } from "../../../src/application/desktop/DesktopTaskReaders.js";
 import type { DesktopTaskReader } from "../../../src/domain/desktop/appTask.js";
@@ -16,6 +16,9 @@ import { parseExactJson } from "../../../src/domain/exactJsonNumber.js";
 import { runReaderHere } from "../../../src/desktop/TaskReaderProcess.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { processHasStopped } from "../../support/process/observePosixProcess.js";
+
+// Running the Linux guest reader requires POSIX sessions, killpg and sh. Keep the absent-file case portable.
+const it = test.skipIf(process.platform === "win32");
 
 const execute = promisify(execFile);
 const NOTE = "Documents/today.txt";
@@ -49,17 +52,21 @@ const computer = async () => {
 /** Run the runner as computer-exec runs it in the session: the session's environment, its control token included. */
 const run = async (home: string, reader: DesktopTaskReader, path?: string) => {
   const [python = "", ...rest] = readerCommand(reader, path);
-  const { stdout } = await execute(python, rest, {
-    cwd: home,
-    env: {
-      PATH: process.env.PATH ?? "",
-      HOME: home,
-      DISPLAY: ":99",
-      DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
-      AGENTENV_CONTROL_TOKEN: SECRET,
+  const { stdout } = await execute(
+    process.platform === "win32" ? "python" : python,
+    rest,
+    {
+      cwd: home,
+      env: {
+        PATH: process.env.PATH ?? "",
+        HOME: home,
+        DISPLAY: ":99",
+        DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
+        AGENTENV_CONTROL_TOKEN: SECRET,
+      },
+      maxBuffer: 4 * 1024 * 1024,
     },
-    maxBuffer: 4 * 1024 * 1024,
-  });
+  );
   return stdout;
 };
 
@@ -88,7 +95,10 @@ it("checks numeric exactness after a reader's duplicate JSON keys settle", async
     ],
     output: "json",
   });
-  expect(readerAnswerView(stdout)).toEqual({ format: "json", view: expected });
+  expect(readerAnswerView(stdout)).toEqual({
+    format: "json",
+    view: expected,
+  });
 });
 
 it("runs the reader on a private copy of the file in a fresh home, without the display, the session bus or the control token", async () => {
@@ -228,7 +238,7 @@ it("makes the marked lines a text view and drops the rest", async () => {
   });
 });
 
-it("answers absent for a file the home does not hold, without running the reader", async () => {
+test("answers absent for a file the home does not hold, without running the reader", async () => {
   const { home } = await computer();
   const stdout = await run(home, {
     id: "gone",
@@ -242,7 +252,7 @@ it("answers absent for a file the home does not hold, without running the reader
   });
 });
 
-it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
   "keeps an inaccessible source unknown instead of answering absent",
   async () => {
     const { home, app } = await computer();

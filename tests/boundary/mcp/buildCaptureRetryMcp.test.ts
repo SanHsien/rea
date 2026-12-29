@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import type { Client } from "@modelcontextprotocol/client";
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 
 import { seedEndCapture } from "../../../src/application/desktop/desktopCapture.fixture.js";
 import { toolContract } from "../../../src/contracts/toolContracts.js";
@@ -26,6 +26,9 @@ import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { cancelDuringCommit } from "../../fixtures/outputTreeCommit.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { waitFor } from "../../support/testWait.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 const call = (client: Client, name: string, args: Record<string, unknown>) =>
   client.callTool({ name, arguments: args });
@@ -268,7 +271,9 @@ it("stops a detached capture when the computer closes", async () => {
 
 it("cancels a capture's start when the computer closes while it waits for the opened app's screenshot", async () => {
   // The start's own screenshot answers at once; the capture's waits until its request is cancelled.
-  const { computer, client } = await fakes({ screenshotDelaysMs: [0, 60_000] });
+  const { computer, client } = await fakes({
+    screenshotDelaysMs: [0, 60_000],
+  });
   const id = await startBuildComputer(client, BUILD_REQUEST);
   const screenshots = () =>
     computer.calls.filter(({ name }) => name === "computer_screenshot").length;
@@ -446,7 +451,11 @@ it("passes an AppImage request's download to the export in a file, whose bundle 
         terminal: false,
       },
       argv: [appRun],
-      executable: { path: appRun, resolved_path: appRun, electron_markers: [] },
+      executable: {
+        path: appRun,
+        resolved_path: appRun,
+        electron_markers: [],
+      },
       package: {
         kind: "unknown",
         name: null,

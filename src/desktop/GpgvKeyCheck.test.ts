@@ -25,7 +25,9 @@ import { withGpgvKeyCheck } from "./GpgvKeyCheck.js";
 import { runHostQuery, type QueryRunner } from "./HostQuery.js";
 import { expectRemoved } from "../../tests/support/expectRemoved.js";
 
+// These are Linux APT keyrings. Git for Windows may ship an unrelated gpgv.exe.
 const hasGpgv =
+  process.platform !== "win32" &&
   typeof (await runHostQuery("gpgv", ["--version"], undefined)) === "object";
 
 const files = async (keyrings: Readonly<Record<string, Buffer>>) => {

@@ -148,7 +148,10 @@ describe.skipIf(
   );
 });
 
-it.each([
+// The APT inventory fixtures require Linux sources.list paths and signed-by entries.
+const aptTest = it.skipIf(process.platform === "win32");
+
+aptTest.each([
   [
     "https://vendor.invalid/a%2Cb",
     "https://vendor.invalid/a,b/",
@@ -317,50 +320,53 @@ it.skipIf(process.platform === "win32").each([
   },
 );
 
-it("records an expanded APT source suite separately from the authored suite", async () => {
-  const root = await createTestTempDirectory("apt-source-suite-");
-  const file = join(root, "vendor.sources");
-  const uri = "https://vendor.invalid/archive/";
-  const suite = "stable/binary-$(ARCH)/";
-  const repoSuite = "stable/binary-x86_64/";
-  await writeFile(
-    file,
-    `Types: deb\nURIs: ${uri}\nSuites: ${suite} fallback/\n`,
-  );
-  const source = `${uri.slice(0, -1)} ${repoSuite} Packages`;
-  const output = [
-    `Description: ${source}`,
-    `Sourcesentry: ${file}:1`,
-    `Repo-URI: ${uri}`,
-    `Release: ${repoSuite}`,
-    `Base-URI: ${uri}${repoSuite}`,
-    `Filename: ${join(root, "Packages")}`,
-  ].join("\n");
-  const runQuery: QueryRunner = async (command) => {
-    if (command !== "apt-get") throw new Error(`Unexpected query ${command}`);
-    return { stdout: output, exitCode: 0 };
-  };
-  const facts = await inspectAptRepositories(
-    { sources: [source], origins: ["Vendor"] },
-    {
-      runQuery,
-      apt: {
-        lists: root,
-        trustedParts: root,
-        trusted: join(root, "trusted.gpg"),
-        configuredArchitecture: "x86_64",
+aptTest(
+  "records an expanded APT source suite separately from the authored suite",
+  async () => {
+    const root = await createTestTempDirectory("apt-source-suite-");
+    const file = join(root, "vendor.sources");
+    const uri = "https://vendor.invalid/archive/";
+    const suite = "stable/binary-$(ARCH)/";
+    const repoSuite = "stable/binary-x86_64/";
+    await writeFile(
+      file,
+      `Types: deb\nURIs: ${uri}\nSuites: ${suite} fallback/\n`,
+    );
+    const source = `${uri.slice(0, -1)} ${repoSuite} Packages`;
+    const output = [
+      `Description: ${source}`,
+      `Sourcesentry: ${file}:1`,
+      `Repo-URI: ${uri}`,
+      `Release: ${repoSuite}`,
+      `Base-URI: ${uri}${repoSuite}`,
+      `Filename: ${join(root, "Packages")}`,
+    ].join("\n");
+    const runQuery: QueryRunner = async (command) => {
+      if (command !== "apt-get") throw new Error(`Unexpected query ${command}`);
+      return { stdout: output, exitCode: 0 };
+    };
+    const facts = await inspectAptRepositories(
+      { sources: [source], origins: ["Vendor"] },
+      {
+        runQuery,
+        apt: {
+          lists: root,
+          trustedParts: root,
+          trusted: join(root, "trusted.gpg"),
+          configuredArchitecture: "x86_64",
+        },
       },
-    },
-    undefined,
-  );
-  expect(facts.repositories[0]).toMatchObject({
-    suite,
-    repo_suite: repoSuite,
-    release: null,
-  });
-});
+      undefined,
+    );
+    expect(facts.repositories[0]).toMatchObject({
+      suite,
+      repo_suite: repoSuite,
+      release: null,
+    });
+  },
+);
 
-it.each([
+aptTest.each([
   ["https://vendor.invalid:/archive", "https://vendor.invalid/archive/"],
   [
     "https://vendor.invalid:80abc/archive",
@@ -435,74 +441,77 @@ it.each([
   },
 );
 
-it("withholds an undecodable APT index and preserves an intact peer", async () => {
-  const root = await createTestTempDirectory("apt-index-encoding-");
-  const file = join(root, "vendor.list");
-  await writeFile(
-    file,
-    "deb https://bad.invalid/a%FFb stable main\ndeb https://good.invalid/a%EF%BF%BDb stable main\n",
-  );
-  const bad = "https://bad.invalid/a\ufffdb stable/main arm64 Packages";
-  const good = "https://good.invalid/a\ufffdb stable/main arm64 Packages";
-  const paragraph = (source: string, uri: string, position: number) =>
-    [
-      `Description: ${source}`,
-      `Sourcesentry: ${file}:${position}`,
-      `Repo-URI: ${uri}`,
-      "Release: stable",
-      "Component: main",
-      `Base-URI: ${uri}dists/stable/`,
-      `Filename: ${join(root, "Packages")}`,
-    ].join("\n");
-  const bytes = Buffer.from(
-    `${paragraph(bad.replace("\ufffd", "ÿ"), "https://bad.invalid/aÿb/", 1)}\n\n`,
-    "latin1",
-  );
-  const output = Buffer.concat([
-    bytes,
-    Buffer.from(paragraph(good, "https://good.invalid/a\ufffdb/", 2)),
-  ]);
-  const query: QueryRunner = async (command, _argv, signal, options) => {
-    if (command !== "apt-get") throw new Error(`Unexpected query ${command}`);
-    return runHostQuery(
-      process.execPath,
-      [
-        "-e",
-        'process.stdout.write(Buffer.from(process.argv[1], "base64"))',
-        output.toString("base64"),
-      ],
-      signal,
-      options,
+aptTest(
+  "withholds an undecodable APT index and preserves an intact peer",
+  async () => {
+    const root = await createTestTempDirectory("apt-index-encoding-");
+    const file = join(root, "vendor.list");
+    await writeFile(
+      file,
+      "deb https://bad.invalid/a%FFb stable main\ndeb https://good.invalid/a%EF%BF%BDb stable main\n",
     );
-  };
-  const facts = await inspectAptRepositories(
-    { sources: [bad, good], origins: ["Vendor", "Vendor"] },
-    {
-      runQuery: query,
-      apt: {
-        lists: root,
-        trustedParts: root,
-        trusted: join(root, "trusted.gpg"),
+    const bad = "https://bad.invalid/a\ufffdb stable/main arm64 Packages";
+    const good = "https://good.invalid/a\ufffdb stable/main arm64 Packages";
+    const paragraph = (source: string, uri: string, position: number) =>
+      [
+        `Description: ${source}`,
+        `Sourcesentry: ${file}:${position}`,
+        `Repo-URI: ${uri}`,
+        "Release: stable",
+        "Component: main",
+        `Base-URI: ${uri}dists/stable/`,
+        `Filename: ${join(root, "Packages")}`,
+      ].join("\n");
+    const bytes = Buffer.from(
+      `${paragraph(bad.replace("\ufffd", "ÿ"), "https://bad.invalid/aÿb/", 1)}\n\n`,
+      "latin1",
+    );
+    const output = Buffer.concat([
+      bytes,
+      Buffer.from(paragraph(good, "https://good.invalid/a\ufffdb/", 2)),
+    ]);
+    const query: QueryRunner = async (command, _argv, signal, options) => {
+      if (command !== "apt-get") throw new Error(`Unexpected query ${command}`);
+      return runHostQuery(
+        process.execPath,
+        [
+          "-e",
+          'process.stdout.write(Buffer.from(process.argv[1], "base64"))',
+          output.toString("base64"),
+        ],
+        signal,
+        options,
+      );
+    };
+    const facts = await inspectAptRepositories(
+      { sources: [bad, good], origins: ["Vendor", "Vendor"] },
+      {
+        runQuery: query,
+        apt: {
+          lists: root,
+          trustedParts: root,
+          trusted: join(root, "trusted.gpg"),
+        },
       },
-    },
-    undefined,
-  );
-  expect([...facts.indexTargets.keys()]).toEqual([good]);
-  expect(facts.repositories[0]).toMatchObject({
-    uri: null,
-    signing_key_reason: expect.stringContaining("unreadable UTF-8"),
-  });
-  expect(facts.repositories[0]).not.toHaveProperty("repo_uri");
-  expect(facts.repositories[1]).toMatchObject({
-    uri: "https://good.invalid/a%EF%BF%BDb",
-    repo_uri: "https://good.invalid/a\ufffdb/",
-  });
-  expect(declaredPackageFiles(facts.repositories, facts.indexTargets)).toEqual(
-    new Set([good]),
-  );
-});
+      undefined,
+    );
+    expect([...facts.indexTargets.keys()]).toEqual([good]);
+    expect(facts.repositories[0]).toMatchObject({
+      uri: null,
+      signing_key_reason: expect.stringContaining("unreadable UTF-8"),
+    });
+    expect(facts.repositories[0]).not.toHaveProperty("repo_uri");
+    expect(facts.repositories[1]).toMatchObject({
+      uri: "https://good.invalid/a%EF%BF%BDb",
+      repo_uri: "https://good.invalid/a\ufffdb/",
+    });
+    expect(
+      declaredPackageFiles(facts.repositories, facts.indexTargets),
+    ).toEqual(new Set([good]));
+  },
+);
 
-it.each(["list", "sources"] as const)(
+aptTest.each(["list", "sources"] as const)(
   "does not broaden %s Signed-By fingerprint restrictions to every key in a keyring",
   async (format) => {
     const root = await createTestTempDirectory("apt-signed-by-");

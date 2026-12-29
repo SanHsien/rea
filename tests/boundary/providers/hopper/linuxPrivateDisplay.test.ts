@@ -288,6 +288,9 @@ describe("Hopper demo explicit display number", () => {
   );
 });
 
+// These X11 probes require /usr/bin/python3, POSIX process groups or a mode-0600 Xauthority file.
+const x11Test = it.skipIf(process.platform === "win32");
+
 describe("Linux private display selection", () => {
   it("prefers a successful direct Xvfb probe", async () => {
     const calls: LinuxPrivateDisplayRunnableStrategy[] = [];
@@ -386,47 +389,53 @@ describe("Linux private display selection", () => {
     });
   });
 
-  it("reports missing helper dependencies without exposing raw stderr", () => {
-    for (const [option] of [
-      ["--xauth", "missing_xauth"],
-      ["--xvfb", "missing_xvfb"],
-    ] as const) {
-      const result = spawnSync(
-        "/usr/bin/python3",
-        [helperPath, "--probe", option, "/rea/missing-executable"],
-        { encoding: "utf8", timeout: 10000 },
-      );
-      expect(result.status).toBe(79);
-      const parsed = parseLinuxPrivateDisplayDiagnostic(result.stderr);
-      expect(parsed).toMatchObject({
-        ok: true,
-        value: {
-          status: "error",
-          failure_code: "runtime_dependency_unavailable",
-        },
-      });
-      if (parsed.ok)
-        expect(parsed.value.reason).toMatch(/^missing_(xauth|xvfb)$/u);
-      expect(result.stderr).not.toContain("Traceback");
-    }
-  });
+  x11Test(
+    "reports missing helper dependencies without exposing raw stderr",
+    () => {
+      for (const [option] of [
+        ["--xauth", "missing_xauth"],
+        ["--xvfb", "missing_xvfb"],
+      ] as const) {
+        const result = spawnSync(
+          "/usr/bin/python3",
+          [helperPath, "--probe", option, "/rea/missing-executable"],
+          { encoding: "utf8", timeout: 10000 },
+        );
+        expect(result.status).toBe(79);
+        const parsed = parseLinuxPrivateDisplayDiagnostic(result.stderr);
+        expect(parsed).toMatchObject({
+          ok: true,
+          value: {
+            status: "error",
+            failure_code: "runtime_dependency_unavailable",
+          },
+        });
+        if (parsed.ok)
+          expect(parsed.value.reason).toMatch(/^missing_(xauth|xvfb)$/u);
+        expect(result.stderr).not.toContain("Traceback");
+      }
+    },
+  );
 
-  it("kills the owned probe group when its absolute deadline expires", async () => {
-    const result = await selectLinuxPrivateDisplayStrategy({
-      helperPath: hangingHelperPath,
-      timeoutMs: 75,
-      runProbe: runLinuxPrivateDisplayProbe,
-    });
-    expect(result).toMatchObject({
-      ok: false,
-      diagnostic: { reason: "probe_timeout" },
-    });
-    const processes = spawnSync("/bin/ps", ["-eo", "args="], {
-      encoding: "utf8",
-      timeout: 5000,
-    }).stdout;
-    expect(processes).not.toContain(hangingHelperPath);
-  });
+  x11Test(
+    "kills the owned probe group when its absolute deadline expires",
+    async () => {
+      const result = await selectLinuxPrivateDisplayStrategy({
+        helperPath: hangingHelperPath,
+        timeoutMs: 75,
+        runProbe: runLinuxPrivateDisplayProbe,
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        diagnostic: { reason: "probe_timeout" },
+      });
+      const processes = spawnSync("/bin/ps", ["-eo", "args="], {
+        encoding: "utf8",
+        timeout: 5000,
+      }).stdout;
+      expect(processes).not.toContain(hangingHelperPath);
+    },
+  );
 });
 
 describe("private display probe output settlement", () => {
@@ -450,7 +459,7 @@ describe("private display probe output settlement", () => {
   );
 });
 
-it("passes the private X authority cookie through xauth stdin", () => {
+x11Test("passes the private X authority cookie through xauth stdin", () => {
   const fixture = fileURLToPath(
     new URL("../../../fixtures/hopperXauthority.py", import.meta.url),
   );

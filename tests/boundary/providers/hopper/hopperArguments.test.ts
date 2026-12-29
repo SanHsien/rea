@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it as test } from "vitest";
 
 import {
   HopperFixtureLauncher,
   startHopperFixtureClient,
 } from "./hopperClient.fixture.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 describe("Hopper wire arguments", () => {
   it("retains omitted defaults and explicitly selected documents on the socket", async () => {

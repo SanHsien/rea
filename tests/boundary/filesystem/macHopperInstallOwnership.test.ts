@@ -105,173 +105,189 @@ describe("macOS Hopper staging isolation", () => {
     await expect(access(stagingRoot)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it("leaves pre-existing staging-looking sibling directories untouched", async () => {
-    const root = await temporaryRoot();
-    const applications = join(root, "Applications");
-    const destination = join(applications, "Hopper Disassembler.app");
-    const oldStage = `${destination}.rea-stage`;
-    const oldPrevious = `${oldStage}-previous`;
-    await Promise.all([
-      writeBundle(oldStage, "user stage sentinel"),
-      writeBundle(oldPrevious, "user backup sentinel"),
-    ]);
-    let stagingRoot = "";
-    let stagingMode = 0;
+  // Staging and replacement here use macOS bundle installation tools.
+  it.skipIf(process.platform === "win32")(
+    "leaves pre-existing staging-looking sibling directories untouched",
+    async () => {
+      const root = await temporaryRoot();
+      const applications = join(root, "Applications");
+      const destination = join(applications, "Hopper Disassembler.app");
+      const oldStage = `${destination}.rea-stage`;
+      const oldPrevious = `${oldStage}-previous`;
+      await Promise.all([
+        writeBundle(oldStage, "user stage sentinel"),
+        writeBundle(oldPrevious, "user backup sentinel"),
+      ]);
+      let stagingRoot = "";
+      let stagingMode = 0;
 
-    await expect(
-      installMacHopperBundle(
-        "new bundle",
-        destination,
-        false,
-        bundleFiles({}, (path, mode) => {
-          stagingRoot = path;
-          stagingMode = mode;
-        }),
-        () => undefined,
-      ),
-    ).resolves.toEqual({ status: "installed" });
+      await expect(
+        installMacHopperBundle(
+          "new bundle",
+          destination,
+          false,
+          bundleFiles({}, (path, mode) => {
+            stagingRoot = path;
+            stagingMode = mode;
+          }),
+          () => undefined,
+        ),
+      ).resolves.toEqual({ status: "installed" });
 
-    expect(
-      await readFile(join(oldStage, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("user stage sentinel");
-    expect(
-      await readFile(join(oldPrevious, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("user backup sentinel");
-    expect(
-      await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("new bundle");
-    expect(stagingMode).toBe(0o700);
-    await expect(access(stagingRoot)).rejects.toMatchObject({ code: "ENOENT" });
-  });
+      expect(
+        await readFile(join(oldStage, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("user stage sentinel");
+      expect(
+        await readFile(join(oldPrevious, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("user backup sentinel");
+      expect(
+        await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("new bundle");
+      expect(stagingMode).toBe(0o700);
+      await expect(access(stagingRoot)).rejects.toMatchObject({
+        code: "ENOENT",
+      });
+    },
+  );
 });
 
 describe("macOS Hopper replacement ownership", () => {
-  it("keeps the committed replacement when owned-root cleanup fails", async () => {
-    const root = await temporaryRoot();
-    const destination = join(root, "Applications/Hopper Disassembler.app");
-    await writeBundle(destination, "previous installation");
-    let stagingRoot = "";
-    let failedCleanup = false;
-    const retained: (() => Promise<void>)[] = [];
+  it.skipIf(process.platform === "win32")(
+    "keeps the committed replacement when owned-root cleanup fails",
+    async () => {
+      const root = await temporaryRoot();
+      const destination = join(root, "Applications/Hopper Disassembler.app");
+      await writeBundle(destination, "previous installation");
+      let stagingRoot = "";
+      let failedCleanup = false;
+      const retained: (() => Promise<void>)[] = [];
 
-    const result = await installMacHopperBundle(
-      "new installation",
-      destination,
-      true,
-      bundleFiles(
-        {
-          removeStagingRoot: async (path) => {
-            if (!failedCleanup) {
-              failedCleanup = true;
-              throw new Error("simulated cleanup denial");
-            }
-            await rm(path, { recursive: true });
+      const result = await installMacHopperBundle(
+        "new installation",
+        destination,
+        true,
+        bundleFiles(
+          {
+            removeStagingRoot: async (path) => {
+              if (!failedCleanup) {
+                failedCleanup = true;
+                throw new Error("simulated cleanup denial");
+              }
+              await rm(path, { recursive: true });
+            },
           },
+          (path) => (stagingRoot = path),
+        ),
+        (cleanup, resources) => {
+          expect(resources).toEqual([stagingRoot]);
+          retained.push(cleanup);
         },
-        (path) => (stagingRoot = path),
-      ),
-      (cleanup, resources) => {
-        expect(resources).toEqual([stagingRoot]);
-        retained.push(cleanup);
-      },
-    );
+      );
 
-    expect(result).toMatchObject({
-      status: "installed",
-      cleanupFailure: expect.stringContaining("simulated cleanup denial"),
-    });
-    expect(
-      await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("new installation");
-    expect(
-      await readFile(
-        join(stagingRoot, "previous.app/Contents/MacOS/hopper"),
-        "utf8",
-      ),
-    ).toBe("previous installation");
-    expect(retained).toHaveLength(1);
+      expect(result).toMatchObject({
+        status: "installed",
+        cleanupFailure: expect.stringContaining("simulated cleanup denial"),
+      });
+      expect(
+        await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("new installation");
+      expect(
+        await readFile(
+          join(stagingRoot, "previous.app/Contents/MacOS/hopper"),
+          "utf8",
+        ),
+      ).toBe("previous installation");
+      expect(retained).toHaveLength(1);
 
-    await retained[0]!();
-    expect(
-      await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("new installation");
-    await expect(access(stagingRoot)).rejects.toMatchObject({ code: "ENOENT" });
-  });
+      await retained[0]!();
+      expect(
+        await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("new installation");
+      await expect(access(stagingRoot)).rejects.toMatchObject({
+        code: "ENOENT",
+      });
+    },
+  );
 
-  it("retains a moved backup and never overwrites a later destination on rollback", async () => {
-    const root = await temporaryRoot();
-    const destination = join(root, "Applications/Hopper Disassembler.app");
-    await writeBundle(destination, "original installation");
-    let stagingRoot = "";
-    let backupMoved = false;
-    let concurrentInstallCreated = false;
-    const rollbackRetained: (() => Promise<void>)[] = [];
-    const realRename = rename;
+  it.skipIf(process.platform === "win32")(
+    "retains a moved backup and never overwrites a later destination on rollback",
+    async () => {
+      const root = await temporaryRoot();
+      const destination = join(root, "Applications/Hopper Disassembler.app");
+      await writeBundle(destination, "original installation");
+      let stagingRoot = "";
+      let backupMoved = false;
+      let concurrentInstallCreated = false;
+      const rollbackRetained: (() => Promise<void>)[] = [];
+      const realRename = rename;
 
-    const result = await installMacHopperBundle(
-      "replacement installation",
-      destination,
-      true,
-      bundleFiles(
-        {
-          rename: async (source, target) => {
-            if (source === destination && target.endsWith("/previous.app")) {
+      const result = await installMacHopperBundle(
+        "replacement installation",
+        destination,
+        true,
+        bundleFiles(
+          {
+            rename: async (source, target) => {
+              if (source === destination && target.endsWith("/previous.app")) {
+                await realRename(source, target);
+                backupMoved = true;
+                return;
+              }
+              if (source.endsWith("/new.app") && target === destination) {
+                await writeBundle(destination, "later installation");
+                concurrentInstallCreated = true;
+                throw new Error("simulated competing install");
+              }
               await realRename(source, target);
-              backupMoved = true;
-              return;
-            }
-            if (source.endsWith("/new.app") && target === destination) {
-              await writeBundle(destination, "later installation");
-              concurrentInstallCreated = true;
-              throw new Error("simulated competing install");
-            }
-            await realRename(source, target);
+            },
           },
+          (path) => (stagingRoot = path),
+        ),
+        (cleanup, resources) => {
+          expect(resources).toEqual([stagingRoot]);
+          rollbackRetained.push(cleanup);
         },
-        (path) => (stagingRoot = path),
-      ),
-      (cleanup, resources) => {
-        expect(resources).toEqual([stagingRoot]);
-        rollbackRetained.push(cleanup);
-      },
-    );
+      );
 
-    expect(result).toMatchObject({
-      status: "failed",
-      diagnostic: expect.stringContaining("simulated competing install"),
-      cleanupFailure: expect.stringContaining(
-        "previous Hopper bundle remains owned",
-      ),
-    });
-    expect(backupMoved).toBe(true);
-    expect(concurrentInstallCreated).toBe(true);
-    expect(
-      await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("later installation");
-    expect(
-      await readFile(
-        join(stagingRoot, "previous.app/Contents/MacOS/hopper"),
-        "utf8",
-      ),
-    ).toBe("original installation");
-    expect(rollbackRetained).toHaveLength(1);
+      expect(result).toMatchObject({
+        status: "failed",
+        diagnostic: expect.stringContaining("simulated competing install"),
+        cleanupFailure: expect.stringContaining(
+          "previous Hopper bundle remains owned",
+        ),
+      });
+      expect(backupMoved).toBe(true);
+      expect(concurrentInstallCreated).toBe(true);
+      expect(
+        await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("later installation");
+      expect(
+        await readFile(
+          join(stagingRoot, "previous.app/Contents/MacOS/hopper"),
+          "utf8",
+        ),
+      ).toBe("original installation");
+      expect(rollbackRetained).toHaveLength(1);
 
-    await expect(rollbackRetained[0]!()).rejects.toThrow(
-      "destination is occupied",
-    );
-    expect(
-      await readFile(
-        join(stagingRoot, "previous.app/Contents/MacOS/hopper"),
-        "utf8",
-      ),
-    ).toBe("original installation");
-    await rm(destination, { recursive: true });
-    await rollbackRetained[0]!();
-    expect(
-      await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
-    ).toBe("original installation");
-    await expect(access(stagingRoot)).rejects.toMatchObject({ code: "ENOENT" });
-  });
+      await expect(rollbackRetained[0]!()).rejects.toThrow(
+        "destination is occupied",
+      );
+      expect(
+        await readFile(
+          join(stagingRoot, "previous.app/Contents/MacOS/hopper"),
+          "utf8",
+        ),
+      ).toBe("original installation");
+      await rm(destination, { recursive: true });
+      await rollbackRetained[0]!();
+      expect(
+        await readFile(join(destination, "Contents/MacOS/hopper"), "utf8"),
+      ).toBe("original installation");
+      await expect(access(stagingRoot)).rejects.toMatchObject({
+        code: "ENOENT",
+      });
+    },
+  );
 });
 
 it("reports only retained Mac cleanup roots and clears the live report after exact retries", async () => {

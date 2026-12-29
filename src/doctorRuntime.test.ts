@@ -386,69 +386,75 @@ test("joins display finalization before preserving a late cancellation", async (
   ]);
 });
 
-test("cancels Mastra Code's Git lookup and waits for the command to settle", async () => {
-  const home = await createTestTempDirectory("rea-doctor-mastra-cancellation-");
-  const controller = new AbortController();
-  const reason = new Error("cancel client registration discovery");
-  let enter!: () => void;
-  const entered = new Promise<void>((resolve) => {
-    enter = resolve;
-  });
-  let stop!: () => void;
-  const stopping = new Promise<void>((resolve) => {
-    stop = resolve;
-  });
-  let release!: () => void;
-  const commandClosed = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const git = vi
-    .spyOn(commands, "execFileBytes")
-    .mockImplementation(async (_command, _args, options) => {
-      const signal = options?.signal;
-      enter();
-      await waitForAbortable(commandClosed, signal);
-      if (signal?.aborted) {
-        stop();
-        await commandClosed;
-        throw new commands.ExecFileOutputCancelledError(signal.reason);
-      }
-      return { stdout: Buffer.from(`${home}\n`), stderr: Buffer.alloc(0) };
+// This command uses a POSIX Git shebang fixture and a signal handler.
+test.skipIf(process.platform === "win32")(
+  "cancels Mastra Code's Git lookup and waits for the command to settle",
+  async () => {
+    const home = await createTestTempDirectory(
+      "rea-doctor-mastra-cancellation-",
+    );
+    const controller = new AbortController();
+    const reason = new Error("cancel client registration discovery");
+    let enter!: () => void;
+    const entered = new Promise<void>((resolve) => {
+      enter = resolve;
     });
-  const host = createSystemDoctorHost(
-    { HOME: home, USERPROFILE: home },
-    controller.signal,
-  );
-  let settled = false;
-  const pending = host.clientRegistrations!(["mastracode"])
-    .then(
-      () => undefined,
-      (error: unknown) => error,
-    )
-    .finally(() => {
-      settled = true;
+    let stop!: () => void;
+    const stopping = new Promise<void>((resolve) => {
+      stop = resolve;
     });
-  await withVerifierCleanup(async () => {
-    await awaitAcknowledgement(entered, pending, "Mastra Code Git query");
-    controller.abort(reason);
-    expect(git.mock.calls[0]?.[2]?.signal?.reason).toBe(reason);
-    await awaitAcknowledgement(stopping, pending, "Mastra Code Git shutdown");
-    expect(settled).toBe(false);
-    release();
-    const cancellation = await pending;
-    expect(cancellation).toBeInstanceOf(AnalysisCancelledError);
-    expect(cancellation).toHaveProperty("cause", reason);
-  }, [
-    release,
-    async () => {
-      await pending;
-    },
-    async () => {
-      await host.close?.();
-    },
-    () => git.mockRestore(),
-  ]);
-});
+    let release!: () => void;
+    const commandClosed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const git = vi
+      .spyOn(commands, "execFileBytes")
+      .mockImplementation(async (_command, _args, options) => {
+        const signal = options?.signal;
+        enter();
+        await waitForAbortable(commandClosed, signal);
+        if (signal?.aborted) {
+          stop();
+          await commandClosed;
+          throw new commands.ExecFileOutputCancelledError(signal.reason);
+        }
+        return { stdout: Buffer.from(`${home}\n`), stderr: Buffer.alloc(0) };
+      });
+    const host = createSystemDoctorHost(
+      { HOME: home, USERPROFILE: home },
+      controller.signal,
+    );
+    let settled = false;
+    const pending = host.clientRegistrations!(["mastracode"])
+      .then(
+        () => undefined,
+        (error: unknown) => error,
+      )
+      .finally(() => {
+        settled = true;
+      });
+    await withVerifierCleanup(async () => {
+      await awaitAcknowledgement(entered, pending, "Mastra Code Git query");
+      controller.abort(reason);
+      expect(git.mock.calls[0]?.[2]?.signal?.reason).toBe(reason);
+      await awaitAcknowledgement(stopping, pending, "Mastra Code Git shutdown");
+      expect(settled).toBe(false);
+      release();
+      const cancellation = await pending;
+      expect(cancellation).toBeInstanceOf(AnalysisCancelledError);
+      expect(cancellation).toHaveProperty("cause", reason);
+    }, [
+      release,
+      async () => {
+        await pending;
+      },
+      async () => {
+        await host.close?.();
+      },
+      () => git.mockRestore(),
+    ]);
+  },
+);
 
 test("rejects a pre-aborted caller before the Hopper display check", async () => {
   const controller = new AbortController();
@@ -1093,7 +1099,7 @@ test("keeps a known provider configuration when only its Java setting is unresol
   }
 });
 
-test.each([
+test.for([
   {
     kind: "discovery needs HOME",
     homeUnknown: true,
@@ -1137,7 +1143,11 @@ test.each([
   },
 ])(
   "keeps Hopper selection exact when $kind",
-  async ({ homeUnknown, available, classification, timeout }) => {
+  async ({ homeUnknown, available, classification, timeout }, context) => {
+    if (process.platform === "win32" && available !== "fallback")
+      context.skip(
+        "Resolving the installed macOS launcher requires Darwin app bundle paths and executable permissions.",
+      );
     const home = await createTestTempDirectory("rea-dsh-hopper-home-");
     const explicit = join(home, "explicit-hopper");
     const literalHome = join(home, "client-home");

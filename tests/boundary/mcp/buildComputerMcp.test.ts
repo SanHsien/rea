@@ -520,103 +520,117 @@ it("refuses to start without an absolute agentenv runner", async () => {
   expect(JSON.stringify(error)).toContain("REA_AGENT_ENV_COMMAND");
 });
 
-it("removes the sandbox's containers by name and label when agentenv's teardown leaves it up", async () => {
-  const { computer, runner } = await fakes();
-  const docker = join(runner.state, "docker");
-  // agentenv runs a computer as agent-<sandbox id> without a label; only its other modes label containers.
-  await writeFile(
-    docker,
-    `#!/bin/sh\necho "$*" >> '${join(runner.state, "docker.log")}'\ncase "$4" in name=*) echo c0ffee ;; label=*) printf 'c0ffee\\nbead00\\n' ;; esac\nexit 0\n`,
-  );
-  await chmod(docker, 0o755);
-  const client = await connect({
-    ...runner.environment,
-    FAKE_TEARDOWN_FAILS: "1",
-    REA_DOCKER_COMMAND: docker,
-  });
-  const { value } = await startFromBundle(client, computer);
-  const closed = await client.callTool({
-    name: "close_build_computer",
-    arguments: { computer_id: value.computer_id },
-  });
-  expect(closed.structuredContent).toEqual({
-    computer_id: value.computer_id,
-    teardown: "container_label",
-  });
-  expect(
-    (await readFile(join(runner.state, "docker.log"), "utf8")).split("\n"),
-  ).toEqual([
-    "ps -aq --filter name=^agent-sbx-fake$",
-    "ps -aq --filter label=agentenv.sandbox=sbx-fake",
-    "rm -f c0ffee bead00",
-    "",
-  ]);
-});
+// The Docker stand-ins run /bin/sh and the cancellation fixture waits in Python signal.pause().
+const posixLifecycleTest = it.skipIf(process.platform === "win32");
 
-it("keeps a computer whose teardown is unconfirmed so close can be retried", async () => {
-  const { computer, runner } = await fakes();
-  const down = join(runner.state, "docker-down");
-  const docker = join(runner.state, "docker");
-  await writeFile(down, "");
-  await writeFile(
-    docker,
-    `#!/bin/sh\n[ -e '${down}' ] && { echo "Cannot connect to the Docker daemon" >&2; exit 1; }\nexit 0\n`,
-  );
-  await chmod(docker, 0o755);
-  const client = await connect({
-    ...runner.environment,
-    FAKE_TEARDOWN_FAILS: "1",
-    REA_DOCKER_COMMAND: docker,
-  });
-  const { value } = await startFromBundle(client, computer);
-  const close = () =>
-    client.callTool({
+posixLifecycleTest(
+  "removes the sandbox's containers by name and label when agentenv's teardown leaves it up",
+  async () => {
+    const { computer, runner } = await fakes();
+    const docker = join(runner.state, "docker");
+    // agentenv runs a computer as agent-<sandbox id> without a label; only its other modes label containers.
+    await writeFile(
+      docker,
+      `#!/bin/sh\necho "$*" >> '${join(runner.state, "docker.log")}'\ncase "$4" in name=*) echo c0ffee ;; label=*) printf 'c0ffee\\nbead00\\n' ;; esac\nexit 0\n`,
+    );
+    await chmod(docker, 0o755);
+    const client = await connect({
+      ...runner.environment,
+      FAKE_TEARDOWN_FAILS: "1",
+      REA_DOCKER_COMMAND: docker,
+    });
+    const { value } = await startFromBundle(client, computer);
+    const closed = await client.callTool({
       name: "close_build_computer",
       arguments: { computer_id: value.computer_id },
     });
-  const first = parseMcpToolError(await close());
-  expect(first.error.code).toBe("cleanup_incomplete");
-  expect(JSON.stringify(first)).toContain(
-    "Cannot connect to the Docker daemon",
-  );
-  expect(JSON.stringify(first)).toContain("label=agentenv.sandbox=sbx-fake");
-  expect(JSON.stringify(first)).toContain("name=^agent-sbx-fake$");
-  // The record stays, so a retry reaches the same sandbox once Docker answers.
-  await rm(down);
-  expect((await close()).structuredContent).toEqual({
-    computer_id: value.computer_id,
-    teardown: "container_label",
-  });
-  expect(await runner.notes("teardowns.jsonl")).toHaveLength(1);
-});
-
-it("stops the helper when the caller cancels a start", async () => {
-  const { runner } = await fakes();
-  const client = await connect({
-    ...runner.environment,
-    FAKE_HOLD_DEPLOY: "1",
-  });
-  const controller = new AbortController();
-  const call = client.callTool(
-    {
-      name: "start_build_computer",
-      arguments: { source: { kind: "bundle", path: await bundleFolder() } },
-    },
-    { signal: controller.signal },
-  );
-  try {
-    const helper = await awaitFakeDeployWait(runner, call);
-    controller.abort();
-    await expect(call).rejects.toMatchObject({
-      code: "REQUEST_TIMEOUT",
-      message: expect.stringContaining("AbortError"),
+    expect(closed.structuredContent).toEqual({
+      computer_id: value.computer_id,
+      teardown: "container_label",
     });
-    await expect.poll(() => runner.notes("interrupted.jsonl")).toEqual(helper);
-  } finally {
-    controller.abort();
-    await Promise.allSettled([call]);
-  }
-});
+    expect(
+      (await readFile(join(runner.state, "docker.log"), "utf8")).split("\n"),
+    ).toEqual([
+      "ps -aq --filter name=^agent-sbx-fake$",
+      "ps -aq --filter label=agentenv.sandbox=sbx-fake",
+      "rm -f c0ffee bead00",
+      "",
+    ]);
+  },
+);
+
+posixLifecycleTest(
+  "keeps a computer whose teardown is unconfirmed so close can be retried",
+  async () => {
+    const { computer, runner } = await fakes();
+    const down = join(runner.state, "docker-down");
+    const docker = join(runner.state, "docker");
+    await writeFile(down, "");
+    await writeFile(
+      docker,
+      `#!/bin/sh\n[ -e '${down}' ] && { echo "Cannot connect to the Docker daemon" >&2; exit 1; }\nexit 0\n`,
+    );
+    await chmod(docker, 0o755);
+    const client = await connect({
+      ...runner.environment,
+      FAKE_TEARDOWN_FAILS: "1",
+      REA_DOCKER_COMMAND: docker,
+    });
+    const { value } = await startFromBundle(client, computer);
+    const close = () =>
+      client.callTool({
+        name: "close_build_computer",
+        arguments: { computer_id: value.computer_id },
+      });
+    const first = parseMcpToolError(await close());
+    expect(first.error.code).toBe("cleanup_incomplete");
+    expect(JSON.stringify(first)).toContain(
+      "Cannot connect to the Docker daemon",
+    );
+    expect(JSON.stringify(first)).toContain("label=agentenv.sandbox=sbx-fake");
+    expect(JSON.stringify(first)).toContain("name=^agent-sbx-fake$");
+    // The record stays, so a retry reaches the same sandbox once Docker answers.
+    await rm(down);
+    expect((await close()).structuredContent).toEqual({
+      computer_id: value.computer_id,
+      teardown: "container_label",
+    });
+    expect(await runner.notes("teardowns.jsonl")).toHaveLength(1);
+  },
+);
+
+posixLifecycleTest(
+  "stops the helper when the caller cancels a start",
+  async () => {
+    const { runner } = await fakes();
+    const client = await connect({
+      ...runner.environment,
+      FAKE_HOLD_DEPLOY: "1",
+    });
+    const controller = new AbortController();
+    const call = client.callTool(
+      {
+        name: "start_build_computer",
+        arguments: { source: { kind: "bundle", path: await bundleFolder() } },
+      },
+      { signal: controller.signal },
+    );
+    try {
+      const helper = await awaitFakeDeployWait(runner, call);
+      controller.abort();
+      await expect(call).rejects.toMatchObject({
+        code: "REQUEST_TIMEOUT",
+        message: expect.stringContaining("AbortError"),
+      });
+      await expect
+        .poll(() => runner.notes("interrupted.jsonl"))
+        .toEqual(helper);
+    } finally {
+      controller.abort();
+      await Promise.allSettled([call]);
+    }
+  },
+);
 
 /** An app whose reset keeps the computer unready for `polls` readiness polls, 500 ms apart. */
 const slowApp = (polls: number): FakeApp => ({

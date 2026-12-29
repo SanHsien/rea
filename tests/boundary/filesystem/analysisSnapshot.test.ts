@@ -143,7 +143,10 @@ describe("analysis snapshots: persistence", () => {
     const encoded = await readFile(path, "utf8");
     // RFC 8785 bytes are a storage contract, independent of snapshot decoding.
     expect(encoded).toBe(`${canonicalize(snapshot)}\n`);
-    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    const file = await stat(path);
+    expect(file.isFile()).toBe(true);
+    // NTFS permissions are ACLs, not POSIX owner bits.
+    if (process.platform !== "win32") expect(file.mode & 0o777).toBe(0o600);
     const roundTrip = await readAnalysisSnapshot(path);
     if (!roundTrip.ok) throw roundTrip.error;
 

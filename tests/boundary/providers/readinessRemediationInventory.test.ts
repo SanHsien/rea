@@ -8,6 +8,7 @@ import { providerCapabilitySets } from "../../../src/application/binary/BinarySe
 import { parseConfig } from "../../../src/config/parseConfig.js";
 import { IdaProvider } from "../../../src/ida/IdaProvider.js";
 import { readKunaConfiguration } from "../../../src/kuna/KunaConfiguration.js";
+import { KUNA_UNSUPPORTED_HOST_REMEDIATION } from "../../../src/kuna/KunaRelease.js";
 import { KunaProvider } from "../../../src/kuna/KunaProvider.js";
 import { projectAnalysisError } from "../../../src/domain/analysisErrorProjection.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
@@ -102,8 +103,12 @@ it.skipIf(process.platform === "win32").each([
 it("keeps the Kuna command repair separate from the not-configured observation", async () => {
   const owner = readKunaConfiguration({}, HOST_PLATFORM.platform);
   if (owner.ok) throw new Error("An unset REA_KUNA_COMMAND must be refused");
-  expect(owner.error.reason).toBe("REA_KUNA_COMMAND is not set.");
-  expect(owner.error.remediation).not.toBe(owner.error.reason);
+  if (process.platform === "win32") {
+    expect(owner.error.reason).toBe(KUNA_UNSUPPORTED_HOST_REMEDIATION);
+  } else {
+    expect(owner.error.reason).toBe("REA_KUNA_COMMAND is not set.");
+    expect(owner.error.remediation).not.toBe(owner.error.reason);
+  }
   const executed = await new KunaProvider({})
     .createClient({
       path: process.execPath,

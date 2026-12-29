@@ -86,24 +86,32 @@ const failCloses = (directory: string, count: number) => {
   injection.remaining = count;
 };
 
-it("retains a failed secret read close for retry without exposing the value", async () => {
-  const directory = await folder();
-  await writeSecret(directory, "master", FIRST);
-  const secrets = new DesktopBuildSecrets(directory);
-  await failCloses(directory, 2);
-  const read = await secrets.resolve("master");
-  expect(read.ok).toBe(false);
-  if (read.ok || !(read.error instanceof AnalysisError))
-    throw new Error("expected cleanup failure");
-  expect(read.error.cleanupIncomplete).toBe(true);
-  expect(read.error.cleanupResources).toEqual([join(directory, "master")]);
-  expect(JSON.stringify(projectAnalysisError(read.error))).not.toContain(FIRST);
-  expect(secrets.redact(FIRST)).toBe("<secret:master>");
-  await expect(secrets.close()).rejects.toBeInstanceOf(AnalysisError);
-  expect(read.error.cleanupIncomplete).toBe(true);
-  await secrets.close();
-  expect(read.error.cleanupIncomplete).toBe(false);
-});
+// These successful reads require an owner-only 0600 file. The Windows refusal is covered in BuildSecretFiles.test.ts.
+const ownerReadTest = it.skipIf(process.platform === "win32");
+
+ownerReadTest(
+  "retains a failed secret read close for retry without exposing the value",
+  async () => {
+    const directory = await folder();
+    await writeSecret(directory, "master", FIRST);
+    const secrets = new DesktopBuildSecrets(directory);
+    await failCloses(directory, 2);
+    const read = await secrets.resolve("master");
+    expect(read.ok).toBe(false);
+    if (read.ok || !(read.error instanceof AnalysisError))
+      throw new Error("expected cleanup failure");
+    expect(read.error.cleanupIncomplete).toBe(true);
+    expect(read.error.cleanupResources).toEqual([join(directory, "master")]);
+    expect(JSON.stringify(projectAnalysisError(read.error))).not.toContain(
+      FIRST,
+    );
+    expect(secrets.redact(FIRST)).toBe("<secret:master>");
+    await expect(secrets.close()).rejects.toBeInstanceOf(AnalysisError);
+    expect(read.error.cleanupIncomplete).toBe(true);
+    await secrets.close();
+    expect(read.error.cleanupIncomplete).toBe(false);
+  },
+);
 
 it("preserves an earlier permission refusal when the secret close fails", async () => {
   const directory = await folder();
@@ -123,7 +131,7 @@ it("preserves an earlier permission refusal when the secret close fails", async 
   expect(read.error.cleanupIncomplete).toBe(false);
 });
 
-it("retries an owned close before a later secret read", async () => {
+ownerReadTest("retries an owned close before a later secret read", async () => {
   const directory = await folder();
   await writeSecret(directory, "master", FIRST);
   const secrets = new DesktopBuildSecrets(directory);

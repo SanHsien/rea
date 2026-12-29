@@ -203,31 +203,35 @@ describe("withheld file settings", () => {
     }
   });
 
-  it("quotes a withheld path as one shell word without expanding its contents", async () => {
-    const home = await createTestTempDirectory("withheld-shell-");
-    const file = ".config/My App/$(missing)'key";
-    await mkdir(dirname(join(home, file)), { recursive: true });
-    await writeFile(join(home, file), "literal file bytes");
-    const [item] = withheldSettings("notes", [file]);
-    if (item === undefined) throw new Error("missing withheld setting");
-    const notes = withheldNotes({ withheld: [item] });
-    const command = notes
-      .split("\n")
-      .find((line) => line.includes(`export ${item.variable}=`));
-    if (command === undefined) throw new Error("missing setup command");
-    const result = execFileSync(
-      "/bin/sh",
-      [
-        "-c",
-        `${command.replace("base64 -w0", "cat")}\nprintf '%s' "$${item.variable}"`,
-      ],
-      {
-        env: { ...process.env, HOME: home },
-        encoding: "utf8",
-      },
-    );
-    expect(result).toBe("literal file bytes");
-  });
+  // This assertion executes the generated command in /bin/sh.
+  it.skipIf(process.platform === "win32")(
+    "quotes a withheld path as one shell word without expanding its contents",
+    async () => {
+      const home = await createTestTempDirectory("withheld-shell-");
+      const file = ".config/My App/$(missing)'key";
+      await mkdir(dirname(join(home, file)), { recursive: true });
+      await writeFile(join(home, file), "literal file bytes");
+      const [item] = withheldSettings("notes", [file]);
+      if (item === undefined) throw new Error("missing withheld setting");
+      const notes = withheldNotes({ withheld: [item] });
+      const command = notes
+        .split("\n")
+        .find((line) => line.includes(`export ${item.variable}=`));
+      if (command === undefined) throw new Error("missing setup command");
+      const result = execFileSync(
+        "/bin/sh",
+        [
+          "-c",
+          `${command.replace("base64 -w0", "cat")}\nprintf '%s' "$${item.variable}"`,
+        ],
+        {
+          env: { ...process.env, HOME: home },
+          encoding: "utf8",
+        },
+      );
+      expect(result).toBe("literal file bytes");
+    },
+  );
 });
 
 it("keeps a shortened variable distinct from a matching ordinary filename", () => {

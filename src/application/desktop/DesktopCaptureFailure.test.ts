@@ -237,7 +237,10 @@ describe("failedCaptureError", () => {
 });
 
 describe("projectFailure", () => {
-  it.each([
+  // The simulated Linux inventory reads an XDG desktop entry before the X11 session.
+  const linuxInventoryTest = it.skipIf(process.platform === "win32");
+
+  linuxInventoryTest.each([
     {
       oversized: false,
       closeFails: true,

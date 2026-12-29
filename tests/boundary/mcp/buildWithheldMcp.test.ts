@@ -4,7 +4,7 @@ import { isAbsolute, join } from "node:path";
 
 import type { Client } from "@modelcontextprotocol/client";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { expect, it, vi } from "vitest";
+import { expect, it as test, vi } from "vitest";
 
 import {
   change,
@@ -29,6 +29,9 @@ import {
 import { callOk } from "../../support/mcp/toolResult.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 const HOME = "/home/ada";
 const SETTINGS = ".config/notes/settings.ini";

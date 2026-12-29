@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 
 import {
   HOME,
@@ -32,6 +32,9 @@ import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { z } from "zod";
 import { hasReadableProcDescriptor } from "../../fixtures/desktopDconfHost.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 const files = async (root: string, prefix = ""): Promise<string[]> =>
   (
@@ -116,7 +119,11 @@ it("captures the app inside the computer, acknowledges checkpoints, drafts the t
     files: [{ file: "Documents/today.txt" }],
     task: {
       checks: [
-        { kind: "lines_present", file: "Documents/today.txt", lines: ["eggs"] },
+        {
+          kind: "lines_present",
+          file: "Documents/today.txt",
+          lines: ["eggs"],
+        },
       ],
     },
   });
@@ -471,7 +478,9 @@ it("exports a task larger than the old 96 KiB refusal and keeps its prompt", asy
     arguments: {
       computer_id: id,
       tasks: [
-        { task: { ...task, prompt: "a".repeat(LINUX_ARGUMENT_VECTOR_BYTES) } },
+        {
+          task: { ...task, prompt: "a".repeat(LINUX_ARGUMENT_VECTOR_BYTES) },
+        },
       ],
       directory: join(await createTestTempDirectory("build-out-"), "b"),
     },
@@ -501,7 +510,7 @@ it("exports a task larger than the old 96 KiB refusal and keeps its prompt", asy
   ).toBeGreaterThan(LINUX_ARGUMENT_VECTOR_BYTES);
 });
 
-it("refuses capture steps out of order and a capture of a bundle's computer", async () => {
+test("refuses capture steps out of order and a capture of a bundle's computer", async () => {
   const bundled = await fakes();
   const fromBundle = await startBuildComputer(bundled.client, {
     kind: "bundle",

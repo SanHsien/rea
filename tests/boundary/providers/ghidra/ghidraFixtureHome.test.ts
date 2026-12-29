@@ -44,7 +44,8 @@ describe("Ghidra fixture home", () => {
     for (const folder of ["config", "cache", "data", "tmp"]) {
       const entry = await stat(join(root, folder));
       expect(entry.isDirectory()).toBe(true);
-      expect(entry.mode & 0o777).toBe(0o700);
+      // The Windows stat mode does not expose directory ACLs.
+      if (process.platform !== "win32") expect(entry.mode & 0o777).toBe(0o700);
     }
   });
 

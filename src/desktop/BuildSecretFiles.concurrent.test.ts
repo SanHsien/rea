@@ -40,31 +40,37 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-it("never gives one export's handle to another whose bytes differ while the first is still writing them", async () => {
-  const directory = join(await createTestTempDirectory("secrets-"), "s");
-  await mkdir(directory, { mode: 0o700 });
-  const secrets = new DesktopBuildSecrets(directory);
-  const firstWrite = phaseGate();
-  hold.next = firstWrite;
-  const first = secrets.keep("rea-app", Buffer.from(FIRST));
-  try {
-    await firstWrite.reached(first, "first secret write");
-    const second = await secrets.keep("rea-app", Buffer.alloc(0));
-    firstWrite.release();
-    const kept = await first;
-    expect(kept).not.toBe(second);
-    expect(await secrets.resolve(second, "setting")).toEqual({
-      ok: true,
-      value: "",
-    });
-    expect(await secrets.resolve(kept, "setting")).toEqual({
-      ok: true,
-      value: Buffer.from(FIRST).toString("base64"),
-    });
-    expect((await readdir(directory)).sort()).toEqual([kept, second].sort());
-  } finally {
-    firstWrite.release();
-    await Promise.allSettled([first]);
-    await secrets.close();
-  }
-});
+// These successful reads require an owner-only 0600 file. The Windows refusal is covered in BuildSecretFiles.test.ts.
+const ownerReadTest = it.skipIf(process.platform === "win32");
+
+ownerReadTest(
+  "never gives one export's handle to another whose bytes differ while the first is still writing them",
+  async () => {
+    const directory = join(await createTestTempDirectory("secrets-"), "s");
+    await mkdir(directory, { mode: 0o700 });
+    const secrets = new DesktopBuildSecrets(directory);
+    const firstWrite = phaseGate();
+    hold.next = firstWrite;
+    const first = secrets.keep("rea-app", Buffer.from(FIRST));
+    try {
+      await firstWrite.reached(first, "first secret write");
+      const second = await secrets.keep("rea-app", Buffer.alloc(0));
+      firstWrite.release();
+      const kept = await first;
+      expect(kept).not.toBe(second);
+      expect(await secrets.resolve(second, "setting")).toEqual({
+        ok: true,
+        value: "",
+      });
+      expect(await secrets.resolve(kept, "setting")).toEqual({
+        ok: true,
+        value: Buffer.from(FIRST).toString("base64"),
+      });
+      expect((await readdir(directory)).sort()).toEqual([kept, second].sort());
+    } finally {
+      firstWrite.release();
+      await Promise.allSettled([first]);
+      await secrets.close();
+    }
+  },
+);

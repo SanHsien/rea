@@ -170,6 +170,9 @@ const host = (
   report: async () => {},
 });
 
+// These cases enter the Linux-only X11 capture session with a POSIX xprop fixture, Linux process sampling or APT.
+const linuxCaptureTest = it.skipIf(process.platform === "win32");
+
 describe("captureDesktopApplication refusals", () => {
   it("refuses hosts other than Linux and sessions without a display", async () => {
     const { root, environment } = await fixture();
@@ -191,94 +194,106 @@ describe("captureDesktopApplication refusals", () => {
     ).toMatchObject({ details: { reason: "display_unavailable" } });
   });
 
-  it("refuses a missing xprop, an ambiguous application and a used output directory", async () => {
-    const { root, environment } = await fixture();
-    const output = join(root, "out");
-    expect(
-      await captureDesktopApplication(
+  linuxCaptureTest(
+    "refuses a missing xprop, an ambiguous application and a used output directory",
+    async () => {
+      const { root, environment } = await fixture();
+      const output = join(root, "out");
+      expect(
+        await captureDesktopApplication(
+          request(output),
+          host({ ...environment, REA_XPROP_COMMAND: "/missing/xprop" }),
+        ),
+      ).toMatchObject({ details: { reason: "executable_missing" } });
+      expect(
+        await captureDesktopApplication(
+          { ...request(output), desktopEntry: "org.example.app" },
+          host(environment),
+        ),
+      ).toMatchObject({ error: "Desktop capture failed" });
+      await mkdir(output);
+      await writeFile(join(output, "keep"), "");
+      expect(
+        JSON.stringify(
+          await captureDesktopApplication(request(output), host(environment)),
+        ),
+      ).toContain("is not empty");
+      const file = join(root, "existing-file");
+      await writeFile(file, "keep");
+      expect(
+        await captureDesktopApplication(request(file), host(environment)),
+      ).toMatchObject({
+        code: "invalid_request",
+        details: { issues: [{ path: ["output"], reason: "invalid_value" }] },
+      });
+      expect(await readFile(file, "utf8")).toBe("keep");
+    },
+  );
+
+  linuxCaptureTest(
+    "refuses a window manager that does not publish its client list",
+    async () => {
+      const { root, environment } = await fixture();
+      await writeFile(join(root, "no-client-list"), "");
+      const output = join(root, "out");
+
+      const refused = await captureDesktopApplication(
         request(output),
-        host({ ...environment, REA_XPROP_COMMAND: "/missing/xprop" }),
-      ),
-    ).toMatchObject({ details: { reason: "executable_missing" } });
-    expect(
-      await captureDesktopApplication(
-        { ...request(output), desktopEntry: "org.example.app" },
         host(environment),
-      ),
-    ).toMatchObject({ error: "Desktop capture failed" });
-    await mkdir(output);
-    await writeFile(join(output, "keep"), "");
-    expect(
-      JSON.stringify(
-        await captureDesktopApplication(request(output), host(environment)),
-      ),
-    ).toContain("is not empty");
-    const file = join(root, "existing-file");
-    await writeFile(file, "keep");
-    expect(
-      await captureDesktopApplication(request(file), host(environment)),
-    ).toMatchObject({
-      code: "invalid_request",
-      details: { issues: [{ path: ["output"], reason: "invalid_value" }] },
-    });
-    expect(await readFile(file, "utf8")).toBe("keep");
-  });
+      );
 
-  it("refuses a window manager that does not publish its client list", async () => {
-    const { root, environment } = await fixture();
-    await writeFile(join(root, "no-client-list"), "");
-    const output = join(root, "out");
+      expect(refused).toMatchObject({
+        details: { reason: "window_manager_unsupported" },
+      });
+      expect(JSON.stringify(refused)).toContain("_NET_CLIENT_LIST");
+      await expect(readdir(output)).rejects.toMatchObject({ code: "ENOENT" });
+    },
+  );
 
-    const refused = await captureDesktopApplication(
-      request(output),
-      host(environment),
-    );
+  linuxCaptureTest(
+    "removes the content it retained when it fails before writing the capture",
+    async () => {
+      const { root, environment } = await fixture();
+      const output = join(root, "out");
 
-    expect(refused).toMatchObject({
-      details: { reason: "window_manager_unsupported" },
-    });
-    expect(JSON.stringify(refused)).toContain("_NET_CLIENT_LIST");
-    await expect(readdir(output)).rejects.toMatchObject({ code: "ENOENT" });
-  });
-
-  it("removes the content it retained when it fails before writing the capture", async () => {
-    const { root, environment } = await fixture();
-    const output = join(root, "out");
-
-    const failed = await captureDesktopApplication(request(output), {
-      ...host(environment),
-      report: async (message) => {
-        if (message.startsWith("Launching")) throw new Error("report failed");
-      },
-    });
-
-    expect(JSON.stringify(failed)).toContain("report failed");
-    expect(await readdir(output)).toEqual([]);
-  });
-
-  it("removes what it wrote when cancelled before writing the capture", async () => {
-    const { root, environment } = await fixture();
-    const output = join(root, "out");
-    const controller = new AbortController();
-
-    const cancelled = await captureDesktopApplication(
-      request(output),
-      {
+      const failed = await captureDesktopApplication(request(output), {
         ...host(environment),
         report: async (message) => {
-          if (message.startsWith("Recording the starting state"))
-            controller.abort(new Error("caller cancelled"));
+          if (message.startsWith("Launching")) throw new Error("report failed");
         },
-      },
-      controller.signal,
-    );
+      });
 
-    expect(cancelled).toMatchObject({ code: "cancelled" });
-    expect(await readdir(output)).toEqual([]);
-  });
+      expect(JSON.stringify(failed)).toContain("report failed");
+      expect(await readdir(output)).toEqual([]);
+    },
+  );
+
+  linuxCaptureTest(
+    "removes what it wrote when cancelled before writing the capture",
+    async () => {
+      const { root, environment } = await fixture();
+      const output = join(root, "out");
+      const controller = new AbortController();
+
+      const cancelled = await captureDesktopApplication(
+        request(output),
+        {
+          ...host(environment),
+          report: async (message) => {
+            if (message.startsWith("Recording the starting state"))
+              controller.abort(new Error("caller cancelled"));
+          },
+        },
+        controller.signal,
+      );
+
+      expect(cancelled).toMatchObject({ code: "cancelled" });
+      expect(await readdir(output)).toEqual([]);
+    },
+  );
 });
 
-it.each([false, true])(
+linuxCaptureTest.each([false, true])(
   "preserves unresolved session ownership when publication fails (unreleased: %s)",
   async (unreleased) => {
     const { root, home, environment } = await fixture();
@@ -1266,7 +1281,7 @@ const fixtureProcessStat = samplingObservation({
   lifecycle: "non-zombie" as const,
 });
 
-it.for([
+linuxCaptureTest.for([
   { retrySucceeds: true, sessionOwns: false, neutralBatch: false },
   { retrySucceeds: false, sessionOwns: false, neutralBatch: false },
   { retrySucceeds: false, sessionOwns: true, neutralBatch: false },
@@ -1421,7 +1436,7 @@ it.for([
   },
 );
 
-it.for([
+linuxCaptureTest.for([
   { completion: "completed", cancel: false, typedReason: false },
   { completion: "completed", cancel: true, typedReason: false },
   { completion: "completed", cancel: true, typedReason: true },

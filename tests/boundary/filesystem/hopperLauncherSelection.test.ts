@@ -22,7 +22,10 @@ const installedSystemHopper = (home: string): boolean => {
   }
 };
 
-it.for(["Hopper Disassembler.app", "Hopper A.app"])(
+// The launcher checks executable bits in a macOS app bundle.
+it
+  .skipIf(process.platform === "win32")
+  .for(["Hopper Disassembler.app", "Hopper A.app"])(
   "skips a directory launcher in %s and selects a real file",
   async (name, context) => {
     const home = await createTestTempDirectory("rea-hopper-selection-");

@@ -1,5 +1,5 @@
 import { access, mkdtemp, rmdir } from "node:fs/promises";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it as test, onTestFinished } from "vitest";
 
 import { createAnalysisExecution } from "../../../src/ports/AnalysisProvider.js";
 import { HopperStartError } from "../../../src/hopper/HopperErrors.js";
@@ -17,6 +17,9 @@ import {
   createBinarySessionTargets,
   createTestBinarySession,
 } from "../../fixtures/binarySession.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 const createShortLeaseDirectory = async (): Promise<string> => {
   // A redirected TMPDIR can exceed macOS's Unix socket path limit once

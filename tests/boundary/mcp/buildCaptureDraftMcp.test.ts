@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import type { Client } from "@modelcontextprotocol/client";
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 
 import {
   HOME,
@@ -18,6 +18,9 @@ import {
 } from "../../fixtures/buildCaptureFakes.js";
 import { startBuildComputer } from "../../fixtures/buildComputerMcp.js";
 import { callOk } from "../../support/mcp/toolResult.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 const LIST = "Documents/list.xml";
 const SEED = `<list><cat key="1" name="Dairy"/><cat key="2" name="Bakery"/><item name="milk" cat="1" qty="1"/><item name="bread" cat="2" qty="2"/></list>`;

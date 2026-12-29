@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 
 import {
   BREAD_NOTE,
@@ -17,6 +17,9 @@ import { startBuildComputer } from "../../fixtures/buildComputerMcp.js";
 import { callOk } from "../../support/mcp/toolResult.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 const ADD_BREAD = {
   name: "add-bread",

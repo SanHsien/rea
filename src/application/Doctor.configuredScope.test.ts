@@ -386,7 +386,10 @@ describe("doctor configured scope edge cases", () => {
     expect(checked.every((path) => path === first)).toBe(true);
   });
 
-  it.each(["healthy", "missing-libraries", "missing"] as const)(
+  // ldd checks a Linux ELF launcher's executable mode and shared libraries.
+  it
+    .skipIf(process.platform === "win32")
+    .each(["healthy", "missing-libraries", "missing"] as const)(
     "keeps Linux launcher presence separate from %s readiness",
     async (state) => {
       const home = await createTestTempDirectory("rea-doctor-linker-");

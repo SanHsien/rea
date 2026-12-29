@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { expect, it, vi } from "vitest";
+import { expect, it as test, vi } from "vitest";
 
 import { toolContract } from "../../../src/contracts/toolContracts.js";
 import { parseDesktopTask } from "../../../src/domain/desktop/appTask.js";
@@ -38,6 +38,9 @@ import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { phaseGate } from "../../support/lifecycleHarness.js";
 import { AgentEnvComputer } from "../../../src/desktop/AgentEnvComputer.js";
 import { DesktopBuildSecrets } from "../../../src/application/desktop/DesktopBuildSecrets.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 // Made-up values, never real credentials.
 const VALUE = "e-Plum7-Kite-Throwaway-42";
@@ -108,7 +111,10 @@ it("types a secret from its handle's file, showing neither its value nor an imag
     arguments: { text: VALUE },
   });
 
-  const shot = await act("type_secret", { secret: "master", screenshot: true });
+  const shot = await act("type_secret", {
+    secret: "master",
+    screenshot: true,
+  });
   results.push(shot);
   expect(errorMessage(shot)).toContain("screenshot");
   const shared = await act("type_secret", { secret: "shared" });
@@ -488,7 +494,9 @@ it("withholds the automatic draft before running it after a declared secret", as
     computer_id: id,
     name: "end",
   });
-  const first = await callOk(client, "stop_build_capture", { computer_id: id });
+  const first = await callOk(client, "stop_build_capture", {
+    computer_id: id,
+  });
   const repeated = await callOk(client, "stop_build_capture", {
     computer_id: id,
   });
@@ -533,13 +541,17 @@ it("withholds a cached draft after the server later uses a secret", async () => 
   const before = await callOk(client, "stop_build_capture", {
     computer_id: id,
   });
-  expect(before.structuredContent).toMatchObject({ draft: expect.any(Object) });
+  expect(before.structuredContent).toMatchObject({
+    draft: expect.any(Object),
+  });
   await callOk(client, "act_on_build_computer", {
     computer_id: id,
     action: "type_secret",
     secret: "master",
   });
-  const after = await callOk(client, "stop_build_capture", { computer_id: id });
+  const after = await callOk(client, "stop_build_capture", {
+    computer_id: id,
+  });
   expect(after.structuredContent).toMatchObject({
     draft: null,
     draft_refusal: expect.stringContaining("write the task manually"),

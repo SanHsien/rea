@@ -1,7 +1,7 @@
 import { readdir, writeFile, open, type FileHandle } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it as test, vi } from "vitest";
 
 import { ArtifactResourceScope } from "../../../../src/resources/ArtifactResourceScope.js";
 import { AnalysisCancelledError } from "../../../../src/domain/analysisErrorCore.js";
@@ -14,6 +14,9 @@ import {
 } from "../../../../src/filesystem/OwnedRegularFile.js";
 import { run, session } from "./kunaSessionFixture.js";
 import { waitFor } from "../../../support/testWait.js";
+
+// All of these spans require a Kuna session. Its process-tree owner supports Linux and macOS only.
+const it = test.skipIf(process.platform === "win32");
 
 const fault = vi.hoisted(() => ({
   fail: false,

@@ -3,9 +3,12 @@ import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it as test } from "vitest";
 
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
+
+// The controller executes the /bin/sh guest stub and uses Unix FIFOs.
+const it = test.skipIf(process.platform === "win32");
 
 describe("agentenv capture launch", () => {
   it("records an exit when the capture process never starts, so stop does not wait", async () => {

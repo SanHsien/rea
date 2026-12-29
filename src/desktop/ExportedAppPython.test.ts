@@ -11,9 +11,10 @@ import {
 } from "../domain/desktop/appExportPython.js";
 import { execFileOutput } from "../process/ExecFileOutput.js";
 
+const python = process.platform === "win32" ? "python" : "python3";
 const hasPython = (() => {
   try {
-    execFileSync("python3", ["-c", "import sqlite3"], { stdio: "ignore" });
+    execFileSync(python, ["-c", "import sqlite3"], { stdio: "ignore" });
     return true;
   } catch {
     return false;
@@ -22,7 +23,7 @@ const hasPython = (() => {
 
 const READ_WHILE_LOCKED = `
 import sys, threading, time
-exec(open(sys.argv[1]).read())
+exec(open(sys.argv[1], encoding="utf-8").read())
 path, hold = Path(sys.argv[2]), float(sys.argv[3])
 writer = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
 writer.execute("create table notes (id integer primary key, body text)")
@@ -52,7 +53,7 @@ const readWhileLocked = async (hold: number) => {
     ].join("\n"),
   );
   const { stdout } = await execFileOutput(
-    "python3",
+    python,
     [
       "-I",
       "-c",
@@ -86,7 +87,7 @@ describe.skipIf(!hasPython)("the exported app's SQLite view", () => {
 
 const WRITE_WITHHELD = `
 import sys, types
-exec(open(sys.argv[1]).read())
+exec(open(sys.argv[1], encoding="utf-8").read())
 home = Path(sys.argv[2])
 settings = types.SimpleNamespace(licence=types.SimpleNamespace(get_secret_value=lambda: sys.argv[3]))
 _write_withheld(home, settings, {"licence": ".config/app/licence"})
@@ -96,37 +97,42 @@ views = _views(home, [".config/app"], [".config/app/licence"])
 print(json.dumps({"bytes": written.read_bytes().decode(), "mode": oct(written.stat().st_mode & 0o777), "views": sorted(views)}))
 `;
 
-describe.skipIf(!hasPython)("the exported app's withheld files", () => {
-  it("writes each from its setting's base64 for its owner alone, and leaves it out of the views", async () => {
-    const folder = await createTestTempDirectory("desktop-export-withheld-");
-    const helpers = join(folder, "helpers.py");
-    await writeFile(
-      helpers,
-      [
-        ...PYTHON_IMPORTS.split("\n").filter(
-          (line) => !line.includes("agentenv_protocol"),
-        ),
-        PYTHON_HELPERS,
-      ].join("\n"),
-    );
-    // A made-up licence, never a real one.
-    const licence = '{"SLicense":"e-fake-licence-0000"}';
-    const { stdout } = await execFileOutput(
-      "python3",
-      [
-        "-I",
-        "-c",
-        WRITE_WITHHELD,
+// The owner-only assertion requires POSIX mode bits.
+describe.skipIf(!hasPython || process.platform === "win32")(
+  "the exported app's withheld files",
+  () => {
+    it("writes each from its setting's base64 for its owner alone, and leaves it out of the views", async () => {
+      const folder = await createTestTempDirectory("desktop-export-withheld-");
+      const helpers = join(folder, "helpers.py");
+      await writeFile(
         helpers,
-        folder,
-        Buffer.from(licence).toString("base64"),
-      ],
-      { timeout: 20_000, maxBuffer: 64 * 1024 },
-    );
-    expect(JSON.parse(stdout)).toEqual({
-      bytes: licence,
-      mode: "0o600",
-      views: [".config/app/conf.json"],
+        [
+          ...PYTHON_IMPORTS.split("\n").filter(
+            (line) => !line.includes("agentenv_protocol"),
+          ),
+          PYTHON_HELPERS,
+        ].join("\n"),
+      );
+      // A made-up licence, never a real one.
+      const licence = '{"SLicense":"e-fake-licence-0000"}';
+      const { stdout } = await execFileOutput(
+        python,
+        [
+          "-I",
+          "-c",
+          WRITE_WITHHELD,
+          helpers,
+          folder,
+          Buffer.from(licence).toString("base64"),
+        ],
+        { timeout: 20_000, maxBuffer: 64 * 1024 },
+      );
+      expect(JSON.parse(stdout)).toEqual({
+        bytes: licence,
+        // NTFS does not expose the Linux guest's owner-only mode through stat.
+        mode: process.platform === "win32" ? "0o666" : "0o600",
+        views: [".config/app/conf.json"],
+      });
     });
-  });
-});
+  },
+);

@@ -4,11 +4,14 @@ import {
 } from "./hopperClient.fixture.js";
 import { access } from "node:fs/promises";
 
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it as test, onTestFinished } from "vitest";
 
 import { HopperTimeoutError } from "../../../../src/hopper/HopperErrors.js";
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
 import { waitFor } from "../../../support/testWait.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 const HOPPER_PROCESS_DIAGNOSTIC_BYTES = 8 * 1024 * 1024;
 
@@ -48,7 +51,7 @@ it("bounds long-lived launcher output while keeping the bridge usable", async ()
   expectStoppedLauncher(diagnosticLauncher);
 });
 
-it("reports observed and retained output when capture cuts a token", async () => {
+test("reports observed and retained output when capture cuts a token", async () => {
   const diagnosticLauncher = new HopperFixtureLauncher(
     undefined,
     "noisy_no_socket",

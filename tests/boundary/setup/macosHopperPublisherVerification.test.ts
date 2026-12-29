@@ -133,14 +133,20 @@ describe("macOS Hopper publisher verification", () => {
     await expect(host().minimumSystemVersion(app)).resolves.toBe("13.0.1");
   });
 
-  it("refuses a minimum macOS version that is not text", async () => {
-    const app = await infoPlistBundle(minimumEntry("<real>12.4</real>"));
-    const failure = host().minimumSystemVersion(app);
-    await expect(failure).rejects.toBeInstanceOf(TypeError);
-    // The refusal names the key and the exact plist it read.
-    await expect(failure).rejects.toThrow("LSMinimumSystemVersion");
-    await expect(failure).rejects.toThrow(join(app, "Contents", "Info.plist"));
-  });
+  // The publisher inspects an installed macOS Info.plist.
+  it.skipIf(process.platform === "win32")(
+    "refuses a minimum macOS version that is not text",
+    async () => {
+      const app = await infoPlistBundle(minimumEntry("<real>12.4</real>"));
+      const failure = host().minimumSystemVersion(app);
+      await expect(failure).rejects.toBeInstanceOf(TypeError);
+      // The refusal names the key and the exact plist it read.
+      await expect(failure).rejects.toThrow("LSMinimumSystemVersion");
+      await expect(failure).rejects.toThrow(
+        join(app, "Contents", "Info.plist"),
+      );
+    },
+  );
 
   it("discloses the exact code requirement the installer enforces", () => {
     expect(macHopperInstallDisclosure.commands).toContain(

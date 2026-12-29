@@ -1,5 +1,5 @@
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 import { HopperRegexSearch } from "../../../../src/hopper/HopperRegexSearch.js";
 import { HopperRemoteError } from "../../../../src/hopper/HopperErrors.js";
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
@@ -7,6 +7,9 @@ import {
   HopperFixtureLauncher,
   trackHopperClient,
 } from "./hopperClient.fixture.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 it.each(
   (["search_strings", "search_procedures"] as const).flatMap((operation) =>

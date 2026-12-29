@@ -1,7 +1,7 @@
 import { cp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { expect, it } from "vitest";
+import { expect, it as test } from "vitest";
 import { z } from "zod";
 
 import { AnalysisCleanupLease } from "../../../src/resources/AnalysisCleanupLease.js";
@@ -29,6 +29,9 @@ import {
 import { callOk } from "../../support/mcp/toolResult.js";
 import { parseMcpToolError } from "../../fixtures/mcpToolError.js";
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
+
+// This fixture runs the Linux guest capture controller locally with Unix FIFOs and executable shebang scripts.
+const it = test.skipIf(process.platform === "win32");
 
 const reportedSchema = z.looseObject({
   message: z.string(),
@@ -171,7 +174,9 @@ it("reports a checkpoint the capture failed to write with the failure it printed
     command_failure: printed,
   });
   // The stop reads the same output the same way.
-  const stopped = await call(client, "stop_build_capture", { computer_id: id });
+  const stopped = await call(client, "stop_build_capture", {
+    computer_id: id,
+  });
   expect(stopped.error.message).toContain(failure.message);
   expect(stopped.error.details?.diagnostics).toEqual({
     command_failure: printed,

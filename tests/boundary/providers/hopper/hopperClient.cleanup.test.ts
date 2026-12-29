@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it as test } from "vitest";
 
 import { ok } from "../../../../src/domain/result.js";
 import type {
@@ -19,6 +19,9 @@ import {
 } from "./hopperClient.fixture.js";
 import { stopProviderProcessFixture } from "../../../fixtures/providerProcess.js";
 import { expectProcessRunning } from "../../../support/process/observePosixProcess.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 class OwnedFixtureLauncher implements BridgeLauncher {
   ownership:
@@ -64,7 +67,10 @@ describe("HopperClient cleanup", () => {
   it("waits for an operation reply without a fixed request deadline", async () => {
     const launcher = new FixtureLauncher();
     const client = await startClient(launcher);
-    const pending = client.callTool("echo", { value: "waited", gate: "reply" });
+    const pending = client.callTool("echo", {
+      value: "waited",
+      gate: "reply",
+    });
     const request = await launcher.waitForRequest("echo", "reply");
     expect(client.requestActivity()).toMatchObject({ operation: "echo" });
     await launcher.release(request);

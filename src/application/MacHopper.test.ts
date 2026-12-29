@@ -90,42 +90,48 @@ it.skipIf(process.platform === "win32")(
   },
 );
 
-it("retains the system host's minimum-version plist descriptor until close can retry it", async () => {
-  const root = await createTestTempDirectory("rea-hopper-plist-cleanup-");
-  const app = join(root, "Hopper.app");
-  const plist = join(app, "Contents", "Info.plist");
-  await mkdir(join(app, "Contents"), { recursive: true });
-  await writeFile(
-    plist,
-    "<plist><dict><key>LSMinimumSystemVersion</key><string>13.0</string></dict></plist>",
-  );
-  const host = systemMacHopperInstallHost(root, {}, async () => "15.0");
-  const closeHandle = OwnedFileHandle.prototype.close;
-  const attempts: OwnedFileHandle[] = [];
-  let denied = true;
-  const close = vi
-    .spyOn(OwnedFileHandle.prototype, "close")
-    .mockImplementation(async function (this: OwnedFileHandle) {
-      attempts.push(this);
-      if (denied) throw new Error("controlled Info.plist close denial");
-      await closeHandle.call(this);
-    });
-  try {
-    await expect(host.minimumSystemVersion(app)).rejects.toBeDefined();
-    await expect(host.close?.()).resolves.toMatchObject({ resources: [plist] });
-    expect(attempts).toHaveLength(2);
-    expect(attempts[0]).toBe(attempts[1]);
-    denied = false;
-    await expect(host.close?.()).resolves.toBeUndefined();
-    expect(attempts[0]!.handle.fd).toBe(-1);
-    await expect(host.minimumSystemVersion(app)).resolves.toBe("13.0");
-  } finally {
-    denied = false;
-    await host.close?.();
-    await Promise.all(attempts.map((owner) => closeHandle.call(owner)));
-    close.mockRestore();
-  }
-});
+// The system host inspects an installed macOS app bundle with plutil.
+it.skipIf(process.platform === "win32")(
+  "retains the system host's minimum-version plist descriptor until close can retry it",
+  async () => {
+    const root = await createTestTempDirectory("rea-hopper-plist-cleanup-");
+    const app = join(root, "Hopper.app");
+    const plist = join(app, "Contents", "Info.plist");
+    await mkdir(join(app, "Contents"), { recursive: true });
+    await writeFile(
+      plist,
+      "<plist><dict><key>LSMinimumSystemVersion</key><string>13.0</string></dict></plist>",
+    );
+    const host = systemMacHopperInstallHost(root, {}, async () => "15.0");
+    const closeHandle = OwnedFileHandle.prototype.close;
+    const attempts: OwnedFileHandle[] = [];
+    let denied = true;
+    const close = vi
+      .spyOn(OwnedFileHandle.prototype, "close")
+      .mockImplementation(async function (this: OwnedFileHandle) {
+        attempts.push(this);
+        if (denied) throw new Error("controlled Info.plist close denial");
+        await closeHandle.call(this);
+      });
+    try {
+      await expect(host.minimumSystemVersion(app)).rejects.toBeDefined();
+      await expect(host.close?.()).resolves.toMatchObject({
+        resources: [plist],
+      });
+      expect(attempts).toHaveLength(2);
+      expect(attempts[0]).toBe(attempts[1]);
+      denied = false;
+      await expect(host.close?.()).resolves.toBeUndefined();
+      expect(attempts[0]!.handle.fd).toBe(-1);
+      await expect(host.minimumSystemVersion(app)).resolves.toBe("13.0");
+    } finally {
+      denied = false;
+      await host.close?.();
+      await Promise.all(attempts.map((owner) => closeHandle.call(owner)));
+      close.mockRestore();
+    }
+  },
+);
 
 class FakeMacHopperHost implements MacHopperInstallHost {
   readonly archive = new TextEncoder().encode("hopper-dmg");

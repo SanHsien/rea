@@ -4,13 +4,16 @@ import {
   trackHopperClient,
 } from "./hopperClient.fixture.js";
 import { bridgeMaxRequestBytesRecovery } from "../../../../src/config/bridgeMaxRequestBytes.js";
-import { expect, it, vi } from "vitest";
+import { expect, it as test, vi } from "vitest";
 
 import { AnalysisResourceConstraintError } from "../../../../src/domain/analysisErrorCore.js";
 import { ConfigurationError } from "../../../../src/domain/configurationErrors.js";
 import { projectAnalysisError } from "../../../../src/domain/analysisErrorProjection.js";
 import { HopperClient } from "../../../../src/hopper/HopperClient.js";
 import { waitFor } from "../../../support/testWait.js";
+
+// The Hopper fixture binds bridge.sock as a Unix domain socket. Node on Windows requires named pipes.
+const it = test.skipIf(process.platform === "win32");
 
 const limit = (maximumBytes: number) =>
   ({ maximumBytes, source: "setting" }) as const;
