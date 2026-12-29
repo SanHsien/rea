@@ -1,3 +1,5 @@
+import { canonicalCallerPath } from "../filesystem/canonicalCallerPath.js";
+import { HOST_PLATFORM } from "../platform/HostPlatform.js";
 import { dirname, join, posix, win32 } from "node:path";
 import {
   joinClientPath,
@@ -45,6 +47,20 @@ export const observedFiles = async (
   names: readonly string[],
   authority: KiloFileLayer["authority"],
 ): Promise<Result<KiloFileLayer[], ConfigurationError>> => {
+  // Windows can report ENOENT when a file blocks a parent directory.
+  // Resolve one candidate to distinguish a missing layer from a blocked root.
+  if (HOST_PLATFORM.platform === "win32" && names[0] !== undefined) {
+    try {
+      await canonicalCallerPath(join(directory, names[0]));
+    } catch (cause: unknown) {
+      return err(
+        new ConfigurationError(
+          `Cannot determine the registration location at ${directory}. Repair its access or path before registering.`,
+          { cause },
+        ),
+      );
+    }
+  }
   const files: KiloFileLayer[] = [];
   for (const name of names) {
     const path = join(directory, name);

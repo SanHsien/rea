@@ -69,6 +69,14 @@ fs.chmodSync(output, 0o755);
   return compiler;
 };
 
+// Native Windows capture refuses to launch without verified PTY cleanup.
+const windowsPtyUnavailable = {
+  code: "capability_unavailable",
+  category: "unsupported_provider",
+  message: expect.stringContaining("Windows PTY"),
+  retryable: false,
+};
+
 describe("documented process CLI workflow", () => {
   cliTest(
     "feeds the documented JSON capture into the comparison CLI",
@@ -103,6 +111,11 @@ describe("documented process CLI workflow", () => {
         arguments: ["capture-process", ...args],
         cwd: root,
       });
+      if (process.platform === "win32") {
+        expect(capture.exitCode).toBe(1);
+        expect(capture.json).toMatchObject(windowsPtyUnavailable);
+        return;
+      }
       expect(capture.exitCode, capture.stdout || capture.stderr).toBe(0);
       expect(capture.json).toMatchObject({
         operation: "capture_process_scenario",
@@ -384,6 +397,10 @@ describe("process CLI evidence validation", () => {
       }),
     );
     const evidence = await captureProcessScenarioFile(scenario);
+    if (process.platform === "win32") {
+      expect(evidence).toMatchObject(windowsPtyUnavailable);
+      return;
+    }
     expect(evidence).toMatchObject({
       predicate_type: "rea.process-capture",
       operation: "capture_process_scenario",
@@ -414,6 +431,11 @@ describe("process CLI evidence validation", () => {
     );
 
     const evidence = await captureProcessScenarioFile(scenario);
+    if (process.platform === "win32") {
+      expect(evidence).toMatchObject(windowsPtyUnavailable);
+      await expect(access(marker)).rejects.toMatchObject({ code: "ENOENT" });
+      return;
+    }
     expect(evidence).toMatchObject({
       predicate_type: "rea.process-scenario-plan",
       operation: "capture_process_scenario",

@@ -94,6 +94,18 @@ it("retains and retries the exact snapshot file handle through public MCP captur
 
   try {
     const failed = parseMcpToolError(await capture());
+    // Native Windows PTY capture is deliberately gated before any snapshot.
+    if (process.platform === "win32") {
+      expect(failed.error).toMatchObject({
+        code: "capability_unavailable",
+        category: "unsupported_provider",
+        message: expect.stringContaining("Windows PTY"),
+        retryable: false,
+      });
+      expect(injected.opens).toBe(0);
+      expect(injected.handle).toBeUndefined();
+      return;
+    }
     expect(injected.opens, JSON.stringify(failed)).toBe(1);
     expect(injected.handle?.fd).toBeGreaterThanOrEqual(0);
     expect(failed.error).toMatchObject({

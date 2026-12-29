@@ -205,8 +205,12 @@ it("times out when a real descendant holds the exited leader's output open", asy
       process.stdout.write("descendant output\\n");
       socket.write(String(process.pid));
     });
-    socket.on("data", () => socket.write("stopping", () => process.exit(0)));
-    setTimeout(() => process.exit(0), 9000);
+    const expiry = setTimeout(() => process.exit(1), 9000);
+    socket.once("data", () => {
+      // Flush the acknowledgement through a graceful FIN before exit.
+      socket.end("stopping");
+    });
+    socket.once("close", () => clearTimeout(expiry));
   `;
   const leader = `
     const { spawn } = require("node:child_process");

@@ -892,6 +892,10 @@ const normalizeDestinationPath = (
     // Win32 has no file name for these characters, so creating the destination
     // fails with a bare ENOENT that reads as a missing path. Refuse the name
     // itself, before any extraction path is created.
+    // NTFS components are bounded in UTF-16 code units. Windows may
+    // report EINVAL or ENOENT instead of ENAMETOOLONG for a longer name.
+    if (path.split("/").some((part) => part.length > 255))
+      throw new DestinationPathUnrepresentableFailure(path, {});
     if (hasWindowsReservedFilenameCharacter(path))
       throw new DestinationPathUnrepresentableFailure(path, {});
     // Node creates these names literally; other Win32 programs resolve them

@@ -1,7 +1,7 @@
 import type { FileHandle } from "node:fs/promises";
-import { open, readdir, rm } from "node:fs/promises";
+import { open, readdir } from "node:fs/promises";
 import { Writable } from "node:stream";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { decode } from "@toon-format/toon";
 import { expect, it, vi } from "vitest";
@@ -72,21 +72,27 @@ const withStageFault = async (
       );
     return file;
   });
-  vi.mocked(rm).mockImplementation(async (path, options) => {
-    if (String(path).startsWith(root)) {
-      events.push("remove");
-      if (
-        fault === "close-then-remove" &&
-        !recovering &&
-        !denied &&
-        removalAttempts++ === 0
-      )
-        throw new Error("remove denied after close recovery");
-      if ((fault === "remove" || fault === "capacity-and-remove") && denied)
-        throw new Error("remove denied");
-    }
-    await native.rm(path, options);
-  });
+  // Windows closes its native runtime owner instead of calling fs.rm.
+  // Exercise both backends at their common cleanup boundary.
+  const closeRoot = PrivateRuntimeRoot.prototype.close;
+  vi.spyOn(PrivateRuntimeRoot.prototype, "close").mockImplementation(
+    async function (this: PrivateRuntimeRoot) {
+      const path = this.path;
+      if (resolve(String(path)).startsWith(resolve(root) + sep)) {
+        events.push("remove");
+        if (
+          fault === "close-then-remove" &&
+          !recovering &&
+          !denied &&
+          removalAttempts++ === 0
+        )
+          throw new Error("remove denied after close recovery");
+        if ((fault === "remove" || fault === "capacity-and-remove") && denied)
+          throw new Error("remove denied");
+      }
+      await closeRoot.call(this);
+    },
+  );
   try {
     await run({
       root,

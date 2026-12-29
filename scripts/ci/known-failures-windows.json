@@ -5,9 +5,6 @@
       "retains startup probe evidence alongside digest observations (recognized=false)",
       "retains startup probe evidence alongside digest observations (recognized=true)"
     ],
-    "src/application/McpClientRegistration.test.ts": [
-      "Selected argv and client metadata preservation > preserves every peer and entry metadata while publishing exact argv with a private backup"
-    ],
     "src/application/desktop/DesktopExportWithheld.test.ts": [
       "exportDesktopApplication withheld copy destinations > refuses a withheld copy inside the bundle, also through a link, and writes neither"
     ],
@@ -95,42 +92,9 @@
     "tests/boundary/evm/evmCleanupRetry.test.ts": [
       "retains validated reply ownership through finalization: valid-cancel-close-failure"
     ],
-    "tests/boundary/filesystem/clientRegistrationStatus.test.ts": [
-      "client registration launcher identity > does not use the REA process cwd to resolve a client's relative launcher path"
-    ],
-    "tests/boundary/filesystem/kiloClientLocation.test.ts": [
-      "reports an unreadable Kilo config root without stopping other clients"
-    ],
-    "tests/boundary/filesystem/openCodeSystemConfiguration.test.ts": [
-      "applies XML managed preferences above the system file",
-      "applies binary managed preferences above the system file",
-      "leaves OpenCode unresolved when managed preferences cannot be parsed",
-      "lets the user's managed profile replace the machine-wide one",
-      "reports the system entry uninstall cannot remove, leaving that file"
-    ],
-    "tests/boundary/filesystem/setupClientConfigCleanupOwnership.test.ts": [
-      "does not treat a dangling FreeBuff profile link as installed",
-      "keeps a supplied maintenance scope responsible for a refresh-check read whose close fails",
-      "keeps the shared registration fail-closed when ZCode's probe is unresolved",
-      "projects only the shared table's outcome to ZCode (shared row owned: false)",
-      "projects only the shared table's outcome to ZCode (shared row owned: true)",
-      "removes a shared registration once and reports that outcome to both clients",
-      "reports a completed uninstall edit while publication cleanup remains owned",
-      "retains the owner of an OpenCode managed preferences read whose close fails",
-      "serves a completed removal reread when its close retry releases the handle",
-      "stops removal when a completed reread leaves its handle unreleased"
-    ],
-    "tests/boundary/filesystem/toonOutputCleanup.test.ts": [
-      "keeps a typed capacity refusal alongside capacity-and-remove",
-      "retains a failed descriptor close and its root through shutdown retries",
-      "retries only directory removal after the descriptor has closed",
-      "updates unresolved resources when a recovered close is followed by failed removal"
-    ],
     "tests/boundary/filesystem/webScriptExport.test.ts": [
-      "does not isolate a permission refusal just because a differently cased peer exists",
       "isolates a destination-unrepresentable basename without losing peer scripts",
-      "isolates a destination-unrepresentable directory without losing peer scripts",
-      "isolates an observed exclusive-create alias using typed facts when diagnostic wording changes"
+      "isolates a destination-unrepresentable directory without losing peer scripts"
     ],
     "tests/boundary/javascript/workerOrderAudit.test.ts": [
       "keeps a parsed terminal failure primary over startup-close abort"
@@ -170,15 +134,6 @@
       "keeps the probe's identification when the command then fails to start",
       "uses the server-selected environment unless a provider environment overrides it"
     ],
-    "tests/boundary/process/processCli.test.ts": [
-      "documented process CLI workflow > feeds the documented JSON capture into the comparison CLI",
-      "process CLI evidence validation > captures the minimal executable-and-arguments scenario",
-      "process CLI evidence validation > plans the minimal scenario without launching it"
-    ],
-    "tests/boundary/process/processFixtureLifecycle.test.ts": [
-      "preserves the exit result when a child closes stdin before consuming its input",
-      "times out when a real descendant holds the exited leader's output open"
-    ],
     "tests/boundary/providers/CutterBridgeCapacity.test.ts": [
       "bounds simultaneous socket probes while examining every admitted descriptor",
       "rejects expanded authenticated frames before dispatch and retains no cleanup owner",
@@ -209,24 +164,6 @@
       "preserves Cutter wire facts for response (malformed: false; failed: false)",
       "preserves Cutter wire facts for response (malformed: false; failed: true)",
       "preserves Cutter wire facts for response (malformed: true; failed: false)"
-    ],
-    "tests/boundary/providers/desktopBuildInstall.test.ts": [
-      "agrees on build runtime archive readiness for {\"folder\":\"REA Build\",\"link\":null,\"cached\":false,\"problem\":null}",
-      "agrees on build runtime archive readiness for {\"folder\":\"runtime\",\"link\":\"cli.mjs\",\"cached\":false,\"problem\":null}",
-      "installed launch paths > applies the shared Electron launch policy for direct command",
-      "installed launch paths > applies the shared Electron launch policy for entry containing malformed UTF-8",
-      "installed launch paths > applies the shared Electron launch policy for wrapped command with a literal replacem…"
-    ],
-    "tests/boundary/providers/desktopExportPython.test.ts": [
-      "holds readiness until a window of the app's class that the taskbar lists is shown, not its splash",
-      "interprets X11 readiness when xprop cannot decode the class property",
-      "interprets X11 readiness when xprop canonicalizes a hexadecimal window id",
-      "interprets X11 readiness when xprop decodes an escaped class",
-      "interprets X11 readiness when xprop finds no class property",
-      "interprets X11 readiness when xprop observes a differently cased class",
-      "interprets X11 readiness when xprop reads splash markers from their own properties",
-      "interprets X11 readiness when xprop requires the class field",
-      "seeds each file the bundle lists in SEED_MODES with that mode, as a lock whose app checks it stays 0600"
     ],
     "tests/boundary/providers/ghidra/ghidraBridgeHelpers.test.ts": [
       "ReaGhidraBridge spellingMatches and ValueMatcher.requiresLeafCheck > exercises production literalMatcher, literalCandidateMatcher, and regexMatcher across leaf checks"
@@ -269,9 +206,6 @@
       "preserves admission cancellation primitive abort when descriptor close fails",
       "retains exact failed descriptors and keeps aggregate status until every close succeeds",
       "shutdown waits for descriptor finalization before retrying retained cleanup"
-    ],
-    "tests/process-global/processSnapshotCleanupMcp.test.ts": [
-      "retains and retries the exact snapshot file handle through public MCP capture"
     ],
     "tests/process-global/setupConfigurationRollback.test.ts": [
       "preserves physical read origin through failed readback cleanup and rollback",

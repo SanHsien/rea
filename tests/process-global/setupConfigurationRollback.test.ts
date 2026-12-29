@@ -165,6 +165,19 @@ import {
   supportedClientRegistrationProfile,
 } from "../fixtures/clientRegistrationProfile.js";
 
+// On Windows an open destination cannot be atomically replaced. Move the
+// published file aside first, keeping its descriptor live and the new name
+// distinct. Use native fs calls so the fixture does not retrigger its hooks.
+const replacePublished = async (replacement: string, published: string) => {
+  const fs =
+    await vi.importActual<typeof import("node:fs/promises")>(
+      "node:fs/promises",
+    );
+  if (process.platform === "win32")
+    await fs.rename(published, published + ".prior");
+  await fs.rename(replacement, published);
+};
+
 const ownReadHandle = async (path: string) => {
   const owner = new OwnedFileHandle(await open(path, "r"));
   onTestFinished(() => owner.close());
@@ -308,14 +321,17 @@ it("retains readback cleanup ownership when rollback also fails", async () => {
   await import("node:fs/promises").then(({ writeFile }) =>
     writeFile(path, original),
   );
-  const owner = await ownReadHandle(path);
-  const cleanupFailure = new RegularFileCleanupFailure({
-    path,
-    owner,
-    outcome: { kind: "completed", value: "" },
-    cleanupCause: new Error("injected readback close failure"),
-  });
-  state.readbackCleanupFailure = cleanupFailure;
+  let owner!: OwnedFileHandle;
+  state.afterPublication = async (published) => {
+    owner = await ownReadHandle(published);
+    const cleanupFailure = new RegularFileCleanupFailure({
+      path,
+      owner,
+      outcome: { kind: "completed", value: "" },
+      cleanupCause: new Error("injected readback close failure"),
+    });
+    state.readbackCleanupFailure = cleanupFailure;
+  };
   state.rejectRestore = true;
 
   const host = systemSetupHost(
@@ -361,7 +377,9 @@ it.each(["existing", "first-run"] as const)(
     await fs.writeFile(replacement, foreign);
     if (kind === "existing") await fs.writeFile(path, original);
     state.afterPublication = async (publishedPath) => {
-      await fs.unlink(publishedPath);
+      if (process.platform === "win32")
+        await fs.rename(publishedPath, publishedPath + ".prior");
+      else await fs.unlink(publishedPath);
       await fs.symlink(replacement, publishedPath);
     };
 
@@ -392,7 +410,7 @@ it("retains a replacement regular file when readback fails", async () => {
   await fs.writeFile(path, original);
   await fs.writeFile(replacement, foreign);
   state.afterPublication = (publishedPath) =>
-    fs.rename(replacement, publishedPath);
+    replacePublished(replacement, publishedPath);
 
   const result = await configureClientConfiguration(
     cursorJsonClient(path),
@@ -413,19 +431,22 @@ it("retains and retries both readback and publication descriptors after mixed cl
       "node:fs/promises",
     );
   await fs.writeFile(path, '{"keep":true}\n');
-  const readOwner = await ownReadHandle(path);
-  const closeRead = readOwner.handle.close.bind(readOwner.handle);
+  let readOwner!: OwnedFileHandle;
   let rejectReadClose = true;
-  readOwner.handle.close = async () => {
-    if (rejectReadClose) throw new Error("injected readback close failure");
-    await closeRead();
+  state.afterPublication = async (published) => {
+    readOwner = await ownReadHandle(published);
+    const closeRead = readOwner.handle.close.bind(readOwner.handle);
+    readOwner.handle.close = async () => {
+      if (rejectReadClose) throw new Error("injected readback close failure");
+      await closeRead();
+    };
+    state.readbackCleanupFailure = new RegularFileCleanupFailure({
+      path,
+      owner: readOwner,
+      outcome: { kind: "completed", value: "" },
+      cleanupCause: new Error("injected readback close failure"),
+    });
   };
-  state.readbackCleanupFailure = new RegularFileCleanupFailure({
-    path,
-    owner: readOwner,
-    outcome: { kind: "completed", value: "" },
-    cleanupCause: new Error("injected readback close failure"),
-  });
   state.rejectPublicationClose = true;
   const host = systemSetupHost(
     { platform: "linux", homeDirectory: root } as DoctorHost,
@@ -447,7 +468,7 @@ it("retains and retries both readback and publication descriptors after mixed cl
     rejectReadClose = false;
     state.rejectPublicationClose = false;
     await host.close?.();
-    await readOwner.close();
+    await readOwner?.close();
     for (const handle of state.publicationHandles)
       if (handle.fd >= 0) await handle.close();
   }
@@ -468,7 +489,7 @@ it("rejects a replaced publication even when the replacement passes registration
   state.afterPublication = async (publishedPath) => {
     foreign = await fs.readFile(publishedPath, "utf8");
     await fs.writeFile(replacement, foreign);
-    await fs.rename(replacement, publishedPath);
+    await replacePublished(replacement, publishedPath);
   };
   expect(
     await configureClientConfiguration(
@@ -566,9 +587,11 @@ it.each(["symlink", "regular", "valid-readback"] as const)(
     state.afterPublication = async (publishedPath) => {
       state.afterPublication = undefined;
       if (kind === "symlink") {
-        await fs.unlink(publishedPath);
+        if (process.platform === "win32")
+          await fs.rename(publishedPath, publishedPath + ".prior");
+        else await fs.unlink(publishedPath);
         await fs.symlink(replacement, publishedPath);
-      } else await fs.rename(replacement, publishedPath);
+      } else await replacePublished(replacement, publishedPath);
     };
     const host = systemUninstallHost(root);
     try {
@@ -627,19 +650,22 @@ it("uninstall retains both readback and publication owners until cleanup retry",
     path,
     `{"mcpServers":{"rea":${JSON.stringify(ownedPackageRegistration)}}}\n`,
   );
-  const readOwner = await ownReadHandle(path);
-  const closeRead = readOwner.handle.close.bind(readOwner.handle);
+  let readOwner!: OwnedFileHandle;
   let rejectReadClose = true;
-  readOwner.handle.close = async () => {
-    if (rejectReadClose) throw new Error("injected readback close failure");
-    await closeRead();
+  state.afterPublication = async (published) => {
+    readOwner = await ownReadHandle(published);
+    const closeRead = readOwner.handle.close.bind(readOwner.handle);
+    readOwner.handle.close = async () => {
+      if (rejectReadClose) throw new Error("injected readback close failure");
+      await closeRead();
+    };
+    state.readbackCleanupFailure = new RegularFileCleanupFailure({
+      path,
+      owner: readOwner,
+      outcome: { kind: "completed", value: "" },
+      cleanupCause: new Error("readback close failed"),
+    });
   };
-  state.readbackCleanupFailure = new RegularFileCleanupFailure({
-    path,
-    owner: readOwner,
-    outcome: { kind: "completed", value: "" },
-    cleanupCause: new Error("readback close failed"),
-  });
   state.rejectPublicationClose = true;
   const host = systemUninstallHost(root);
   try {
@@ -657,7 +683,7 @@ it("uninstall retains both readback and publication owners until cleanup retry",
     rejectReadClose = false;
     state.rejectPublicationClose = false;
     await host.close?.();
-    await readOwner.close();
+    await readOwner?.close();
     for (const handle of state.publicationHandles)
       if (handle.fd >= 0) await handle.close();
   }
@@ -761,7 +787,7 @@ it("preserves physical read origin through failed readback cleanup and rollback"
     );
   await fs.writeFile(path, '{"keep":true}\n');
   await fs.writeFile(other, "foreign bytes");
-  const owned = await ownReadHandle(path);
+  let owned!: OwnedFileHandle;
   const foreign = await ownReadHandle(other);
   const opaque = new RegularFileCleanupFailure({
     path: other,
@@ -770,19 +796,22 @@ it("preserves physical read origin through failed readback cleanup and rollback"
     cleanupCause: new Error("foreign cleanup-shaped physical rejection"),
   });
   const physical = new RegularFileReadFailure(opaque);
-  const close = owned.handle.close.bind(owned.handle);
   let denyClose = true;
-  owned.handle.close = async () => {
-    if (denyClose) throw new Error("readback close denied");
-    await close();
+  state.afterPublication = async (published) => {
+    owned = await ownReadHandle(published);
+    const close = owned.handle.close.bind(owned.handle);
+    owned.handle.close = async () => {
+      if (denyClose) throw new Error("readback close denied");
+      await close();
+    };
+    state.readbackCleanupFailure = new RegularFileCleanupFailure({
+      path,
+      owner: owned,
+      outcome: { kind: "failed", cause: opaque },
+      operationFailure: physical,
+      cleanupCause: new Error("readback close denied"),
+    });
   };
-  state.readbackCleanupFailure = new RegularFileCleanupFailure({
-    path,
-    owner: owned,
-    outcome: { kind: "failed", cause: opaque },
-    operationFailure: physical,
-    cleanupCause: new Error("readback close denied"),
-  });
   state.rejectRestore = true;
   const resources = new ArtifactResourceScope();
   try {
@@ -815,7 +844,7 @@ it("preserves physical read origin through failed readback cleanup and rollback"
   } finally {
     denyClose = false;
     await resources.close();
-    await owned.close();
+    await owned?.close();
   }
 });
 

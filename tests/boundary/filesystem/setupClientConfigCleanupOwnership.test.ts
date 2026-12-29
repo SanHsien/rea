@@ -111,7 +111,7 @@ const holdReadHandle = (
 const preparedVsCodeSetupHost = async (prefix: string) => {
   const home = await createTestTempDirectory(prefix);
   const host = systemSetupHost(
-    { platform: "linux", homeDirectory: home } as DoctorHost,
+    { platform: HOST_PLATFORM.platform, homeDirectory: home } as DoctorHost,
     { HOME: home, XDG_CONFIG_HOME: join(home, "xdg") },
   );
   const client = (await host.supportedClients()).find(
@@ -153,7 +153,12 @@ it("retains invalid UTF-8 diagnostics and the uninstall read owner when close fa
     path,
     "held uninstall handle",
   );
-  const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const host = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   try {
     expect(
       await host.removeClient({
@@ -200,7 +205,12 @@ it("stops uninstall and retains the backup read owner when its close fails", asy
     `${path}.rea.backup`,
     "held backup handle",
   );
-  const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const host = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   try {
     expect(await host.removeClient(client)).toEqual({
       name: "cursor",
@@ -242,7 +252,12 @@ it("reports a completed uninstall edit while publication cleanup remains owned",
     stagingDirectory = directory;
     return true;
   }, "held configuration publication handle");
-  const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const host = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   try {
     const result = await runUninstall(true, host);
     if (stagingDirectory === undefined)
@@ -280,7 +295,7 @@ it.each(["owned registration", "shadowed duplicate"] as const)(
     // also refuses the edit, so its refusal must preserve the ownership fact.
     const home = await createTestTempDirectory("rea-freebuff-ownership-close-");
     const setupHost = systemSetupHost(
-      { platform: "linux", homeDirectory: home } as DoctorHost,
+      { platform: HOST_PLATFORM.platform, homeDirectory: home } as DoctorHost,
       { HOME: home },
     );
     const client = (await setupHost.supportedClients()).find(
@@ -310,7 +325,12 @@ it.each(["owned registration", "shadowed duplicate"] as const)(
     await mkdir(dirname(marker), { recursive: true });
     await writeFile(marker, "managed data");
     const { release } = holdReadHandle(path, "held ownership read handle");
-    const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+    const host = systemUninstallHost(
+      home,
+      undefined,
+      { HOME: home },
+      HOST_PLATFORM.platform,
+    );
     try {
       const result = await runUninstall(true, host);
       expect(result.status).toBe("failed");
@@ -342,7 +362,7 @@ it("stops removal when a completed reread leaves its handle unreleased", async (
   // incomplete cleanup is only reported later, by close().
   const home = await createTestTempDirectory("rea-freebuff-reread-leak-");
   const setupHost = systemSetupHost(
-    { platform: "linux", homeDirectory: home } as DoctorHost,
+    { platform: HOST_PLATFORM.platform, homeDirectory: home } as DoctorHost,
     { HOME: home },
   );
   const client = (await setupHost.supportedClients()).find(
@@ -362,7 +382,12 @@ it("stops removal when a completed reread leaves its handle unreleased", async (
     "held removal reread handle",
     false,
   );
-  const base = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const base = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   const host = {
     ...base,
     inspectSkill: async () => {
@@ -408,20 +433,20 @@ it("keeps the shared registration fail-closed when ZCode's probe is unresolved",
   await mkdir(dirname(cursor), { recursive: true });
   await writeFile(fallback, "{ malformed");
   await writeFile(cursor, original);
-  lstatMock.mockImplementation((path) =>
+  lstatMock.mockImplementation((path, options) =>
     String(path) === profile
       ? Promise.reject(
           Object.assign(new Error("EACCES: permission denied, lstat"), {
             code: "EACCES",
           }),
         )
-      : actualFs.lstat(path),
+      : actualFs.lstat(path, options),
   );
   const unresolved = systemUninstallHost(
     home,
     undefined,
     { HOME: home },
-    "linux",
+    HOST_PLATFORM.platform,
   );
   try {
     const rows = (await unresolved.clients()).filter(
@@ -444,7 +469,12 @@ it("keeps the shared registration fail-closed when ZCode's probe is unresolved",
     await unresolved.close?.();
   }
   lstatMock.mockImplementation((...args) => actualFs.lstat(...args));
-  const absent = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const absent = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   try {
     const rows = (await absent.clients()).filter(
       (candidate) => candidate.configPath === fallback,
@@ -487,7 +517,12 @@ it("removes a shared registration once and reports that outcome to both clients"
       ["npx", "-y", "rea-agents@6.6.0", "mcp"],
     ),
   ).toMatchObject({ status: "configured" });
-  const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const host = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   try {
     const result = await runUninstall(false, host);
     expect(result.status).toBe("complete");
@@ -555,7 +590,7 @@ it.each([true, false])(
       home,
       undefined,
       { HOME: home, OPENCODE_CONFIG: shared },
-      "linux",
+      HOST_PLATFORM.platform,
     );
     try {
       const claimants = (await host.clients())
@@ -628,14 +663,14 @@ it("does not treat a dangling FreeBuff profile link as installed", async () => {
       ["npx", "-y", "rea-agents@6.6.0", "mcp"],
     ),
   ).toMatchObject({ status: "configured" });
-  lstatMock.mockImplementation((path) =>
+  lstatMock.mockImplementation((path, options) =>
     String(path) === profile
       ? Promise.resolve({
           isFile: () => false,
           isDirectory: () => false,
           isSymbolicLink: () => true,
         } as unknown as Awaited<ReturnType<typeof fsLstat>>)
-      : actualFs.lstat(path),
+      : actualFs.lstat(path, options),
   );
   realpathMock.mockImplementation((path) =>
     String(path) === profile
@@ -647,7 +682,12 @@ it("does not treat a dangling FreeBuff profile link as installed", async () => {
         )
       : actualFs.realpath(path),
   );
-  const host = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const host = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   try {
     const result = await runUninstall(false, host);
     expect(result.status).toBe("complete");
@@ -674,7 +714,7 @@ it("serves a completed removal reread when its close retry releases the handle",
   // active while data is purged.
   const home = await createTestTempDirectory("rea-freebuff-reread-close-");
   const setupHost = systemSetupHost(
-    { platform: "linux", homeDirectory: home } as DoctorHost,
+    { platform: HOST_PLATFORM.platform, homeDirectory: home } as DoctorHost,
     { HOME: home },
   );
   const client = (await setupHost.supportedClients()).find(
@@ -695,7 +735,12 @@ it("serves a completed removal reread when its close retry releases the handle",
     false,
     1,
   );
-  const base = systemUninstallHost(home, undefined, { HOME: home }, "linux");
+  const base = systemUninstallHost(
+    home,
+    undefined,
+    { HOME: home },
+    HOST_PLATFORM.platform,
+  );
   const host = {
     ...base,
     inspectSkill: async () => {
@@ -729,7 +774,7 @@ describe("ZCode fallback cleanup ownership", () => {
     async (operation) => {
       const home = await createTestTempDirectory("rea-zcode-fallback-close-");
       const host = systemSetupHost(
-        { platform: "linux", homeDirectory: home } as DoctorHost,
+        { platform: HOST_PLATFORM.platform, homeDirectory: home } as DoctorHost,
         { HOME: home },
       );
       const client = (await host.supportedClients()).find(
@@ -1083,8 +1128,9 @@ it("keeps a supplied maintenance scope responsible for a refresh-check read whos
   const config = join(home, ".cursor/mcp.json");
   await mkdir(dirname(config), { recursive: true });
   const environment = { HOME: home };
+  const entrypoint = join(home, "current", "rea");
   const [command, ...args] = currentClientRegistrationCommand({
-    entrypointPath: "/current/rea",
+    entrypointPath: entrypoint,
     environment,
   });
   await writeFile(
@@ -1116,7 +1162,7 @@ it("keeps a supplied maintenance scope responsible for a refresh-check read whos
   try {
     const maintenance = await planIntegrationMaintenance(
       home,
-      "/current/rea",
+      entrypoint,
       environment,
       execute,
       { platform: HOST_PLATFORM.platform, resources },
@@ -1140,7 +1186,7 @@ it("keeps a supplied maintenance scope responsible for a refresh-check read whos
   }
 });
 
-it.each([
+for (const [label, platform, relative, content] of [
   ["system file", "linux", "system/opencode.json", "{}"],
   [
     "managed preferences",
@@ -1148,38 +1194,44 @@ it.each([
     "managed/ai.opencode.managed.plist",
     '<?xml version="1.0"?><plist version="1.0"><dict/></plist>',
   ],
-] as const)(
-  "retains the owner of an OpenCode %s read whose close fails",
-  async (_, platform, relative, content) => {
-    const home = await createTestTempDirectory("rea-opencode-upper-close-");
-    await mkdir(join(home, ".config", "opencode"), { recursive: true });
-    const path = join(home, relative);
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, content);
-    const { closeAttempts, release } = holdReadHandle(path, "held upper file");
-    const resources = new ArtifactResourceScope();
-    try {
-      const statuses = await readClientRegistrationStatuses(home, "rea", {
-        platform,
-        environment: {},
-        resources,
-        scope: "user",
-        systemPaths: {
-          openCodeSystemDirectory: join(home, "system"),
-          openCodeManagedPreferencesDirectory: join(home, "managed"),
-        },
-      });
-      expect(
-        statuses.find(({ client }) => client === "opencode"),
-      ).toMatchObject({ state: "unknown" });
-      const attempts = closeAttempts.length;
-      release();
-      await resources.close();
-      expect(closeAttempts.length).toBeGreaterThan(attempts);
-      expect(closeAttempts.at(-1)).toBe(closeAttempts[0]);
-    } finally {
-      release();
-      await resources.close();
-    }
-  },
-);
+] as const) {
+  // Managed plist discovery uses the macOS host path and file reader.
+  it.skipIf(platform === "darwin" && process.platform === "win32")(
+    `retains the owner of an OpenCode ${label} read whose close fails`,
+    async () => {
+      const home = await createTestTempDirectory("rea-opencode-upper-close-");
+      await mkdir(join(home, ".config", "opencode"), { recursive: true });
+      const path = join(home, relative);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, content);
+      const { closeAttempts, release } = holdReadHandle(
+        path,
+        "held upper file",
+      );
+      const resources = new ArtifactResourceScope();
+      try {
+        const statuses = await readClientRegistrationStatuses(home, "rea", {
+          platform,
+          environment: {},
+          resources,
+          scope: "user",
+          systemPaths: {
+            openCodeSystemDirectory: join(home, "system"),
+            openCodeManagedPreferencesDirectory: join(home, "managed"),
+          },
+        });
+        expect(
+          statuses.find(({ client }) => client === "opencode"),
+        ).toMatchObject({ state: "unknown" });
+        const attempts = closeAttempts.length;
+        release();
+        await resources.close();
+        expect(closeAttempts.length).toBeGreaterThan(attempts);
+        expect(closeAttempts.at(-1)).toBe(closeAttempts[0]);
+      } finally {
+        release();
+        await resources.close();
+      }
+    },
+  );
+}
