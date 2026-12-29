@@ -228,6 +228,12 @@ const createBuildCacheFixture = async (): Promise<string> => {
     "tsconfig.build.json",
     ".agents/skills/reverse-engineer-anything/SKILL.md",
     "src/generatedPackageMetadata.ts",
+    ...(process.platform === "win32"
+      ? [
+          "native/windows/build/manifest.json",
+          "native/windows/build/rea-windows-x64.node",
+        ]
+      : []),
   ];
   await Promise.all(
     paths.map(async (path) => {
@@ -239,6 +245,10 @@ const createBuildCacheFixture = async (): Promise<string> => {
   // The check and the package scripts it runs spawn these entry points.
   await copyScriptsWithImports(
     [
+      // windows-owned-command resolves the process owner through a computed URL.
+      ...(process.platform === "win32"
+        ? ["src/windows/WindowsOwnedProcess.ts"]
+        : []),
       "scripts/check-dependency-install.mjs",
       "scripts/run-turbo.mjs",
       "scripts/run-typescript.mjs",

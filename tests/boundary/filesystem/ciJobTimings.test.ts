@@ -303,7 +303,7 @@ it("fails on malformed pages or a failed GitHub API request", async () => {
   await expect(runReporter(failedApi)).rejects.toMatchObject({
     code: 1,
     stderr: expect.stringContaining(
-      "CI timing telemetry failed: Command failed: gh api",
+      `CI timing telemetry failed: Command failed: ${process.platform === "win32" ? `${process.execPath} ${join(failedApi.fakeBin, "gh")}` : "gh"} api`,
     ),
   });
   await expect(readFile(oldRaw, "utf8")).rejects.toMatchObject({

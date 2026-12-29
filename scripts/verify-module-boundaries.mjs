@@ -96,7 +96,9 @@ for (const file of new Set(files.filter((path) => path.endsWith(".ts")))) {
       process.exitCode = 1;
     }
   } catch (cause) {
-    console.error(`Could not inspect ${file}: ${cause.message}`);
+    console.error(
+      `Could not inspect ${file.replaceAll("\\", "/")}: ${cause.message}`,
+    );
     uninspected.push(file);
     process.exitCode = 1;
   }

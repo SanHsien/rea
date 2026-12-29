@@ -1,7 +1,15 @@
 import { importVerifierSource } from "./lib/verifier-source-loader.mjs";
 
 import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { DEFAULT_CATALOG_IDENTITY } from "../dist/contracts/catalog/catalogIdentity.js";
 
 import { parseTarListing } from "./lib/verify-package-listing.mjs";
@@ -107,13 +115,11 @@ export async function verifyPackagePack({ root, workspace, commands }) {
         `Plugin platform archive differs from the lock: ${locked.name}`,
       );
     await mkdir(destination, { recursive: true });
-    await commands.exec("tar", [
-      "-xzf",
-      join(platformDirectory, archive.filename),
-      "-C",
-      destination,
-      "--strip-components=1",
-    ]);
+    await commands.exec(
+      "tar",
+      ["-xzf", archive.filename, "-C", destination, "--strip-components=1"],
+      { cwd: platformDirectory },
+    );
   }
   const tarball = join(
     packDirectory,
@@ -126,7 +132,10 @@ export async function verifyPackagePack({ root, workspace, commands }) {
       )
     ).stdout.trim(),
   );
-  const listingOutput = await commands.exec("tar", ["-tf", tarball]);
+  // GNU tar treats a drive letter in the archive argument as a remote host.
+  const listingOutput = await commands.exec("tar", ["-tf", basename(tarball)], {
+    cwd: dirname(tarball),
+  });
   const packedFiles = parseTarListing(listingOutput.stdout);
   const packedFileSet = new Set(packedFiles);
   const metadataDirectory = join(workspace, "packed-metadata");
@@ -142,13 +151,17 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     "package/mcp.json",
   ].filter((archivePath) => packedFileSet.has(archivePath));
   if (metadataCandidates.length > 0) {
-    await commands.exec("tar", [
-      "-xzf",
-      tarball,
-      "-C",
-      metadataDirectory,
-      ...metadataCandidates,
-    ]);
+    await commands.exec(
+      "tar",
+      [
+        "-xzf",
+        basename(tarball),
+        "-C",
+        metadataDirectory,
+        ...metadataCandidates,
+      ],
+      { cwd: dirname(tarball) },
+    );
   }
   const readPackedText = async (archivePath) => {
     if (!packedFileSet.has(archivePath))

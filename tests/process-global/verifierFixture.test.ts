@@ -1,4 +1,4 @@
-import { access, stat, writeFile } from "node:fs/promises";
+import { access, realpath, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
@@ -19,7 +19,10 @@ it("removes a private root only after every registered cleanup confirms, in orde
   const fixture = await VerifierFixture.open({ prefix: "rea-fixture-test-" });
   const order: string[] = [];
   try {
-    expect((await stat(fixture.path)).mode & 0o077).toBe(0);
+    const root = await stat(fixture.path);
+    expect(root.isDirectory()).toBe(true);
+    // Windows protects the directory with its ACL, not POSIX permission bits.
+    if (process.platform !== "win32") expect(root.mode & 0o077).toBe(0);
     fixture.releaseAfter(async () => {
       order.push("client");
       expect(await exists(fixture.path)).toBe(true);
@@ -303,10 +306,14 @@ it("keeps an artifact directory, owned by the verifier and named on stderr", asy
       parent: parent.path,
     });
     expect(artifacts.kept).toBe(true);
-    expect(artifacts.path.startsWith(join(parent.path, "rea-client-"))).toBe(
-      true,
-    );
-    expect((await stat(artifacts.path)).mode & 0o077).toBe(0);
+    expect(
+      artifacts.path.startsWith(
+        join(await realpath(parent.path), "rea-client-"),
+      ),
+    ).toBe(true);
+    const kept = await stat(artifacts.path);
+    expect(kept.isDirectory()).toBe(true);
+    if (process.platform !== "win32") expect(kept.mode & 0o077).toBe(0);
     expect(written).toEqual([
       `Keeping verifier artifacts at ${artifacts.path}\n`,
     ]);

@@ -36,7 +36,7 @@ async function verifyListing(listing: string) {
 import { verifyPackedBridge } from ${JSON.stringify(bridgeUrl)};
 let bridgeParsed = false;
 const commands = { exec: async (command) => {
-  if (command !== "python3") throw new Error("Unexpected command: " + command);
+  if (command !== (process.platform === "win32" ? "python" : "python3")) throw new Error("Unexpected command: " + command);
   bridgeParsed = true;
   return { stdout: "", stderr: "" };
 } };

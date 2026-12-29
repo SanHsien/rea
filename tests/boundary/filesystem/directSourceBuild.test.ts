@@ -231,7 +231,10 @@ describe("non-Turborepo direct source build", () => {
       const originalMetadata = await readFile(metadataPath, "utf8");
       await writeFile(
         metadataPath,
-        "export const PACKAGE_METADATA = {} as const;\n",
+        originalMetadata.replace(
+          /serverSdkVersion: "[^"]+"/u,
+          'serverSdkVersion: "0.0.0"',
+        ),
       );
       const staleMetadata = await runNpm(processes, directRoot, [
         "run",
@@ -318,6 +321,12 @@ const createDirectBuildFixture = async ({
     "tsconfig.build.json",
     ".agents/skills/reverse-engineer-anything/SKILL.md",
     "src/generatedPackageMetadata.ts",
+    ...(process.platform === "win32"
+      ? [
+          "native/windows/build/manifest.json",
+          "native/windows/build/rea-windows-x64.node",
+        ]
+      : []),
   ];
   await Promise.all(
     paths.map(async (path) => {
@@ -328,6 +337,10 @@ const createDirectBuildFixture = async ({
   );
   await copyScriptsWithImports(
     [
+      // windows-owned-command resolves the process owner through a computed URL.
+      ...(process.platform === "win32"
+        ? ["src/windows/WindowsOwnedProcess.ts"]
+        : []),
       "scripts/check-dependency-install.mjs",
       "scripts/run-turbo.mjs",
       "scripts/run-typescript.mjs",

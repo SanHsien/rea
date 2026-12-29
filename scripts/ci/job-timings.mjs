@@ -25,6 +25,8 @@ const STEP_COSTS = [
       "Record affected-test prediction before the full suite",
       "Publish successful timing history",
       "Retain the exact qualified release package",
+      "Retain the tested Windows package (not for publication)",
+      "Retain curated test outcomes for the known-failure list",
     ]),
   },
   {
