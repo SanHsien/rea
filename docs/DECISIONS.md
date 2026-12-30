@@ -385,6 +385,7 @@ release-recovery.yml
 
 - 只改維護紀錄的推送不跑 CI，快取清理也跟著不跑。下一次 CI 會從最近一次成功的上層提交開始比對（`scripts/ci/baseline.mjs`），所以不會漏掉中間的修改。
 - 只改 Markdown 的推送不跑 CodeQL。
+- `ciRequiredLanes.test.ts` 逐字固定這份清單，之後再多排除任何檔案，測試就會失敗。
 - PR 不過濾，必過檢查 `CI required` 不受影響。測試與掃描內容沒有減少。
 
 **重新評估條件**：文件類修改弄壞檢查卻沒被發現，或再次被停用時。

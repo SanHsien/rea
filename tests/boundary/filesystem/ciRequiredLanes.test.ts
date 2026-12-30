@@ -892,7 +892,19 @@ it.each([
   async (file, trigger) => {
     const { on } = await workflow(file);
     expect(on.pull_request).toEqual(trigger);
-    if (file === "ci.yml") expect(on.push).toEqual({ branches: ["main"] });
+    // Only maintenance records may skip main CI; any other filter fails here.
+    if (file === "ci.yml")
+      expect(on.push).toEqual({
+        branches: ["main"],
+        "paths-ignore": [
+          "AGENTS.md",
+          "FORK.md",
+          "REVIEW.md",
+          "ROADMAP.md",
+          "docs/DECISIONS.md",
+          "tools/upstream_baseline.json",
+        ],
+      });
   },
 );
 
