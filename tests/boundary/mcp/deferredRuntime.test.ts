@@ -45,6 +45,10 @@ import {
   readGuidanceSectionOutputSchema,
 } from "../../../src/contracts/guidanceContracts.js";
 
+// Each child loads the built server cold. Loaded Windows runners took over 15
+// seconds; the built-test deadline of 120 seconds still bounds a real hang.
+const CHILD_DEADLINE_MS = 60_000;
+
 const schemaValidation = createMcpSchemaValidation();
 const ajv = new Ajv2020({ strict: false });
 const validatedToolSchemas = new Set<string>();
@@ -632,7 +636,7 @@ console.log(JSON.stringify({ result, output, closeCalls, unregistrations }));
         cwd: process.cwd(),
         env: withCompileCache(process.env),
         encoding: "utf8",
-        timeout: 10000,
+        timeout: CHILD_DEADLINE_MS,
       },
     );
     expect(child.error).toBeUndefined();
@@ -934,7 +938,7 @@ console.log(JSON.stringify({
           EAGER_RESULT: String(eagerResult),
         }),
         encoding: "utf8",
-        timeout: 15000,
+        timeout: CHILD_DEADLINE_MS,
       },
     );
     expect(child.error).toBeUndefined();
@@ -1042,7 +1046,7 @@ syncBuiltinESMExports();
         REA_MCP_OUTPUT_SCHEMA_PROFILE: "off",
       }),
       encoding: "utf8",
-      timeout: 30000,
+      timeout: CHILD_DEADLINE_MS,
     },
   );
   expect(child.error).toBeUndefined();
@@ -1138,7 +1142,7 @@ registerHooks({
         TEMP: temporary,
       }),
       encoding: "utf8",
-      timeout: 10000,
+      timeout: CHILD_DEADLINE_MS,
     });
     expect(child.error).toBeUndefined();
     expect(child.status).toBe(1);
@@ -1186,7 +1190,7 @@ it("rejects a corrupted build-owned catalog before starting the connection", asy
       env: withCompileCache(process.env),
       input: "",
       encoding: "utf8",
-      timeout: 10000,
+      timeout: CHILD_DEADLINE_MS,
     },
   );
   expect(child.error).toBeUndefined();
@@ -1273,7 +1277,7 @@ try {
       cwd: process.cwd(),
       env: withCompileCache(process.env),
       encoding: "utf8",
-      timeout: 15000,
+      timeout: CHILD_DEADLINE_MS,
     },
   );
   expect(child.error).toBeUndefined();

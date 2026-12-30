@@ -3,6 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    # Maintenance records only; the next run diffs from the last green ancestor. Pull requests stay unfiltered.
+    paths-ignore:
+      - AGENTS.md
+      - FORK.md
+      - REVIEW.md
+      - ROADMAP.md
+      - docs/DECISIONS.md
+      - tools/upstream_baseline.json
   pull_request:
     branches: [main, "release/*"]
   workflow_dispatch:
