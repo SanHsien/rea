@@ -1,5 +1,11 @@
 # CI 修復紀錄
 
+## 2026-12-30 交叉驗證 Windows 失敗清單
+
+- `f86b2deba6` 依 [六個 Windows 分片](https://github.com/SanHsien/rea/actions/runs/52640835284) 的測試報告移除 10 筆。該輪 60,678 項通過、4,430 項略過、100 項已知失敗。`setupConfigurationRollback` 的 8 筆和 `webScriptExport` 的 2 筆均以原名通過。17 個成功檢查未出現 Node.js 20 註記。
+- `c873e66b07` 修正測試資料。Windows 目錄使用 junction，依 Win32 的路徑正規化結果驗證拒絕寫入。跨磁碟時為相同目標提供不同路徑寫法，並比對實際指向。回滾測試在確認目錄身分後注入失敗，保留原本的清理檢查。Windows 不提供 Linux 專用的解碼服務，斷言改為核對平台診斷。
+- Windows 測試工作目錄清理遇到暫時占用，最多重試六次，仍失敗就回報。5 個完整測試檔共 59 通過、4 略過，原名 5 筆均通過。型別檢查、lint 通過。兩批合計 110 → 95，未新增豁免。
+
 ## 2026-12-30 Windows 設定、檔名與行程回歸 `d9ad75e2fc`
 
 - [Windows CI 基準](https://github.com/SanHsien/rea/actions/runs/52625661675) 的六份測試分片共 60,648 通過、4,429 略過、131 已知失敗。依測試報告把清單從 154 筆降到 131 筆。

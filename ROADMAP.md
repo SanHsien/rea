@@ -16,7 +16,7 @@
 
 - 偶發失敗：`lldbCallTracerFailures.test.ts` 的「retains journal readback cleanup and sibling facts (read fails: false, root fails: false)」在 CI 出現過，重跑就過。再出現時先查清理順序，不要直接加進已知失敗清單。
 
-- 繼續縮小 Windows 已知失敗清單 `scripts/ci/known-failures-windows.json`。2026-12-30 從 154 筆降至 110 筆（原始 666 筆）。設定回滾與輸出路徑另有兩個檔案須用能建立符號連結的 Windows runner 核對。見 [覆核紀錄](REVIEW.md) 與 [決策紀錄](docs/DECISIONS.md)「已知失敗清單」。
+- 繼續縮小 Windows 已知失敗清單 `scripts/ci/known-failures-windows.json`。2026-12-30 從 154 筆降至 95 筆（原始 666 筆）。已核對 Windows runner 上的設定回滾與輸出路徑。下一批先看行程結束、輸出排空與測試資料就緒的時序。見 [覆核紀錄](REVIEW.md) 與 [決策紀錄](docs/DECISIONS.md)「已知失敗清單」。
 - 測試若用檔案編號挑檔案，要用 `{ bigint: true }`：Windows 編號超過 2^53，一般數字會把相鄰檔案看成同一個。已修 `OciImageLayoutParser`；`jadxArchiveLifecycle`、`referenceSourceImport`、`analysisSnapshot` 等還是舊寫法，碰到時一起改。
 - 2026-12-22 fork Actions 已恢復執行。檢查首筆 Dependabot PR 只開一組 Windows 測試，並確認沒有排程重跑或空白 Release。回貢上游前依 [決策紀錄](docs/DECISIONS.md) 還原。
 
