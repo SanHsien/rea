@@ -1,7 +1,7 @@
 REA third-party npm runtime copyright, license and NOTICE texts
 Collected from integrity-verified locked npm archives. Release-specific supplements and upstream notice gaps are identified in their entries.
 External engines are separately obtained; see THIRD_PARTY_NOTICES.md.
-Runtime dependency fingerprint (SHA-256): 28fa9ff01654e0c8e5911db9a005fc0f9d5217e2b32af75e18ac20f1f229cf30
+Runtime dependency fingerprint (SHA-256): c0f39d5c56335c59622b992aa6bcbd62ed01f90650e145081b7348b03a4a7eae
 
 ===== @babel/helper-string-parser@8.1.5 =====
 Declared license: MIT
@@ -4717,10 +4717,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-===== minimatch@11.0.19 =====
+===== minimatch@11.0.25 =====
 Declared license: BlueOak-1.0.0
-Archive: https://registry.npmjs.org/minimatch/-/minimatch-11.0.19.tgz
-Integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==
+Archive: https://registry.npmjs.org/minimatch/-/minimatch-11.0.25.tgz
+Integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==
 Scope: npm runtime dependency, including optional platform packages.
 
 --- package/LICENSE.md ---
