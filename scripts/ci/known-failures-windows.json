@@ -5,9 +5,6 @@
       "retains startup probe evidence alongside digest observations (recognized=false)",
       "retains startup probe evidence alongside digest observations (recognized=true)"
     ],
-    "src/application/desktop/DesktopExportWithheld.test.ts": [
-      "exportDesktopApplication withheld copy destinations > refuses a withheld copy inside the bundle, also through a link, and writes neither"
-    ],
     "src/artifacts/apple/KeyedArchiveHostDenial.test.ts": [
       "reports a real host read refusal on the selected archive as access denial"
     ],
@@ -31,14 +28,8 @@
     "src/mcpDoctor.cleanup.test.ts": [
       "keeps the startup diagnostic and reports retained resources when cleanup fails"
     ],
-    "tests/acceptance/cliFormattingCapacity.test.ts": [
-      "human TOON returns a typed formatting constraint after success"
-    ],
     "tests/boundary/browser/browserStorageListenerScope.test.ts": [
       "storage fixture serves localhost and refuses this host's non-loopback interface"
-    ],
-    "tests/boundary/browser/historicalWebCapture.test.ts": [
-      "keeps malformed JSON, unsupported HAR versions and missing external capability distinct"
     ],
     "tests/boundary/browser/runtimeFixtureReadiness.test.ts": [
       "does not hand out the owned fixture while CDP has discovery timeout",
@@ -48,9 +39,6 @@
     ],
     "tests/boundary/captures/captureProvider.test.ts": [
       "selects TShark from PATH with the shared rule and records the selection"
-    ],
-    "tests/boundary/cli/cliRetainedEvidence.test.ts": [
-      "keeps an over-budget CLI result in the private cache, pages it, and reuses it"
     ],
     "tests/boundary/cli/cutterCommands.test.ts": [
       "Cutter CLI command output flags > returns Evidence when the selected Cutter session completes a command",
@@ -177,9 +165,6 @@
     ],
     "tests/boundary/providers/hopper/bridgeLauncher.test.ts": [
       "Hopper bridge launcher selection > rejects launcher bytes changed since publisher verification before executing them"
-    ],
-    "tests/boundary/providers/native/artifactProvider.cleanupRetry.test.ts": [
-      "retains a tree whose setup failed after root identity was captured"
     ],
     "tests/boundary/providers/native/nativeProvider.test.ts": [
       "native command output collection > retries discovery and resamples the executable after its tool path is replaced"

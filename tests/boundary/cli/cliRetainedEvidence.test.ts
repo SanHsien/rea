@@ -11,7 +11,7 @@ import {
   utimes,
   writeFile,
 } from "node:fs/promises";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { expect, it, onTestFinished, vi } from "vitest";
 
 import * as analysisView from "../../../src/application/analysisView/AnalysisViewService.js";
@@ -193,7 +193,16 @@ it("keeps an over-budget CLI result in the private cache, pages it, and reuses i
 
   // Another spelling of the same target records another caller path, so it
   // keeps its own record rather than recovering the first run's.
-  const spelled = await runOn(relative(process.cwd(), target));
+  // Windows returns an absolute path for a relative path across volumes.
+  // Keep the caller spelling distinct even when TEMP and the checkout differ.
+  const relativeName = relative(process.cwd(), target);
+  const alternate =
+    relativeName === target
+      ? `${dirname(target)}${sep}.${sep}${basename(target)}`
+      : relativeName;
+  expect(alternate).not.toBe(target);
+  expect(await realpath(alternate)).toBe(await realpath(target));
+  const spelled = await runOn(alternate);
   expect(spelled.evidence_bundle!.record_sha256).not.toBe(sha256);
   expect((await files(directory)).sort()).toEqual(
     [basename(path), basename(spelled.evidence_bundle!.path)].sort(),

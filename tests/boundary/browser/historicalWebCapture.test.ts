@@ -413,7 +413,11 @@ cliTest(
     expect(missing.ok).toBe(false);
     expect(JSON.parse(missing.stdout)).toMatchObject({
       category: "unsupported_provider",
-      message: expect.stringContaining("REA_MITMDUMP_COMMAND"),
+      message: expect.stringContaining(
+        process.platform === "win32"
+          ? "capture decoding runs only on Linux; this host is win32"
+          : "REA_MITMDUMP_COMMAND",
+      ),
     });
   },
 );

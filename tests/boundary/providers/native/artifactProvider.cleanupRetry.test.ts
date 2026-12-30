@@ -1,4 +1,4 @@
-import { access, mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { createPackage } from "@electron/asar";
@@ -8,6 +8,7 @@ import { ArtifactProvider } from "../../../../src/artifacts/ArtifactProvider.js"
 import { parseBinaryTarget } from "../../../../src/application/BinaryTargetResolver.js";
 import { ArtifactReaderFailure } from "../../../../src/resources/ArtifactReader.js";
 import { AsarArtifactReader } from "../../../../src/artifacts/AsarArtifactReader.js";
+import * as outputIdentity from "../../../../src/resources/SafeOutputTreeIdentity.js";
 import { SafeOutputTree } from "../../../../src/resources/SafeOutputTree.js";
 import { ProviderCleanupError } from "../../../../src/domain/providerCleanupError.js";
 import { createDeferred } from "../../../fixtures/binarySession.js";
@@ -164,24 +165,22 @@ it("retains a tree whose setup failed after root identity was captured", async (
   const output = join(root, "output");
   const blocker = join(output, "unowned.txt");
   const client = await createClient(archive);
-  const prototypeHandle = await open(join(root, "prototype-handle"), "w");
-  const handlePrototype = Object.getPrototypeOf(prototypeHandle) as Pick<
-    typeof prototypeHandle,
-    "chmod"
-  >;
-  await prototypeHandle.close();
-  await rm(join(root, "prototype-handle"));
   onTestFinished(async () => {
     vi.restoreAllMocks();
     await rm(blocker, { force: true });
     await client.close();
   });
-  vi.spyOn(handlePrototype, "chmod").mockImplementationOnce(async function (
-    this: typeof prototypeHandle,
-  ) {
-    await writeFile(blocker, "keep until owner retry");
-    throw new Error("injected output setup failure");
-  });
+  // The directory identity check runs after the tree has acquired the root
+  // on every platform. Directory chmod does not run on Windows.
+  const verifyRoot = outputIdentity.assertPathIdentity;
+  vi.spyOn(outputIdentity, "assertPathIdentity").mockImplementationOnce(
+    async (path, identity) => {
+      await verifyRoot(path, identity);
+      expect(path).toBe(output);
+      await writeFile(blocker, "keep until owner retry");
+      throw new Error("injected output setup failure");
+    },
+  );
 
   const extraction = await client.execute("extract_artifact", {
     output_root: output,

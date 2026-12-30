@@ -19,8 +19,11 @@ export const removeTestWorkspace = async (root: string): Promise<void> => {
   await rm(root, {
     recursive: true,
     force: true,
-    maxRetries: 3,
-    retryDelay: 25,
+    // A Windows console host can briefly keep a child's working directory
+    // busy after stdio closes. Retry removal only on transient filesystem
+    // errors; a handle that stays open must still fail teardown.
+    maxRetries: process.platform === "win32" ? 6 : 3,
+    retryDelay: process.platform === "win32" ? 100 : 25,
   });
 };
 

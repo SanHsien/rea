@@ -795,7 +795,8 @@ describe("exportDesktopApplication withheld copy destinations", () => {
     expect(inside.result).toBeInstanceOf(Error);
     expect(await exists(directory)).toBe(false);
     await mkdir(directory);
-    await symlink(directory, join(root, "alias"));
+    const directoryLink = process.platform === "win32" ? "junction" : "dir";
+    await symlink(directory, join(root, "alias"), directoryLink);
     const linked = await exportWithheld({
       withhold: { paths: [SETTINGS] },
       directory,
@@ -804,23 +805,33 @@ describe("exportDesktopApplication withheld copy destinations", () => {
     expect(linked.result).toBeInstanceOf(Error);
     expect(await readdir(directory)).toEqual([]);
     await mkdir(join(root, "outside"));
-    await symlink(directory, join(root, "outside", "link"));
+    await symlink(directory, join(root, "outside", "link"), directoryLink);
     const parentTraversal = await exportWithheld({
       withhold: { paths: [SETTINGS] },
       directory,
-      withheldCopy: `${root}/outside/link/../bundle/private`,
+      // Win32 collapses .. before resolving a junction. POSIX follows
+      // the link first. Both paths must land inside the actual bundle.
+      withheldCopy:
+        process.platform === "win32"
+          ? `${root}/outside/link/../../bundle/private`
+          : `${root}/outside/link/../bundle/private`,
     });
     expect(parentTraversal.result).toBeInstanceOf(Error);
     expect(await readdir(directory)).toEqual([]);
     const unresolved = await exportWithheld({
       withhold: { paths: [SETTINGS] },
       directory: join(root, "new-bundle"),
-      withheldCopy: `${root}/missing/../private`,
+      // A missing segment followed by .. is unknown to POSIX, but is
+      // collapsed by Win32. Target the new bundle after that collapse.
+      withheldCopy:
+        process.platform === "win32"
+          ? `${root}/missing/../new-bundle/private`
+          : `${root}/missing/../private`,
     });
     expect(unresolved.result).toBeInstanceOf(Error);
     expect(await exists(join(root, "missing"))).toBe(false);
     expect(await exists(join(root, "new-bundle"))).toBe(false);
-    await symlink(join(root, "absent"), join(root, "dangling"));
+    await symlink(join(root, "absent"), join(root, "dangling"), directoryLink);
     const dangling = await exportWithheld({
       withhold: { paths: [SETTINGS] },
       directory: join(root, "new-bundle"),
