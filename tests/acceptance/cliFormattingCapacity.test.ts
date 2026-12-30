@@ -190,7 +190,12 @@ for (const [name, outcome] of realProcessCases) {
           ...(scenario.format ? ["--format", scenario.format] : []),
           ...scenario.arguments,
         ],
-        { cwd: workspace.root, env: { PATH: process.env.PATH ?? "" } },
+        {
+          cwd: workspace.root,
+          // The human case looks like a terminal, so the CLI would start a
+          // detached update check that keeps this directory busy on Windows.
+          env: { PATH: process.env.PATH ?? "", NO_UPDATE_NOTIFIER: "1" },
+        },
       );
       expect(result.exitCode, result.stderr).toBe(1);
       expect(result.stderr.trim()).toBe(
