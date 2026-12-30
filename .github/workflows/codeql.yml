@@ -3,6 +3,10 @@ name: CodeQL
 on:
   push:
     branches: [main]
+    # Prose has nothing to scan. Pull requests stay unfiltered.
+    paths-ignore:
+      - "**/*.md"
+      - tools/upstream_baseline.json
   pull_request:
     branches: [main]
   # 2026-12-21 fork Actions suspension: drop scheduled runs to reduce usage.
