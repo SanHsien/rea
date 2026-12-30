@@ -80,10 +80,6 @@
     "tests/boundary/evm/evmCleanupRetry.test.ts": [
       "retains validated reply ownership through finalization: valid-cancel-close-failure"
     ],
-    "tests/boundary/filesystem/webScriptExport.test.ts": [
-      "isolates a destination-unrepresentable basename without losing peer scripts",
-      "isolates a destination-unrepresentable directory without losing peer scripts"
-    ],
     "tests/boundary/javascript/workerOrderAudit.test.ts": [
       "keeps a parsed terminal failure primary over startup-close abort"
     ],
@@ -191,16 +187,6 @@
       "preserves admission cancellation primitive abort when descriptor close fails",
       "retains exact failed descriptors and keeps aggregate status until every close succeeds",
       "shutdown waits for descriptor finalization before retrying retained cleanup"
-    ],
-    "tests/process-global/setupConfigurationRollback.test.ts": [
-      "preserves physical read origin through failed readback cleanup and rollback",
-      "rejects a replaced publication even when the replacement passes registration readback",
-      "retains a replacement regular file when readback fails",
-      "retains and retries both readback and publication descriptors after mixed close failures",
-      "retains readback cleanup ownership when rollback also fails",
-      "uninstall retains a regular replacement instead of restoring through its name",
-      "uninstall retains a valid-readback replacement instead of restoring through its name",
-      "uninstall retains both readback and publication owners until cleanup retry"
     ]
   }
 }
