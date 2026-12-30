@@ -443,16 +443,16 @@
   "overrides": {
     "@electron/asar": {
       "glob": "14.0.9",
-      "minimatch": "11.0.19"
+      "minimatch": "11.0.25"
     },
     "@google-automations/git-file-utils": {
-      "minimatch": "11.0.19"
+      "minimatch": "11.0.25"
     },
     "@stryker-mutator/core": {
-      "minimatch": "11.0.19"
+      "minimatch": "11.0.25"
     },
     "frida": {
-      "minimatch": "11.0.19"
+      "minimatch": "11.0.25"
     },
     "release-please": {
       "node-html-parser": "9.0.22"

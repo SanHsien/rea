@@ -388,3 +388,9 @@ release-recovery.yml
 - PR 不過濾，必過檢查 `CI required` 不受影響。測試與掃描內容沒有減少。
 
 **重新評估條件**：文件類修改弄壞檢查卻沒被發現，或再次被停用時。
+
+## 2026-12-30：`minimatch` 覆寫 11.0.19 → 11.0.25
+
+低於 11.0.25 有會吃滿 CPU 的漏洞（Dependabot #65，只影響開發工具）。四個 `overrides` 都釘在 11.0.19，所以 Dependabot 自己更新不了。只改 `package.json` 與鎖檔。
+
+**重新評估條件**：同路線圖中撤回 `minimatch` 覆寫的那一列。
