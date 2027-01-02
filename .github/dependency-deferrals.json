@@ -158,9 +158,5 @@
   "typescript6:typescript@6.0.3": {
     "deferredLatest": "7.1.2",
     "reason": "2026-12-25 重新延後：上游 7.1.0 仍釘 6.0.3。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；此套件目前沒有 npm audit 警示。"
-  },
-  "ws": {
-    "deferredLatest": "8.23.4",
-    "reason": "2026-12-26 同步 rea-agents-7.2.0 後重新延後：上游 7.2.0 釘 8.23.2，registry 最新 8.23.4。本 fork 的精確釘版跟隨上游正式版本，不自行偏離；下一次同步上游正式版時重新評估。"
   }
 }

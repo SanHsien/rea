@@ -30,11 +30,11 @@ const installedEntries = (
 const installedVersions = (lock: Lockfile, name: string): string[] =>
   installedEntries(lock, name).map(([, version]) => version);
 
-// Combined ranges from Dependabot #9, #12, #13, #25, #26, #39 and #48.
+// Combined ranges from Dependabot #9, #12, #13, #25, #26, #39, #48 and #66-#69.
 const vulnerableRanges = [
   { name: "minimatch", range: ">=7.0.0 <=11.0.7" },
-  { name: "glob", range: "<=14.0.5" },
-  { name: "ws", range: ">=8.0.0 <8.23.0" },
+  { name: "glob", range: "<15.0.14" },
+  { name: "ws", range: ">=8.0.0 <8.23.4" },
   { name: "semver", range: "<5.7.3 || >=7.0.0 <7.8.6" },
 ] as const;
 

@@ -436,23 +436,23 @@
     "stream-json": "3.9.0",
     "tokenx": "2.3.0",
     "write-file-atomic": "8.0.0",
-    "ws": "8.23.2",
+    "ws": "8.23.4",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "overrides": {
     "@electron/asar": {
-      "glob": "14.0.9",
-      "minimatch": "11.0.25"
+      "glob": "15.0.14",
+      "minimatch": "11.0.26"
     },
     "@google-automations/git-file-utils": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.26"
     },
     "@stryker-mutator/core": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.26"
     },
     "frida": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.26"
     },
     "release-please": {
       "node-html-parser": "9.0.22"
