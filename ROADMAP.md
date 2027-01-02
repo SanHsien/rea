@@ -12,6 +12,8 @@
 `morluto/rea` 的 fork，僅維護 Windows（以 agent 做逆向工程的 CLI／MCP 工具）。2026-12-26 以 release 為單位淨樹同步到上游 `rea-agents-7.2.0`（前一次 2026-11-23 為 6.10.1），水位 PR #20474、issue #20422（`tools/upstream_baseline.json`、[`docs/DECISIONS.md`](docs/DECISIONS.md)）；發佈鏈都加了 `github.repository == 'morluto/rea'` 守衛，fork 不發版。
 2026-11-02 查：code scanning open 0 筆。原有 90 筆已依現行原始碼逐筆判讀並用單筆 API dismiss（測試用途 76、誤報 9、接受風險 5），每筆理由、發佈 job 守衛鏈與重新評估條件見 [`docs/DECISIONS.md`](docs/DECISIONS.md)「2026-11-02：剩餘 90 筆 CodeQL 告警逐筆判讀」。這是告警判讀結果，不是重新掃描或動態漏洞驗證。2026-11-08：`npm audit` 8 筆 moderate（`glob`／`minimatch`）已用範圍限定的 `overrides` 修補，現為 0 筆，裁決與驗證見 [`docs/DECISIONS.md`](docs/DECISIONS.md)「2026-11-08」。2026-10-31 的其餘快照：open PR 0、Dependabot open alert 0；CI、CodeQL、Mutation sweep、Upstream check 最近一次 success，Release 為 skipped（fork 守衛）；issues 已停用，open issue 數「未查到」。查法：`gh api "repos/SanHsien/rea/code-scanning/alerts?state=open&per_page=100" --paginate`、`gh run list -R SanHsien/rea -b main`。
 
+2027-01-02，release-please 使用的工具鏈將 `js-yaml` 從 4.3.2 修補至 4.3.3，處理 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。僅更新 `package-lock.json` 中這一項套件，保留原本的相容範圍。
+
 ## 近期：可以直接動手
 
 - 偶發失敗：`lldbCallTracerFailures.test.ts` 的「retains journal readback cleanup and sibling facts (read fails: false, root fails: false)」在 CI 出現過，重跑就過。再出現時先查清理順序，不要直接加進已知失敗清單。
