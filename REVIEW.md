@@ -72,3 +72,8 @@
 - 繁中 README 補齊 Ko-fi 和綠界連結，文件與產品目錄檢查通過。
 - 將 css-what 8.1.0 指定在直接依賴它的 css-select。npm 10.9.9 安裝預檢通過，npm 11.16.0 重產鎖檔無差異。
 - Windows SQLite 測試核對超長路徑的 ENOENT 和完整錯誤訊息，並在根目錄清理失敗時核對內層取消原因。原有 Linux 錯誤檢查保留。
+
+## 2027-01-02 Windows 相依套件覆核
+
+- `6d01663174` 修補 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。比對 npm 發布的套件與 SHA-512，確認 `package-lock.json` 只有 `js-yaml` 從 4.3.2 改為 4.3.3。
+- Node 24.22.1 與 npm 11.21.3 執行 npm ci（停用安裝腳本）、npm ls js-yaml --all 及 npm run deps:check 均通過。從 release-please 17.11.2 載入 4.3.3，成功解析 YAML。
