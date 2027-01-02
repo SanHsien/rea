@@ -419,3 +419,11 @@ release-recovery.yml
 **尚未查明**：雲端機器為什麼變慢。
 
 **重新評估條件**：有任何一項超過 60 秒，就查產品啟動速度，不再加長時限。
+
+## 2027-01-02：`ws` 8.23.4、`glob` 15.0.14、`minimatch` 11.0.26
+
+- `ws` 8.23.4 以前，收到特製的訊息會卡住或吃光資源（Dependabot #67、#68，high，執行時會用到）。上游 7.2.0 仍釘 8.23.2；安全修補優先於「跟隨上游釘版」，所以先升。`.github/dependency-deferrals.json` 的延後紀錄一併移除。
+- `glob` 15.0.14 以前的忽略規則可被繞過（Dependabot #66、#69，只影響開發工具）。只有 `@electron/asar` 用到它，本專案不呼叫它的打包路徑。新版 `glob` 要求 `minimatch` 11.0.26 以上，四個覆寫一起升。
+- `tests/conformance/dependencyAdvisories.test.ts` 的受影響範圍同步更新，鎖檔退回舊版會失敗。
+
+**撤回條件**：上游正式版的 `ws` 與 `@electron/asar` 依賴都已在修補版以上。
