@@ -16,6 +16,8 @@
 
 ## 近期：可以直接動手
 
+- [11c5e72c1f 的 CI](https://github.com/SanHsien/rea/actions/runs/53279124806) 留下 Windows Portable tests 的 Ghidra `bridge.sock` 權限錯誤，須在 Windows runner 重現並以原測試驗收。同時重驗 Windows 分片 4/6 的 SourceMap、瀏覽器、CLI、EVM、Ghidra 與 Cutter 等 8 個失敗測試檔。依賴新鮮度與 Dependabot 等上游正式版更新釘選後重驗，保留原有檢查。
+
 - 偶發失敗：`lldbCallTracerFailures.test.ts` 的「retains journal readback cleanup and sibling facts (read fails: false, root fails: false)」在 CI 出現過，重跑就過。再出現時先查清理順序，不要直接加進已知失敗清單。
 
 - 繼續縮小 Windows 已知失敗清單 `scripts/ci/known-failures-windows.json`。2026-12-30 從 154 筆降至 95 筆（原始 666 筆）。已核對 Windows runner 上的設定回滾與輸出路徑。下一批先看行程結束、輸出排空與測試資料就緒的時序。見 [覆核紀錄](REVIEW.md) 與 [決策紀錄](docs/DECISIONS.md)「已知失敗清單」。

@@ -1,5 +1,9 @@
 # CI 修復紀錄
 
+## 2027-01-02 授權清單同步
+
+- `11c5e72c1f` 的 Documentation 指出清單仍列 js-yaml 4.3.2。依鎖檔重新產生 4.3.3 的版本、網址及完整性欄位，`node scripts/generate-third-party-inventory.mjs --check` 通過。
+
 ## 2026-12-30 交叉驗證 Windows 失敗清單
 
 - `f86b2deba6` 依 [六個 Windows 分片](https://github.com/SanHsien/rea/actions/runs/52640835284) 的測試報告移除 10 筆。該輪 60,678 項通過、4,430 項略過、100 項已知失敗。`setupConfigurationRollback` 的 8 筆和 `webScriptExport` 的 2 筆均以原名通過。17 個成功檢查未出現 Node.js 20 註記。
